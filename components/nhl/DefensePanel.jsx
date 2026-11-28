@@ -6,7 +6,6 @@ import { usePlayerCard } from './PlayerCard';
 import { PfTable, SortTh, Sel, UnderlineTabs, rankTone } from './pf-ui';
 import { TeamLink } from './links';
 import { ICON } from './flags';
-import { FORM } from '@/lib/nhl-data/picks-pure';
 import { GROUPS, OVERVIEW_COLS, PP_SHARE_MIN, SLOT_LINES, boardTables, overviewRows, matchupReads, groupKeyFor, shootersAt, figureFor, resultsAt, slotBoard, facingAt } from '@/lib/nhl-data/defense-board';
 
 // The Defense tab: ShotPropz-style cheat sheets from the stored box scores. What every
@@ -58,12 +57,12 @@ function RankTable({ title, table, digits, playing, view, active, onPick }) {
 }
 
 /**
- * The flame on a shooter hot for goals going into the date: 3+ goals over his last five games played (FORM.hotGoals),
- * and beside it his run of straight games with a goal when it is 2+. Colour only.
+ * The flame on a shooter hot for goals going into the date: a goal over his last three games played (`hotG`, HOT_GOALS
+ * in streaks.js), and beside it his run of straight games with a goal when it is 2+. Colour only.
  */
 function HotGoals({ goals, streak, name }) {
   const run = streak >= 2 ? `, a goal in each of his last ${streak} games` : streak === 1 ? ', scored last game' : ', blanked last game';
-  const title = `${name}: hot, ${goals} goals in his last 5 games${run} (colour only; the study found no carry-over from a goal last game)`;
+  const title = `${name}: hot, ${goals} goal${goals === 1 ? '' : 's'} in his last 3 games${run} (colour only; the study found no carry-over from a goal last game)`;
   return <i className="nhlx-pk-flag is-hot nhlx-df-streak" title={title} aria-label={title}>{ICON.hot}{streak >= 2 ? <b>{streak}</b> : null}</i>;
 }
 
@@ -88,7 +87,7 @@ function Shooters({ side, keyName, group, opp, venue, metric }) {
           <button type="button" className="nhlx-df-shooter" onClick={() => open({ id: p.id, opp, venue, pos: p.pos, line: p.line })} title={`${p.name}${p.carried ? ' (carried from an earlier lineup)' : ''}${lam(p)}`}>
             {String(p.name).split(' ').slice(-1)[0]}<small>{p.pos === 'D' ? 'D' : p.pos}{p.line || ''}{p.carried ? '*' : ''}{(() => { const f = figureFor(p, metric); return f ? ` ${f.value.toFixed(metric === 'g' ? 2 : 1)}` : ''; })()}</small>
           </button>
-          {p.gL5 >= FORM.hotGoals ? <HotGoals goals={p.gL5} streak={p.gStreak || 0} name={p.name} /> : null}
+          {p.hotG != null ? <HotGoals goals={p.hotG} streak={p.gStreak || 0} name={p.name} /> : null}
           {i < list.length - 1 ? '\u00a0·' : ''}
         </span>
         </Fragment>

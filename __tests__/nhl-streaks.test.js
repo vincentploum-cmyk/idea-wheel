@@ -44,17 +44,19 @@ describe('skater streaks', () => {
 });
 
 describe('hotGoalsGoingIn', () => {
-  test('3+ goals over the last five games played before the date, consecutive or not', () => {
-    // Connor: 0, 1, 2, 1 goals → 4 going into 10-13 on a run of 3; 3 going into 10-11 (that game left out) on a run of 2; 1 going into 10-08.
-    expect(hotGoalsGoingIn(rows, '2026-10-13')).toEqual({ 1: { goals: 4, streak: 3 } });
-    expect(hotGoalsGoingIn(rows, '2026-10-11')).toEqual({ 1: { goals: 3, streak: 2 } });
-    expect(hotGoalsGoingIn(rows, '2026-10-08')).toEqual({});
+  test('a goal over the last three games played before the date, with the run of straight scoring games', () => {
+    // Connor: 0, 1, 2, 1 goals. Into 10-13: 1 + 2 + 1 = 4 over three, a run of 3. Into 10-11 (that game left out): 3, a run of 2.
+    expect(hotGoalsGoingIn(rows, '2026-10-13')).toMatchObject({ 1: { goals: 4, streak: 3 } });
+    expect(hotGoalsGoingIn(rows, '2026-10-11')).toMatchObject({ 1: { goals: 3, streak: 2 } });
+    // Into 10-05: Connor scored on 10-04, Hagel on 10-01; Pionk's three are 10-01 (blank) and last April's two goals,
+    // last season filling in under three games, so hot without a run.
+    expect(hotGoalsGoingIn(rows, '2026-10-05')).toEqual({ 1: { goals: 1, streak: 1 }, 2: { goals: 1, streak: 1 }, 3: { goals: 2, streak: 0 } });
     expect(hotGoalsGoingIn(rows, '2026-10-13', 5)).toEqual({});
   });
-  test('a blank game inside the five does not break it, and only the last five count', () => {
+  test('a blank game inside the three does not break it; a goal four back no longer counts', () => {
     const r = (date, g) => ({ date, playerId: 9, g });
-    const games = [r('2026-11-01', 3), r('2026-11-02', 1), r('2026-11-03', 0), r('2026-11-04', 1), r('2026-11-05', 0), r('2026-11-06', 1)];
-    expect(hotGoalsGoingIn(games, '2026-11-07')).toEqual({ 9: { goals: 3, streak: 1 } }); // 1 + 0 + 1 + 0 + 1: the 3-goal night is six back
-    expect(hotGoalsGoingIn(games, '2026-11-06')).toEqual({ 9: { goals: 5, streak: 0 } }); // 3 + 1 + 0 + 1 + 0, blanked last game: hot without a run
+    const games = [r('2026-11-01', 3), r('2026-11-02', 0), r('2026-11-03', 0), r('2026-11-04', 0), r('2026-11-05', 1), r('2026-11-06', 0)];
+    expect(hotGoalsGoingIn(games, '2026-11-07')).toEqual({ 9: { goals: 1, streak: 0 } }); // 0 + 1 + 0, blanked last game: hot without a run
+    expect(hotGoalsGoingIn(games, '2026-11-05')).toEqual({}); // 0 + 0 + 0: the 3-goal night is four back
   });
 });
