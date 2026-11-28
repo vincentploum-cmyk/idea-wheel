@@ -57,10 +57,14 @@ function RankTable({ title, table, digits, playing, view, active, onPick }) {
   );
 }
 
-/** The flame on a shooter hot for goals going into the date: 3+ goals over his last five games played (FORM.hotGoals). Colour only. */
-function HotGoals({ n, name }) {
-  const title = `${name}: hot, ${n} goals in his last 5 games (colour only; the study found no carry-over from a goal last game)`;
-  return <i className="nhlx-pk-flag is-hot nhlx-df-streak" title={title} aria-label={title}>{ICON.hot}<b>{n}</b></i>;
+/**
+ * The flame on a shooter hot for goals going into the date: 3+ goals over his last five games played (FORM.hotGoals),
+ * and beside it his run of straight games with a goal when it is 2+. Colour only.
+ */
+function HotGoals({ goals, streak, name }) {
+  const run = streak >= 2 ? `, a goal in each of his last ${streak} games` : streak === 1 ? ', scored last game' : ', blanked last game';
+  const title = `${name}: hot, ${goals} goals in his last 5 games${run} (colour only; the study found no carry-over from a goal last game)`;
+  return <i className="nhlx-pk-flag is-hot nhlx-df-streak" title={title} aria-label={title}>{ICON.hot}{streak >= 2 ? <b>{streak}</b> : null}</i>;
 }
 
 /** The shooting side's skaters at a group key tonight, best for the metric first, clickable to the card: "Thompson C1 3.9 · Cozens C2 2.4 · …". */
@@ -84,7 +88,7 @@ function Shooters({ side, keyName, group, opp, venue, metric }) {
           <button type="button" className="nhlx-df-shooter" onClick={() => open({ id: p.id, opp, venue, pos: p.pos, line: p.line })} title={`${p.name}${p.carried ? ' (carried from an earlier lineup)' : ''}${lam(p)}`}>
             {String(p.name).split(' ').slice(-1)[0]}<small>{p.pos === 'D' ? 'D' : p.pos}{p.line || ''}{p.carried ? '*' : ''}{(() => { const f = figureFor(p, metric); return f ? ` ${f.value.toFixed(metric === 'g' ? 2 : 1)}` : ''; })()}</small>
           </button>
-          {p.gL5 >= FORM.hotGoals ? <HotGoals n={p.gL5} name={p.name} /> : null}
+          {p.gL5 >= FORM.hotGoals ? <HotGoals goals={p.gL5} streak={p.gStreak || 0} name={p.name} /> : null}
           {i < list.length - 1 ? '\u00a0·' : ''}
         </span>
         </Fragment>
