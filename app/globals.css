@@ -1424,7 +1424,11 @@ td .nhlx-rk-slot.nhlx-rk-pt { font-size: 11px; padding: 0 5px; vertical-align: 0
 .nhlx-df-shooter small { margin-left: 2px; font-weight: 500; color: var(--muted); }
 .nhlx-df-shooter:hover { text-decoration: underline; }
 /* The Result column of the matchup reads: each listed shooter's box-score figure, green at the floor, red under it. */
-.nhlx-df-result { min-width: 200px; }
+/* The shooters and Result cells wrap between shooters (never inside one) so the whole row fits the card instead of
+   running off its right edge. */
+.nhlx-df-reads .nhlx-pft td.nhlx-df-spot { white-space: normal; min-width: 260px; }
+.nhlx-df-reads .nhlx-pft td.nhlx-df-result { white-space: normal; min-width: 220px; }
+.nhlx-df-item { white-space: nowrap; }
 .nhlx-df-got { display: inline; line-height: 1.7; color: var(--muted); font-weight: 500; }
 .nhlx-df-got b { font-family: var(--font-display); font-variant-numeric: tabular-nums; color: var(--heading); }
 .nhlx-df-got .is-hit b { color: var(--ok-fg); }

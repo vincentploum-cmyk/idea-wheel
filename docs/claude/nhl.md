@@ -23,7 +23,7 @@
   tonight's matchups read off the same tables (`matchupReads`, each shooting side's softest spot first, with the shooters the
   slate's lineup has at that spot named and clickable, `shootersAt`; the API's `tonight` games carry `sides[].skaters` from
   `buildSlate` and, once the game is stored, `result` = the score and every skater's shots and goals by id, which the
-  Result column on the right grades per listed shooter at 3+ SOG / 1+ goal with a tally, `resultsAt`), a track record (`lib/nhl-data/defense-grade.js`, `/api/nhl/data/defense/grade?to=`: every stored skater-game
+  Result column on the right grades per listed shooter at 3+ SOG / 1+ goal with a tally, `resultsAt`; the shooters and Result cells wrap between shooters, never inside one (`.nhlx-df-item`), so the whole row fits the card at 1440 instead of the Result column running off its right edge — Vincent, 2026-11-28), a track record (`lib/nhl-data/defense-grade.js`, `/api/nhl/data/defense/grade?to=`: every stored skater-game
   of the season replayed against each span's table as it stood that morning, by third of the opponent's table at the skater's
   position and at the side's softest spot, lift against the skaters' own blended rates and the 3+ SOG / 1+ G rate, and by the
   opponent's rank — `ranks` per span and metric, each rank's read with `top`, ranks 1 through it together, drawn as the strip

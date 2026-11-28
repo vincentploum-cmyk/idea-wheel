@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { TeamLogo, Headshot } from './media';
 import { usePlayerCard } from './PlayerCard';
 import { PfTable, SortTh, Sel, UnderlineTabs, rankTone } from './pf-ui';
@@ -70,12 +70,15 @@ function Shooters({ side, keyName, group, opp, venue, metric }) {
   return (
     <span className="nhlx-df-shooters">
       {list.map((p, i) => (
-        <span key={p.id}>
-          {i ? ' · ' : ''}
+        <Fragment key={p.id}>
+        {i ? ' ' : ''}
+        <span className="nhlx-df-item">
           <button type="button" className="nhlx-df-shooter" onClick={() => open({ id: p.id, opp, venue, pos: p.pos, line: p.line })} title={`${p.name}${p.carried ? ' (carried from an earlier lineup)' : ''}${lam(p)}`}>
             {String(p.name).split(' ').slice(-1)[0]}<small>{p.pos === 'D' ? 'D' : p.pos}{p.line || ''}{p.carried ? '*' : ''}{(() => { const f = figureFor(p, metric); return f ? ` ${f.value.toFixed(metric === 'g' ? 2 : 1)}` : ''; })()}</small>
           </button>
+          {i < list.length - 1 ? '\u00a0·' : ''}
         </span>
+        </Fragment>
       ))}
     </span>
   );
@@ -103,12 +106,15 @@ function Results({ side, keyName, group, metric, game }) {
       <br />
       <span className="nhlx-df-got">
         {r.rows.map((p, i) => (
-          <span key={p.id}>
-            {i ? ' · ' : ''}
+          <Fragment key={p.id}>
+          {i ? ' ' : ''}
+          <span className="nhlx-df-item">
             <span className={p.hit == null ? 'is-dnp' : p.hit ? 'is-hit' : 'is-miss'} title={p.hit == null ? `${p.name}: no box-score row (did not play)` : `${p.name}: ${p.got} ${unit}${p.got === 1 || unit === 'SOG' ? '' : 's'} · ${p.hit ? 'at' : 'under'} the floor of ${r.floor}`}>
               {String(p.name).split(' ').slice(-1)[0]} <b>{p.hit == null ? 'DNP' : p.got}</b>
             </span>
+            {i < r.rows.length - 1 ? '\u00a0·' : ''}
           </span>
+          </Fragment>
         ))}
         {!r.rows.length && <small className="nhlx-auto-meta">nobody listed</small>}
       </span>
@@ -159,7 +165,7 @@ function Reads({ reads, keys, digits, metric, active, onPick, games, group }) {
                     </td>
                   );
                 })}
-                <td className="is-left">
+                <td className="is-left nhlx-df-spot">
                   {m.best ? <>
                     <b>{m.best.key}</b> <small>#{m.best.rank} for {metric === 'g' ? 'goals' : 'shots'}{m.cells[m.best.key]?.gp != null ? ` · ${gpText(m.cells[m.best.key])} gp` : ''}</small>
                     <br />
