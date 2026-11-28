@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { goalStreaksGoingIn, skaterStreaks, seasonStart } from '../lib/nhl-data/streaks';
+import { hotGoalsGoingIn, skaterStreaks, seasonStart } from '../lib/nhl-data/streaks';
 
 const row = (date, gameId, playerId, name, team, opp, venue, pos, g, a, sog, line = 1) => ({ date, gameId, playerId, name, team, opp, venue, pos, g, a, sog, line });
 const rows = [
@@ -43,13 +43,18 @@ describe('skater streaks', () => {
   });
 });
 
-describe('goalStreaksGoingIn', () => {
-  test('goal streaks of 2+ going into the date, the date\'s own game left out', () => {
-    // Connor has goals on 10-04, 10-08 and 10-11: three going into 10-13, two going into 10-11 (that game excluded).
-    expect(goalStreaksGoingIn(rows, '2026-10-13')).toEqual({ 1: 3 });
-    expect(goalStreaksGoingIn(rows, '2026-10-11')).toEqual({ 1: 2 });
-    // Going into 10-08 he has one straight: under the floor, so nobody.
-    expect(goalStreaksGoingIn(rows, '2026-10-08')).toEqual({});
-    expect(goalStreaksGoingIn(rows, '2026-10-13', 4)).toEqual({});
+describe('hotGoalsGoingIn', () => {
+  test('3+ goals over the last five games played before the date, consecutive or not', () => {
+    // Connor: 0, 1, 2, 1 goals → 4 going into 10-13; 3 going into 10-11 (that game left out); 1 going into 10-08.
+    expect(hotGoalsGoingIn(rows, '2026-10-13')).toEqual({ 1: 4 });
+    expect(hotGoalsGoingIn(rows, '2026-10-11')).toEqual({ 1: 3 });
+    expect(hotGoalsGoingIn(rows, '2026-10-08')).toEqual({});
+    expect(hotGoalsGoingIn(rows, '2026-10-13', 5)).toEqual({});
+  });
+  test('a blank game inside the five does not break it, and only the last five count', () => {
+    const r = (date, g) => ({ date, playerId: 9, g });
+    const games = [r('2026-11-01', 3), r('2026-11-02', 1), r('2026-11-03', 0), r('2026-11-04', 1), r('2026-11-05', 0), r('2026-11-06', 1)];
+    expect(hotGoalsGoingIn(games, '2026-11-07')).toEqual({ 9: 3 }); // 1 + 0 + 1 + 0 + 1: the 3-goal night is six back
+    expect(hotGoalsGoingIn(games, '2026-11-06')).toEqual({ 9: 5 }); // 3 + 1 + 0 + 1 + 0
   });
 });
