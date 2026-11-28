@@ -5,6 +5,7 @@ import { TeamLogo, Headshot } from './media';
 import { usePlayerCard } from './PlayerCard';
 import { PfTable, SortTh, Sel, UnderlineTabs, rankTone } from './pf-ui';
 import { TeamLink } from './links';
+import { ICON } from './flags';
 import { GROUPS, OVERVIEW_COLS, PP_SHARE_MIN, SLOT_LINES, boardTables, overviewRows, matchupReads, groupKeyFor, shootersAt, figureFor, resultsAt, slotBoard, facingAt } from '@/lib/nhl-data/defense-board';
 
 // The Defense tab: ShotPropz-style cheat sheets from the stored box scores. What every
@@ -55,6 +56,12 @@ function RankTable({ title, table, digits, playing, view, active, onPick }) {
   );
 }
 
+/** The flame on a shooter with a goal in each of his last n games (2+) going into the date: colour only, the study found no carry-over. */
+function GoalStreak({ n, name }) {
+  const title = `${name}: goal streak, a goal in each of his last ${n} games (colour only; the study found no carry-over from a goal last game)`;
+  return <i className="nhlx-pk-flag is-hot nhlx-df-streak" title={title} aria-label={title}>{ICON.hot}<b>{n}</b></i>;
+}
+
 /** The shooting side's skaters at a group key tonight, best for the metric first, clickable to the card: "Thompson C1 3.9 · Cozens C2 2.4 · …". */
 function Shooters({ side, keyName, group, opp, venue, metric }) {
   const open = usePlayerCard();
@@ -76,6 +83,7 @@ function Shooters({ side, keyName, group, opp, venue, metric }) {
           <button type="button" className="nhlx-df-shooter" onClick={() => open({ id: p.id, opp, venue, pos: p.pos, line: p.line })} title={`${p.name}${p.carried ? ' (carried from an earlier lineup)' : ''}${lam(p)}`}>
             {String(p.name).split(' ').slice(-1)[0]}<small>{p.pos === 'D' ? 'D' : p.pos}{p.line || ''}{p.carried ? '*' : ''}{(() => { const f = figureFor(p, metric); return f ? ` ${f.value.toFixed(metric === 'g' ? 2 : 1)}` : ''; })()}</small>
           </button>
+          {p.gStreak >= 2 ? <GoalStreak n={p.gStreak} name={p.name} /> : null}
           {i < list.length - 1 ? '\u00a0·' : ''}
         </span>
         </Fragment>

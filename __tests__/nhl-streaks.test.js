@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { skaterStreaks, seasonStart } from '../lib/nhl-data/streaks';
+import { goalStreaksGoingIn, skaterStreaks, seasonStart } from '../lib/nhl-data/streaks';
 
 const row = (date, gameId, playerId, name, team, opp, venue, pos, g, a, sog, line = 1) => ({ date, gameId, playerId, name, team, opp, venue, pos, g, a, sog, line });
 const rows = [
@@ -40,5 +40,16 @@ describe('skater streaks', () => {
     const s = skaterStreaks(rows, { date: '2026-10-13', min: { goals: 9, points: 9, sog3: 9, goalsL5: 1 } });
     expect(s.map((p) => p.name)).toEqual(['Kyle Connor', 'Brandon Hagel']); // no sog4 floor given: the 4+ run alone keeps nobody
     expect(s[1]).toMatchObject({ goals: { streak: 0, l5: 1 }, points: { streak: 1 }, sog3: { streak: 0 }, sog4: { streak: 0, l5: 0 }, tonight: null });
+  });
+});
+
+describe('goalStreaksGoingIn', () => {
+  test('goal streaks of 2+ going into the date, the date\'s own game left out', () => {
+    // Connor has goals on 10-04, 10-08 and 10-11: three going into 10-13, two going into 10-11 (that game excluded).
+    expect(goalStreaksGoingIn(rows, '2026-10-13')).toEqual({ 1: 3 });
+    expect(goalStreaksGoingIn(rows, '2026-10-11')).toEqual({ 1: 2 });
+    // Going into 10-08 he has one straight: under the floor, so nobody.
+    expect(goalStreaksGoingIn(rows, '2026-10-08')).toEqual({});
+    expect(goalStreaksGoingIn(rows, '2026-10-13', 4)).toEqual({});
   });
 });
