@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { hotGoalsGoingIn, skaterStreaks, seasonStart } from '../lib/nhl-data/streaks';
+import { hotGoalsGoingIn, seasonLinesGoingIn, skaterStreaks, seasonStart } from '../lib/nhl-data/streaks';
 
 const row = (date, gameId, playerId, name, team, opp, venue, pos, g, a, sog, line = 1) => ({ date, gameId, playerId, name, team, opp, venue, pos, g, a, sog, line });
 const rows = [
@@ -58,5 +58,14 @@ describe('hotGoalsGoingIn', () => {
     const games = [r('2026-11-01', 3), r('2026-11-02', 0), r('2026-11-03', 0), r('2026-11-04', 0), r('2026-11-05', 1), r('2026-11-06', 0)];
     expect(hotGoalsGoingIn(games, '2026-11-07')).toEqual({ 9: { goals: 1, streak: 0 } }); // 0 + 1 + 0, blanked last game: hot without a run
     expect(hotGoalsGoingIn(games, '2026-11-05')).toEqual({}); // 0 + 0 + 0: the 3-goal night is four back
+  });
+});
+
+describe('seasonLinesGoingIn', () => {
+  test('goals, shots and games this season before the date; last season and the date itself left out', () => {
+    // Connor into 10-11: 10-01, 10-04, 10-08 → 3 games, 0 + 1 + 2 goals, 5 + 4 + 6 shots. Pionk: last April does not count.
+    const s = seasonLinesGoingIn(rows, '2026-10-11');
+    expect(s[1]).toEqual({ gp: 3, g: 3, sog: 15 });
+    expect(s[3]).toEqual({ gp: 1, g: 0, sog: 1 });
   });
 });

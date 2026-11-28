@@ -7,7 +7,7 @@ import { defenseByPosition, defenseBySlot, seasonDefense, firstGoalsAllowed } fr
 import { seasonYearOf } from '@/lib/nhl-data/picks-pure';
 import { gamesFor, buildSlate } from '@/lib/nhl-data/slate';
 import { loadMoneyPuck } from '@/lib/nhl-data/moneypuck';
-import { hotGoalsGoingIn, skaterStreaks } from '@/lib/nhl-data/streaks';
+import { hotGoalsGoingIn, seasonLinesGoingIn, skaterStreaks } from '@/lib/nhl-data/streaks';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -52,10 +52,12 @@ async function computeDefense(asOf) {
   // with a goal (games before the date only, so a stored result does not feed its own flame): the flame on the matchup
   // reads, the run the number on it.
   const hotGoalsIn = hotGoalsGoingIn(rows, asOf);
+  // His line this season going into the date (goals and shots in games played), shown beside him: the scoring rate.
+  const seasonIn = seasonLinesGoingIn(rows, asOf);
   const sidesById = Object.fromEntries((slate?.games || []).map((g) => [g.id, (g.sides || []).map((s) => ({
     team: s.team, source: s.source || null,
     // lamS / lamG = the saved run's λ when a run exists; sog / g = his stored rate a game (the slate's baseline window) as the fallback order
-    skaters: (s.skaters || []).filter((p) => p.inLineup && p.id != null).map((p) => ({ id: p.id, name: p.name, pos: p.pos, line: p.line ?? null, carried: !!p.carried, lamS: p.model?.sog ?? null, lamG: p.model?.g ?? null, sog: p.sog ?? null, g: p.g ?? null, gp: p.gp ?? 0, hotG: hotGoalsIn[p.id]?.goals ?? null, gStreak: hotGoalsIn[p.id]?.streak || 0 })),
+    skaters: (s.skaters || []).filter((p) => p.inLineup && p.id != null).map((p) => ({ id: p.id, name: p.name, pos: p.pos, line: p.line ?? null, carried: !!p.carried, lamS: p.model?.sog ?? null, lamG: p.model?.g ?? null, sog: p.sog ?? null, g: p.g ?? null, gp: p.gp ?? 0, hotG: hotGoalsIn[p.id]?.goals ?? null, gStreak: hotGoalsIn[p.id]?.streak || 0, season: seasonIn[p.id] || null })),
   }))]));
   // The stored box score, once a game is final: the score and every skater's shots and goals by id, so the
   // matchup reads can grade the shooters they named.

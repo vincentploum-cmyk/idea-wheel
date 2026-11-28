@@ -84,9 +84,10 @@ function Shooters({ side, keyName, group, opp, venue, metric }) {
         <Fragment key={p.id}>
         {i ? ' ' : ''}
         <span className="nhlx-df-item">
-          <button type="button" className="nhlx-df-shooter" onClick={() => open({ id: p.id, opp, venue, pos: p.pos, line: p.line })} title={`${p.name}${p.carried ? ' (carried from an earlier lineup)' : ''}${lam(p)}`}>
+          <button type="button" className="nhlx-df-shooter" onClick={() => open({ id: p.id, opp, venue, pos: p.pos, line: p.line })} title={`${p.name}${p.carried ? ' (carried from an earlier lineup)' : ''}${lam(p)}${p.season?.gp ? ` · this season ${p.season.g} G, ${p.season.sog} SOG in ${p.season.gp} games (${(p.season.g / p.season.gp).toFixed(2)} goals, ${(p.season.sog / p.season.gp).toFixed(1)} shots a game)` : ''}`}>
             {String(p.name).split(' ').slice(-1)[0]}<small>{p.pos === 'D' ? 'D' : p.pos}{p.line || ''}{p.carried ? '*' : ''}{(() => { const f = figureFor(p, metric); return f ? ` ${f.value.toFixed(metric === 'g' ? 2 : 1)}` : ''; })()}</small>
           </button>
+          {metric === 'g' && p.season?.gp ? <small className="nhlx-df-rate" title={`${p.name} this season: ${p.season.g} goal${p.season.g === 1 ? '' : 's'} in ${p.season.gp} games, ${(p.season.g / p.season.gp).toFixed(2)} a game`}>{p.season.g} in {p.season.gp}</small> : null}
           {p.hotG != null ? <HotGoals goals={p.hotG} streak={p.gStreak || 0} name={p.name} /> : null}
           {i < list.length - 1 ? '\u00a0·' : ''}
         </span>
