@@ -96,16 +96,19 @@ const byLine = (a, b) => (a.line || 9) - (b.line || 9) || (b.shotScore || 0) - (
 /**
  * Place skaters on the board: forwards into 4 line rows per lane, defense into
  * 3 pairs. A skater's lineup line wins; roster-only players (no line)
- * fill the remaining slots by projected shots. Whoever is left goes under the rink.
+ * fill the remaining slots by projected shots, but never the gap of a line the lineup
+ * holds short (an 11-forward night: the slot stays empty on the ice, as the head says).
+ * Whoever is left goes under the rink.
  */
 export function layoutSide(skaters) {
   const placed = [];
   const extras = [];
+  const linedF = new Set(skaters.filter((p) => p.inLineup && p.line && p.pos !== 'D').map((p) => p.line));
   for (const pos of F_POS) {
     const list = skaters.filter((p) => p.pos === pos).sort(byLine);
     const rows = new Array(F_Y.length).fill(null);
     for (const p of list) {
-      let r = p.line && p.line <= rows.length && !rows[p.line - 1] ? p.line - 1 : rows.indexOf(null);
+      let r = p.line && p.line <= rows.length && !rows[p.line - 1] ? p.line - 1 : rows.findIndex((x, i) => !x && !linedF.has(i + 1));
       if (r < 0) { extras.push(p); continue; }
       rows[r] = p;
       placed.push({ p, x: F_X[pos], y: F_Y[r] });
@@ -320,7 +323,7 @@ export function bandTone(d, metric, teams) {
   return d?.source === 'propfinder' ? rankThird(rank, n) : zoneTone(rank, n);
 }
 
-function BandLabel({ pos, d, opp, view, windowText = null, teamCount, x, y, metric = 'sog' }) {
+function BandLabel({ pos, d, fg = null, opp, view, windowText = null, teamCount, x, y, metric = 'sog' }) {
   const r = d?.rank || {};
   const s = d?.season;
   const n = d?.teamCount || teamCount;
@@ -335,8 +338,8 @@ function BandLabel({ pos, d, opp, view, windowText = null, teamCount, x, y, metr
     : d?.source === 'h2h' ? ` · ${s?.gp ?? 0} stored meeting${s?.gp === 1 ? '' : 's'}; the rank is where that sits among the league's season values at this venue`
       : ` · this season's stored games (${s?.gp ?? 0})`;
   // First goals given up to this position (the season table at tonight's venue; the card's column has the same numbers).
-  const fg = d?.firstGoal;
-  const fgText = fg?.games ? ` · first goal given up to ${pos} in ${fg.allowed} of ${fg.games} games${fg.rank ? ` (#${fg.rank})` : ''}${Object.keys(fg.bySlot || {}).length ? `: ${Object.entries(fg.bySlot).sort((a, b) => b[1] - a[1]).map(([k, c]) => `${k} ×${c}`).join(', ')}` : ''}` : '';
+  // `fg` comes from beside the windows (side.defense[pos].firstGoal), so the line says its own span whatever window is on.
+  const fgText = fg?.games ? ` · first goal given up to ${pos} in ${fg.allowed} of ${fg.games} games this season at this venue${fg.rank ? ` (#${fg.rank})` : ''}${Object.keys(fg.bySlot || {}).length ? `: ${Object.entries(fg.bySlot).sort((a, b) => b[1] - a[1]).map(([k, c]) => `${k} ×${c}`).join(', ')}` : ''}` : '';
   const title = s?.gp ? `${opp} allows ${num(s.sog)} SOG${s.icf != null ? `, ${num(s.icf)} ICF` : ''}${s.iff != null ? `, ${num(s.iff)} IFF` : ''}${s.iscf != null ? `, ${num(s.iscf)} ISCF` : ''} and ${num(s.g, 2)} goals (#${r.g ?? '–'}) per game to ${pos} ${when} · shots read #${env ?? '–'} (${shotsEnvText(r) || 'no ranks'}, weighted) · goals read: ISCF #${r.iscf ?? '–'} (the Goals/G rank has not predicted goals) · rank 1 = most permissive of ${n}${from}${fgText}` : `No defense data for ${opp} ${when} yet`;
   return (
     <div className={`nhlx-rk-zone is-${tone}`} style={{ left: `${x}%`, top: `${pct(y)}%` }} title={title}>
@@ -505,8 +508,8 @@ export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, m
       </div>
       <div className={`nhlx-rk${posFilter ? ` is-filter-${posFilter.toLowerCase()}` : ''}`}>
         <RinkMarkings clipId={clipId} tones={tones} />
-        {F_POS.map((z) => <BandLabel key={z} pos={z} d={defAt(z)} opp={side.opp} view={v} windowText={windowText} teamCount={teamCount} x={F_X[z]} y={6} metric={metric} />)}
-        <BandLabel pos="D" d={defAt('D')} opp={side.opp} view={v} windowText={windowText} teamCount={teamCount} x={50} y={100} metric={metric} />
+        {F_POS.map((z) => <BandLabel key={z} pos={z} d={defAt(z)} fg={side.defense?.[z]?.firstGoal || null} opp={side.opp} view={v} windowText={windowText} teamCount={teamCount} x={F_X[z]} y={6} metric={metric} />)}
+        <BandLabel pos="D" d={defAt('D')} fg={side.defense?.D?.firstGoal || null} opp={side.opp} view={v} windowText={windowText} teamCount={teamCount} x={50} y={100} metric={metric} />
         {F_Y.map((y, i) => <div key={`l${i}`} className="nhlx-rk-tag" style={{ top: `${pct(y - 8.3)}%` }}>Line {i + 1}</div>)}
         {D_Y.map((y, i) => <div key={`d${i}`} className="nhlx-rk-tag" style={{ top: `${pct(y - 8.3)}%` }}>Pair {i + 1}</div>)}
         {placed.map(({ p, x, y }) => <Chip key={`${p.team}-${p.name}`} p={p} x={x} y={y} minGp={minGp} played={!!actual} actual={actualFor(p)} metric={metric} picked={isPicked(p)} lines={side.lines?.[metric] || null} />)}

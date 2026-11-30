@@ -379,7 +379,7 @@ describe('last known lineup', () => {
     expect(players['timo meier']).toMatchObject({ inLineup: false });
     expect(players['brett pesce']).toMatchObject({ pos: 'D', line: 2, carried: true });
   });
-  test('only a team’s own capture is remembered, never the carried slots or a bare roster', () => {
+  test('only a team’s own capture is remembered (carried slots kept flagged, never counted), never a bare roster', () => {
     const { players } = fillFromLastLineup(roster, roster, last);
     expect(lineupToRemember({ source: 'roster', players }, '2026-10-01', 1)).toBeNull();
     const own = { source: 'gamedaytweets', meta: { capturedAt: 'T' }, players: { ...players, 'new guy': { ...roster['new guy'], pos: 'RW', line: 2, inLineup: true } } };
