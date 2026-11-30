@@ -19,6 +19,7 @@ export async function GET(request) {
     return Response.json(board, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (err) {
     console.error('[nfl] board failed:', err);
+    if (err?.status === 400) return Response.json({ error: err.message }, { status: 400 });   // a week the query names that is no real week (resolveWeek)
     return Response.json({ error: 'board_failed', detail: err.message }, { status: 500 });
   }
 }

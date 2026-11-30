@@ -412,7 +412,13 @@
 - Routes (`authorize()`, admin session or sync token): `GET /api/nfl/picks?season&week&type|date`,
   `GET /api/nfl/shuffle?season&week&type&market`, `GET /api/nfl/scorecard?season&from&to` (or `?date=`: that ET day's games only, `cutToDay`; `rows=1`; session or the sync token),
   `GET|POST|DELETE /api/nfl/sheets`, `POST /api/nfl/refresh?only=schedule|propfinder`
-  (anonymous calls refresh ESPN only, throttled), `GET /api/nfl/status`, `GET /api/site/status`.
+  (anonymous calls refresh ESPN only, throttled, and only what the scheduled jobs send: `date` within today-7 to today+1 ET
+  and `only=schedule`; a signed-out `season` / `week` / `type` is a 400, every caller's `date`, `only` and named week are
+  checked before the job check and the throttle marker), `GET /api/nfl/status`, `GET /api/site/status`. `resolveWeek`
+  validates a named week (type 2 weeks 1-18, type 3 weeks 1-5, season 2000-2100, digits only) and throws with status 400
+  otherwise, which every NFL route answers as a JSON 400 (`weekOrReply`); until 2026-11-30 a signed-out call could
+  overwrite a real week's stored schedule (type 1 filed over the regular week's folder). "Pull injuries" on a played week
+  reads nothing: `injuriesLive` is false once the week's dates are past (`weekPast`) as well as when every game is final.
   `.github/workflows/nfl-data.yml` calls the refresh daily and after the Sunday / Monday /
   Thursday games. UI: `components/nfl/NflApp.jsx` (week picker), `NflBoard.jsx`, `NflSources.jsx`.
 - Tests: `__tests__/nfl-*.test.js` (`fixtures/espn-nfl-summary.json` is a trimmed real summary).

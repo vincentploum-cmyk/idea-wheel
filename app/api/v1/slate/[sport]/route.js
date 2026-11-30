@@ -32,6 +32,7 @@ export async function GET(request, { params }) {
     return Response.json(payload, { headers: { 'Cache-Control': 'private, max-age=60' } });
   } catch (err) {
     console.error(`[v1] slate ${sport} failed:`, err);
+    if (err?.status === 400) return Response.json({ error: err.message }, { status: 400 });   // a week the query names that is no real week (resolveWeek)
     return Response.json({ error: 'slate_failed', detail: err.message }, { status: 500 });
   }
 }

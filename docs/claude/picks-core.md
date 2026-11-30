@@ -570,7 +570,8 @@ config and keeps its own markets, teams, feeds and slate key:
   "Out" for their last game who may go tonight), not out — the injury as detail, the expected return and the comment;
   a player not listed is in. Stored per slate at `nba/<date>/injuries-espn.json` by the store's `ensureInjuries` (with
   `boardFor`'s refresh and `POST /api/nba/refresh?only=schedule`, read again every `INJURIES_FRESH_MS` = 20 min while the
-  slate is today or later with a game to play, `cfg.injuriesLive`; a past slate keeps its copy) and merged by `pfFor`
+  slate is today or later with a game to play, `cfg.injuriesLive`; a past slate keeps its copy, forced or not: `ensureInjuries` never fetches for a slate that is not live, and judges on the
+  stored schedule when none is passed) and merged by `pfFor`
   (`applyEspnInjuries` in `injuries.js`, before the overrides: the hand beats the feed, the box score beats both): the
   newer word wins — PropFinder's listing stands only when dated after ESPN's entry (or after the feed, for a player ESPN
   does not list) or when it says the same health class; `injuryFrom: 'espn'`, `injuryEspn` { status, raw, fantasy,
