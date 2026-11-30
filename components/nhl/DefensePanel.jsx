@@ -479,6 +479,8 @@ export default function DefensePanel() {
   const [active, setActive] = useState('');
   const [streakTab, setStreakTab] = useState('goals');
   const [graded, setGraded] = useState({ date: null, data: null });
+  // Bumped by "Try again": a failed read asks for the same date again without a date change.
+  const [attempt, setAttempt] = useState(0);
   const pick = useCallback((abbr) => setActive((cur) => (cur === abbr ? '' : abbr)), []);
 
   useEffect(() => {
@@ -488,7 +490,7 @@ export default function DefensePanel() {
       .then((j) => { if (live) { setData(j); setErr(''); } })
       .catch((e) => { if (live) setErr(`Couldn’t load the defense tables: ${e.message}`); });
     return () => { live = false; };
-  }, [date]);
+  }, [date, attempt]);
 
   useEffect(() => {
     let live = true;
@@ -497,7 +499,7 @@ export default function DefensePanel() {
       .then((j) => { if (live) setGraded({ date, data: j }); })
       .catch(() => { if (live) setGraded({ date, data: null }); });
     return () => { live = false; };
-  }, [date]);
+  }, [date, attempt]);
   const grade = graded.date === date ? graded.data : null;
   const grading = graded.date !== date;
 
@@ -512,18 +514,20 @@ export default function DefensePanel() {
   const lines = useMemo(() => slotBoard(data?.slots?.[span], { metric, venue }), [data, span, metric, venue]);
   const thin = defense ? Object.values(defense.teams || {}).filter((t) => (t[venue]?.All?.gp || 0) < 10).length : 0;
 
-  if (err) return <div className="nhlx-empty">{err}</div>;
-  if (!data) return <div className="nhlx-empty">Loading the defense tables…</div>;
+  // A failed read keeps the controls and the last good tables (saying whose they are), with a way to ask again.
+  const retry = <button type="button" className="nhlx-btn nhlx-btn-ghost nhlx-btn-sm" onClick={() => { setErr(''); setAttempt((n) => n + 1); }}>Try again</button>;
+  if (!data) return <div className="nhlx-empty">{err ? <>{err} {retry}</> : 'Loading the defense tables…'}</div>;
 
   return (
     <div>
+      {err ? <div className="nhlx-alert">⚠ {err}{data.asOf && data.asOf !== date ? ` The tables below are still ${data.asOf}’s.` : ''} {retry}</div> : null}
       <div className="nhlx-df-controls">
         <UnderlineTabs items={METRICS} value={metric} onChange={setMetric} label="Shots or goals" />
         <Sel label="Span" value={span} onChange={setSpan} options={SPANS} />
         <Sel label="Defender at" value={venue} onChange={setVenue} options={VENUES} />
         <Sel label="Group" value={group} onChange={setGroup} options={GROUP_OPTS} />
         <Sel label="View" value={view} onChange={setView} options={VIEWS} />
-        <input type="date" className="nhlx-input nhlx-input-sm" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Date" />
+        <input type="date" className="nhlx-input nhlx-input-sm" value={date} onChange={(e) => { if (e.target.value) { setErr(''); setDate(e.target.value); } }} aria-label="Date" />
       </div>
 
       <div className="nhlx-df-section"><h3 className="nhlx-db-h3" style={{ margin: 0 }}>Tonight’s matchups</h3><small>{data.tonight?.length || 0} games on {date} · each shooting side against what its opponent gives up per skater at the position {venue === 'ALL' ? 'over every game' : 'at the venue it defends tonight'} · softest spot first, with the shooters lined up there tonight, the best for {metric === 'g' ? 'goals' : 'shots'} first with his figure (the run’s λ, else his rate a game; click any position’s value to list that position’s shooters instead; * = carried from an earlier lineup) · once the game is stored, Result grades the listed shooters at {metric === 'g' ? '1+ goal' : '3+ SOG'} with the score</small></div>

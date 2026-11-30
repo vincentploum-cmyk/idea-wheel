@@ -113,24 +113,34 @@ export default function AutomationPanel({ runs, onLoad, busy: parentBusy }) {
   const cancelFix = useRef(false);
   const autoStarted = useRef(false);
   const cancelBackfill = useRef(false);
+  // Every slate load takes a number and only the newest one writes (as NhlApp's loadBoard): the date field stays
+  // live while a load runs (typing a day fires a change per digit), so an earlier, slower load must not hand the
+  // model its slate after a later pick.
+  const slateSeq = useRef(0);
 
-  const loadStatus = useCallback(async (d) => {
+  // `current` says whether the caller still wants the answer (a superseded slate load does not).
+  const loadStatus = useCallback(async (d, current = () => true) => {
     const res = await fetch(`/api/nhl/data/status${d ? `?date=${d}` : ''}`, { cache: 'no-store' });
     if (!res.ok) throw new Error(`status ${res.status}`);
     const s = await res.json();
+    if (!current()) return s;
     setStatus(s);
     if (!d) setDate(s.date);
     return s;
   }, []);
 
   const loadSlate = useCallback(async (d, { runIfReady = true } = {}) => {
+    const mine = ++slateSeq.current;
+    const current = () => slateSeq.current === mine;
     setBusy(true);
     setMsg('Loading inputs…');
     try {
-      const s = await loadStatus(d);
+      const s = await loadStatus(d, current);
+      if (!current()) return;
       const usable = (k) => !!s.slots[k] && (k !== 'lineups' || s.slots[k].complete);
       const available = AUTO_SLOTS.filter((x) => usable(x.key)).map((x) => x.key);
       const entries = await Promise.all(available.map(async (k) => [k, await fetchSlotFile(k, s.date)]));
+      if (!current()) return;
       const files = Object.fromEntries(entries.filter(([, f]) => f));
       const ready = !!(files.season && files.l5);
       const autoKey = [s.date, s.slots.season?.receivedAt, s.slots.l5?.receivedAt, s.slots.lineups?.fetchedAt, s.slots.boxScores?.fetchedAt].join('|');
@@ -145,9 +155,10 @@ export default function AutomationPanel({ runs, onLoad, busy: parentBusy }) {
       const n = Object.keys(files).length;
       setMsg(ready && existing ? 'Reopened your saved run for this slate.' : '');
     } catch (err) {
-      setMsg(`Couldn’t load automatic inputs: ${err.message}`);
+      if (current()) setMsg(`Couldn’t load automatic inputs: ${err.message}`);
     } finally {
-      setBusy(false);
+      // A superseded load does not release the buttons while the newest is still running.
+      if (current()) setBusy(false);
     }
   }, [loadStatus, onLoad, runs]);
 

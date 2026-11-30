@@ -9,8 +9,8 @@ import { teamName } from '@/lib/nhl-data/teams';
 
 // Any table can open a player's profile: const open = usePlayerCard(); open({ id, opp, venue, pos, line, date }).
 // The card's badge and the opponent's defense panel follow the night's lineup slot (RW, 1):
-// read from the position snapshot for `date` (the panel's slate date, today by default), else
-// the `pos` / `line` the opener passed; the roster position is noted when it differs.
+// the `pos` / `line` the opener passed when it carries a line, else the position snapshot for
+// `date` (the panel's slate date, today by default); the roster position is noted when it differs.
 export { usePlayerCard };
 
 // [key, tab label, prop label, stat key, lines, default line] — PropFinder's market order.
@@ -156,6 +156,20 @@ function Histogram({ games, statKey, line, avgValue, showTotal, unit }) {
   );
 }
 
+// What the host keeps of an open(): everything the card reads (the opener's slot and the panel's date included).
+export const cardRequest = (r) => ({ id: r.id, opp: r.opp || null, venue: r.venue || null, pos: r.pos || null, line: r.line ?? null, date: r.date || null });
+
+// The night's lineup slot. The opener's (the rink chip's, the slate's skater: `pos` with a `line`) wins, so the card
+// reads the slot the rink drew — 2026-10-31 the rink had Chinakhov at LW2 and the card said "RW tonight" off a
+// snapshot read that landed on his roster entry; then the snapshot's entry (read by the server for the panel's date,
+// for an opener that knows no slot: the database, a league table, a bare position), so a skater the lineup leaves
+// out still reads "not in the lineup"; the opener's bare position only when the snapshot has nothing.
+export function tonightOf(req, snap) {
+  const mine = req.pos ? { pos: req.pos, line: req.line ?? null, date: req.date || snap?.date || null, source: null, inLineup: true } : null;
+  return mine?.line ? { ...(snap || {}), ...mine, source: snap && snap.pos === mine.pos && snap.line === mine.line ? snap.source : null }
+    : snap || mine;
+}
+
 function Card({ req, onClose }) {
   const [p, setP] = useState(null);
   const [err, setErr] = useState('');
@@ -166,14 +180,9 @@ function Card({ req, onClose }) {
   // (his form first; H2H is one tile away when he was opened from a slate).
   const [pickedSpan, setSpan] = useState('l5');
   const [showTotal, setShowTotal] = useState(false);
-  // The night's lineup slot. The opener's (the rink chip's, the slate's skater: `pos` with a `line`) wins, so the card
-  // reads the slot the rink drew — 2026-10-31 the rink had Chinakhov at LW2 and the card said "RW tonight" off a
-  // snapshot read that landed on his roster entry; then the snapshot's placed slot (read by the server for the
-  // panel's date, for an opener that knows no slot: the database, a league table); then whatever either holds.
+  // The night's lineup slot (tonightOf above).
   const snap = p?.tonight?.pos ? p.tonight : null;
-  const mine = req.pos ? { pos: req.pos, line: req.line ?? null, date: req.date || snap?.date || null, source: null, inLineup: true } : null;
-  const tonight = mine?.line ? { ...(snap || {}), ...mine, source: snap && snap.pos === mine.pos && snap.line === mine.line ? snap.source : null }
-    : snap?.line ? snap : mine || snap;
+  const tonight = tonightOf(req, snap);
   // A player the lineup leaves out: the badge keeps his position, the line says so (a roster-only capture places nobody).
   const scratched = !!tonight && tonight.inLineup === false && ['gamedaytweets', 'lineup', 'dailyfaceoff', 'propfinder'].includes(tonight.source);
 
@@ -362,12 +371,14 @@ function Card({ req, onClose }) {
 
 export function PlayerCardHost({ children }) {
   const [req, setReq] = useState(null);
-  const open = useCallback((r) => { if (r?.id) setReq({ id: r.id, opp: r.opp || null, venue: r.venue || null }); }, []);
+  const open = useCallback((r) => { if (r?.id) setReq(cardRequest(r)); }, []);
   const close = useCallback(() => setReq(null), []);
   return (
     <PlayerCardContext.Provider value={open}>
       {children}
-      {req && <Card req={req} onClose={close} />}
+      {/* Keyed by what the card fetches: another skater (a row of the game log inside the card) mounts a fresh card,
+          with its loading state, the default tab, line and split, and no error carried over. */}
+      {req && <Card key={`${req.id}|${req.opp || ''}|${req.venue || ''}|${req.date || ''}`} req={req} onClose={close} />}
     </PlayerCardContext.Provider>
   );
 }
