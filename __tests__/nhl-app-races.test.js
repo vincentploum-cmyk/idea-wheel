@@ -259,6 +259,21 @@ describe('Best bets, the data panel and the run on screen', () => {
     expect(mockModel.board).toBeNull();
   });
 
+  test('a save that answers after the next run is on screen joins Run history and leaves the screen to that run', async () => {
+    const t = await mountApp({ files: false, auto: false, save: (n) => (n === 1 ? sleep(150).then(() => json({ run: { id: 'run-A', slateDate: TODAY, games: [], topPicks: [], files: {} } }, 201)) : null) });
+    await t.wait(30);
+    const runOf = (label, slateDate, meta = {}) => ({ files: { season: new File(['x'], `NHL-Goal-Matchups-${slateDate}.xlsx`), l5: new File(['x'], `NHL-Goal-Matchups-${slateDate} (1).xlsx`) }, results: [{ name: label }], summary: { label, slateDate, games: [], playerCount: 1, topPicks: [], ...meta }, runId: null });
+    let saving;
+    await act(async () => { saving = mockModel.complete(runOf('run A', TODAY)); });   // its save is still out
+    await act(async () => { await mockModel.complete(runOf('run B', '2026-11-29', { noSave: true })); });
+    expect(t.status()).toBe('Past slate: shown, not saved');
+    await act(async () => { await saving; });
+    await t.wait(30);
+    expect(t.posts).toHaveLength(1);
+    expect(t.status()).toBe('Past slate: shown, not saved');   // not "Saved to run history" over run B
+    expect(mockModel.board).toBeNull();                          // run A's board is not drawn over run B's rows
+  });
+
   test('a board poll still out for the previous run is not applied to the next run', async () => {
     let known = false;
     const t = await mountApp({ files: false, auto: false, save: (n) => (n === 1 ? json({ run: { id: 'run-A', slateDate: TODAY, games: [], topPicks: [], files: {} } }, 201) : json({ error: 'save_failed', detail: 'storage unavailable' }, 500)), reads: () => (known ? { modelRun: { id: 'run-A' }, reads: { 'EDM|connor mcdavid': { p1g: 0.3 } } } : { modelRun: null, reads: {} }) });

@@ -175,7 +175,7 @@ export default function NhlApp({ email }) {
       return;
     }
     // A new run: the poll still out for the previous run stops here, or its board would be drawn over this run's rows.
-    boardSeq.current += 1;
+    const mine = ++boardSeq.current;
     setBoard(null);
     if (summary?.noSave) {
       // A past slate (AutomationPanel's autoLoadRequest): shown as the run states it, never stored, so the run that
@@ -196,12 +196,15 @@ export default function NhlApp({ email }) {
         console.warn('Results not serializable; saving inputs only.', e);
       }
       const { run } = await api('/api/nhl/runs', { method: 'POST', body: form });
+      setRuns((prev) => [run, ...(prev || []).filter((r) => r.id !== run.id)]);
+      // Another run, or a replaced core file, while this one was saved: the screen is that one's now (its rows, its save
+      // note, the run a box-score upload attaches to), so this save only joins Run history.
+      if (boardSeq.current !== mine) return;
       setActiveRunId(run.id);
       setSave({ state: 'ok', text: 'Saved to run history' });
-      setRuns((prev) => [run, ...(prev || []).filter((r) => r.id !== run.id)]);
       loadBoard(run.slateDate || summary?.slateDate, run.id);
     } catch (err) {
-      setSave({ state: 'err', text: `Not saved: ${err.message}` });
+      if (boardSeq.current === mine) setSave({ state: 'err', text: `Not saved: ${err.message}` });
     }
   }, [loadBoard]);
 

@@ -3923,6 +3923,9 @@ export default function NhlModel({ loadRequest = null, onRunComplete, onFileAdde
   // dates picked in a row on the data panel), and the older run finishing last put its slate on screen under the
   // newer one's files and reported itself complete (so it was saved). A reset that starts no run takes a number too.
   const runSeq = useRef(0);
+  // What the slate loaded by a request says of a run by hand (the Run model button) on it: a past slate is never saved
+  // (`noSave`, AutomationPanel's autoLoadRequest). Cleared when a core file is replaced: the slate is then the user's own.
+  const loadedMeta = useRef(null);
   const onFile = useCallback((slot, f) => {
     setError("");
     const next = { ...filesRef.current, [slot]: f };
@@ -3930,6 +3933,7 @@ export default function NhlModel({ loadRequest = null, onRunComplete, onFileAdde
     setFiles(next);
     onFilesChange?.(next);
     if (CORE_SLOTS.has(slot)) {
+      loadedMeta.current = null;
       runSeq.current += 1;   // a run still reading the files before this one must not land on the new slate
       setResults(null);
       setMatchups([]);
@@ -3985,7 +3989,8 @@ export default function NhlModel({ loadRequest = null, onRunComplete, onFileAdde
       setGameLabels(games.map((g) => g.label));
       setHasHist(!!(histProfiles && (histProfiles.profiles || histProfiles)));
       setHasPace(!!paceData);
-      onRunComplete?.({ files: fs, results: projected, summary: { ...summarizeRun(fs, projected, games), ...(override?.meta || {}) }, runId: override?.runId || null });
+      const meta = override ? override.meta || {} : loadedMeta.current || {};
+      onRunComplete?.({ files: fs, results: projected, summary: { ...summarizeRun(fs, projected, games), ...meta }, runId: override?.runId || null });
     } catch (e) {
       const msg = e instanceof Error ? e.message : typeof e === "string" ? e : JSON.stringify(e);
       if (!stale()) setError(`Error: ${msg || "Unknown error — check console"}`);
@@ -4001,6 +4006,7 @@ export default function NhlModel({ loadRequest = null, onRunComplete, onFileAdde
     if (!loadRequest?.files) return;
     const fs = loadRequest.files;
     filesRef.current = fs;
+    loadedMeta.current = loadRequest.meta?.noSave ? { noSave: true } : null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- resetting the workbench for a replayed run is the command itself, not derived state
     setFiles(fs);
     onFilesChange?.(fs);
