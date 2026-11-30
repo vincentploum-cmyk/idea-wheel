@@ -30,7 +30,7 @@ function Row({ c, rank, onOpen, final }) {
       <td title={teamTitle}><b>{pct0(c.pTeam)}</b> <small className="nhlx-auto-meta">tip {pct0(c.tip.p)}</small></td>
       <td title={shareTitle}><b>{pct0(c.share)}</b> <small className="nhlx-auto-meta">{c.fga ?? '—'} FGA{c.firstShots ? ` · ${c.firstShots} first shots` : ''}</small></td>
       <td title={c.own.starts ? `${c.own.fb} first basket${c.own.fb === 1 ? '' : 's'} in ${c.own.starts} start${c.own.starts === 1 ? '' : 's'} this season (${c.own.fp} first points), in at weight ${pct0(c.own.weight)}` : 'No starts on record this season'}>{c.own.starts ? <><b>{c.own.fb}</b> / {c.own.starts}</> : <span className="nhlx-auto-meta">—</span>}</td>
-      <td title={`The model alone: ${pct(c.modelP)} before his own record`}><b>{pct(c.p)}</b> <small className="nhlx-auto-meta">{price(c.fair)}</small></td>
+      <td title={`The model alone: ${pct(c.modelP)} before his own record`}><b>{pct(c.p)}</b> <small className="nhlx-auto-meta">{c.fair}</small></td>
       <td className={c.edge != null ? (c.edge > 0 ? 'is-soft' : 'is-tough') : ''} title={c.odds != null ? `${c.book || 'the book'}${c.books > 1 ? ` and ${c.books - 1} more` : ''}: ${price(c.odds)} (implied ${pct(c.implied)})` : 'No first-basket price in the pull'}>{c.odds != null ? <><b>{price(c.odds)}</b> <small className="nhlx-auto-meta">{c.edge > 0 ? '+' : ''}{(c.edge * 100).toFixed(1)}</small></> : <span className="nhlx-auto-meta">—</span>}</td>
       <td><div className="nhlx-fg-score"><div className="nhlx-fg-bar"><i style={{ width: `${Math.min(100, c.score)}%` }} /></div><b>{c.score}</b></div></td>
     </tr>

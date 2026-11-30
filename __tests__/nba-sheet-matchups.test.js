@@ -58,6 +58,15 @@ describe('the cheat sheet’s best matchups per game', () => {
     expect(hasSheet({ sides: { A: { allowed: { rows: { PG: { pts: cell(null, 3, 20) } } } } } })).toBe(false);
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '30th']);
   });
+  // A night without PropFinder's table: the board fills `allowed` from the sheet's own tiles (`from: 'sheet'`, the cell's
+  // rank the tile), so there is no PropFinder rank to agree with.
+  test('a table built from the sheet itself is not PropFinder agreeing', () => {
+    const g = fixtureGame();
+    g.sides.BOS.allowed = { count: 30, from: 'sheet', rows: { PG: { ast: { value: null, rank: 2, sheet: 2 } }, C: { reb: { value: null, rank: 5, sheet: 5 } } } };
+    const bos = sheetMatchups(g).filter((r) => r.team === 'BOS');
+    expect(bos.map((r) => [r.pos, r.stat, r.sheet, r.pfRank, r.agree])).toEqual([['PG', 'ast', 2, null, null], ['C', 'reb', 5, null, null]]);
+    expect(sheetMatchups(g).find((r) => r.team === 'NY').pfRank).toBe(2);   // the other side's table is PropFinder's
+  });
 });
 
 describe('the Cheat sheet tab', () => {

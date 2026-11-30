@@ -250,7 +250,9 @@
   `{ key, player, team, opp, venue, market }`): the top bar (logo, position, tonight's game, PTS /
   REB / AST a game this season), market tabs with the hit rate for the pressed split, the Over +
   line block with the board's chance, price and sheet check for that line (the line menu lists the
-  book's ladder with its prices, his plays' lines and ±3 around the one shown) and his projection for
+  book's ladder with its prices, his plays' lines and ±3 around the one shown; its "main" is the pull's line, `pricedLines`,
+  whatever a book flagged; the w/o sentence, `withoutText`, says the split is not in the projection and names the w/o
+  edge flag; the "tonight" hover names the recipe's rate × minutes when the board reads one, `ownText`) and his projection for
   tonight — the board's (`board` in the `/api/nba/player` payload: his entry on the slate's board from
   `boardFor`, `envPos`, `scale`, `ranges`, `ladders`, `plays`, so the card shows the same figure, ladder
   rungs and lines whichever view opened it, the shuffle's rows included; `projectFor` on the season
@@ -586,7 +588,8 @@
   2026-10-31: "create a new view with best cheat sheet matchups per game"): per game the cheat sheet's soft tiles — the
   cells of each side's `allowed` table carrying the sheet's rank (`sheet`, 1 = the opponent gives up the most of 30) for
   points, rebounds, assists or threes at a position, the top `SHEET_SOFT` = 10 — both sides ranked together, the sheet's
-  rank first, then whether PropFinder's season table puts the cell in its soft third too (`agree`), then PropFinder's
+  rank first, then whether PropFinder's season table puts the cell in its soft third too (`agree`; null, as `pfRank`, on a
+  night whose table is the sheet's own tiles, `allowed.from === 'sheet'`), then PropFinder's
   rank; each row with PropFinder's figure, rank and the league's, and the side's active players at that spot (`envPos`,
   the highest projection first, `PER_SPOT` = 3): his projection for the stat, the book's main line with the board's chance,
   the price and the edge, and "best bet" when the play is in `board.best`; a player opens his card. Six rows a game, then

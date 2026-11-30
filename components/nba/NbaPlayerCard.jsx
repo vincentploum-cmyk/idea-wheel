@@ -6,7 +6,7 @@ import { MARKETS, statOf } from '@/lib/nba/markets';
 import { teamLogo, teamName, seasonTag } from '@/lib/nba/teams';
 import { headshotUrl } from '@/lib/nba/espn';
 import { fmtOdds } from '@/lib/nfl/odds';
-import { boardRead, windowRead, blendText, dampText, pullText, reachText, lineupText } from '@/lib/picks/projection';
+import { boardRead, windowRead, blendText, recipeText, recipeOf, dampText, pullText, reachText, lineupText } from '@/lib/picks/projection';
 import { asStated } from '@/lib/picks/calibration';
 import { ladderValue, fmtEv } from '@/lib/picks/value';
 import { POS_TABS, atPosition, vsPositionSummary, profileText, LIKE_RULE } from '@/lib/nba/vs-position-pure';
@@ -229,6 +229,20 @@ export function statusTitle(p) {
     : 'Nothing listed on PropFinder’s injury report';
 }
 
+/**
+ * The line menu's priced lines off PropFinder's prop for the market, keyed by line. The main one is the pull's own line
+ * as on the board's ladder (board.js ladderOf): a book flags its alternate ladder main too.
+ */
+export const pricedLines = (prop) => new Map((prop?.lines || (prop ? [{ line: prop.line, odds: prop.odds }] : [])).map((x) => [x.line, { ...x, main: prop.line != null ? x.line === prop.line : !!x.main }]));
+
+/** The w/o split's sentence. The split is beside the board's read, never in it (the NBA cocktail's `withoutSplit: false`). */
+export const withoutText = (wo) => `w/o ${wo.names.join(' + ')} (${wo.absent.map((a) => `${a.name}: ${a.status}${a.detail ? `, ${a.detail}` : ''}`).join('; ')}): his ${wo.n} logged game${wo.n === 1 ? '' : 's'} without ${wo.absent.length === 1 ? 'him' : 'them'}. The split is not in the board’s projection; a line whose record over these games beats its price is flagged “w/o edge”.`;
+
+/** How the board got his rate, for the "tonight" hover: the recipe's per-minute rate × minutes (`dec`) when the board reads it, else the window blend (as NbaCourt.jsx's projectionText). */
+export const ownText = (proj, dec) => (proj.from === 'board' && dec
+  ? `${recipeText(dec)}${pullText(proj.pull)}`
+  : `${blendText(proj.weights)}${pullText(proj.pull)}${proj.volume ? `: ${num(proj.volume.att)} attempts a game at ${num(proj.volume.pct * 100)}%` : ''}`);
+
 function Card({ req, date, onClose }) {
   const [data, setData] = useState(null);
   // What other players at his position did against the opponent: its own request (`part=vs`), slower than the card's
@@ -322,7 +336,7 @@ function Card({ req, date, onClose }) {
   const hit = hitRate(spanGames, market, line);
   // The line menu: the book's ladder for the market (PropFinder's `lines`, priced), his plays' lines and ±3 around the one shown.
   const ladder = (data?.props || []).find((x) => x.market === market);
-  const priced = new Map((ladder?.lines || (ladder ? [{ line: ladder.line, odds: ladder.odds, main: ladder.isMain }] : [])).map((x) => [x.line, x]));
+  const priced = pricedLines(ladder);
   const lineSet = new Set([line, ...priced.keys(), ...plays.filter((x) => x.market === market).map((x) => x.line)]);
   for (let d = -3; d <= 3; d++) if (Math.floor(line) + d + 0.5 > 0) lineSet.add(Math.floor(line) + d + 0.5);
   const lineChoices = [...lineSet].sort((a, b) => a - b);
@@ -351,11 +365,13 @@ function Card({ req, date, onClose }) {
   // The picked window's read at his spot, for the hover: its cell and factor in place of the season table's.
   const winRead = view !== 'season' ? windowRead(proj, table, market) : null;
   // The learned read's part of the figure (lib/nba/model.js, `ranges[market].model`): the board's own projection, the model's, the blend.
+  // The recipe's fields behind the board's rate: the payload's (`board.recipe`), the opener's own windows before it lands.
+  const dec = bp?.recipe?.[market] || recipeOf(bp?.own?.[market]);
   const mdl = bp?.ranges?.[market]?.model || null;
   const modelNote = mdl ? ` · blended with the learned read (his logs, tonight's role, the teammates out and back): the board's ${num(mdl.before)}${mdl.pred != null ? `, the model's ${num(mdl.pred)}` : ', its parts moved'} → × ${mdl.factor}` : '';
   const lr = bp?.ranges?.[market]?.lineRead || null;
   const lineNote = lr ? ` · moved half way to the book's line: ${num(lr.before)} → the line ${lr.line} at ${lr.odds > 0 ? '+' : ''}${lr.odds} (× ${lr.factor})` : '';
-  const projTitle = proj.value == null ? '' : `Tonight ${num(proj.value)} ${STAT_LABEL[market] || market}, the board's read: his ${num(proj.rate)} a game in PropFinder's logs (${blendText(proj.weights)}${pullText(proj.pull)}${proj.volume ? `: ${num(proj.volume.att)} attempts a game at ${num(proj.volume.pct * 100)}%` : ''}${proj.minutes?.factor && proj.minutes.factor !== 1 ? `, × ${num(proj.minutes.factor, 3)} for ${num(proj.minutes.tonight)} minutes tonight over the ${num(proj.minutes.base)} behind it${proj.minutes.vacated ? `: +${num(proj.minutes.vacated)} with ${(proj.minutes.from || []).join(' + ')} out` : ''}` : ''}${proj.lift ? `, +${num(proj.lift)} of it ${(proj.liftFrom || []).join(' + ')}'s production handed to him, out tonight` : ''})${proj.matchupFrom?.from === 'team' ? ` × ${proj.matchup} (what ${opp} gives up to all positions this season over the league's)` : proj.matchup != null ? ` × ${proj.matchup} (${proj.matchupFrom?.from === 'blend' ? `the cheat sheet's tile #${proj.sheetRank} × ${proj.matchupFrom.sheet} in full, PropFinder's × ${proj.matchupFrom.pf} beside it by its games; ` : proj.matchupFrom?.from === 'sheet' ? `the cheat sheet's tile #${proj.sheetRank} alone; ` : ''}${opp} gives up ${proj.allowed != null ? num(proj.allowed) : `the #${proj.rank} most`} to ${myPos}s, #${proj.rank ?? '—'} of ${proj.count || data?.count || 30} on ${held ? 'last season’s table, no game this season yet' : 'this season’s table'}${proj.league != null ? `, the league ${num(proj.league)}` : ''}${dampText(proj.matchupFrom)})` : ' (no environment table)'}${proj.out ? ` × ${proj.out} (${(proj.outFrom || []).join(' + ')} out tonight: their production to who plays)` : ''}${lineupText(proj)}${proj.team != null ? ` × ${proj.team} (his side's rates run past the team's expected total: scaled down to it)` : ''}${proj.reach?.add ? ` = ${num(proj.value - proj.reach.add)}${reachText(proj.reach, myPos)}` : ''}${proj.floor != null ? ` · between ${proj.floor} and ${proj.ceiling} half the nights` : ''}${winRead ? ` · over ${WIN_TEXT[view]} ${opp} gives up ${num(winRead.allowed)} (#${winRead.rank ?? '—'}): the matchup would read × ${winRead.factor}, ${num(winRead.value)}; the window fills the table on the right, the figure stays the board's` : ''} · his windows: season ${num(own?.season)}, last 10 ${num(own?.l10)}, last 5 ${num(own?.l5)}`;
+  const projTitle = proj.value == null ? '' : `Tonight ${num(proj.value)} ${STAT_LABEL[market] || market}, the board's read: his ${num(proj.rate)} a game in PropFinder's logs (${ownText(proj, dec)}${proj.minutes?.factor && proj.minutes.factor !== 1 ? `, × ${num(proj.minutes.factor, 3)} for ${num(proj.minutes.tonight)} minutes tonight over the ${num(proj.minutes.base)} behind it${proj.minutes.vacated ? `: +${num(proj.minutes.vacated)} with ${(proj.minutes.from || []).join(' + ')} out` : ''}` : ''}${proj.lift ? `, +${num(proj.lift)} of it ${(proj.liftFrom || []).join(' + ')}'s production handed to him, out tonight` : ''})${proj.matchupFrom?.from === 'team' ? ` × ${proj.matchup} (what ${opp} gives up to all positions this season over the league's)` : proj.matchup != null ? ` × ${proj.matchup} (${proj.matchupFrom?.from === 'blend' ? `the cheat sheet's tile #${proj.sheetRank} × ${proj.matchupFrom.sheet} in full, PropFinder's × ${proj.matchupFrom.pf} beside it by its games; ` : proj.matchupFrom?.from === 'sheet' ? `the cheat sheet's tile #${proj.sheetRank} alone; ` : ''}${opp} gives up ${proj.allowed != null ? num(proj.allowed) : `the #${proj.rank} most`} to ${myPos}s, #${proj.rank ?? '—'} of ${proj.count || data?.count || 30} on ${held ? 'last season’s table, no game this season yet' : 'this season’s table'}${proj.league != null ? `, the league ${num(proj.league)}` : ''}${dampText(proj.matchupFrom)})` : ' (no environment table)'}${proj.out ? ` × ${proj.out} (${(proj.outFrom || []).join(' + ')} out tonight: their production to who plays)` : ''}${lineupText(proj)}${proj.team != null ? ` × ${proj.team} (his side's rates run past the team's expected total: scaled down to it)` : ''}${proj.reach?.add ? ` = ${num(proj.value - proj.reach.add)}${reachText(proj.reach, myPos)}` : ''}${proj.floor != null ? ` · between ${proj.floor} and ${proj.ceiling} half the nights` : ''}${winRead ? ` · over ${WIN_TEXT[view]} ${opp} gives up ${num(winRead.allowed)} (#${winRead.rank ?? '—'}): the matchup would read × ${winRead.factor}, ${num(winRead.value)}; the window fills the table on the right, the figure stays the board's` : ''} · his windows: season ${num(own?.season)}, last 10 ${num(own?.l10)}, last 5 ${num(own?.l5)}`;
 
   return (
     <div className="nhlx-modal" role="dialog" aria-modal="true" onClick={onClose}>
@@ -417,7 +433,7 @@ function Card({ req, date, onClose }) {
               {splits.map(([k, label]) => <RateTile key={k} label={label} hit={hitRate(splitGames(games, k, splitCtx), market, line)} active={span === k} onClick={() => setSpan(k)} />)}
             </div>
             {woEdges.length ? <p className="ir-pc-woedge">{woEdges.map((x) => <WoEdgeTag key={x.id} e={{ ...x.without.edge, line: x.line, side: x.side, names: x.without.names || [] }} />)}</p> : null}
-            {without ? <p className="nhlx-auto-meta ir-pc-without">w/o {without.names.join(' + ')} ({without.absent.map((a) => `${a.name}: ${a.status}${a.detail ? `, ${a.detail}` : ''}`).join('; ')}): his {without.n} logged game{without.n === 1 ? '' : 's'} without {without.absent.length === 1 ? 'him' : 'them'}. The board’s season read moves toward this split at weight {without.weight}.</p> : null}
+            {without ? <p className="nhlx-auto-meta ir-pc-without">{withoutText(without)}</p> : null}
             <div className="nhlx-pfd-wrap nhlx-pc-stats">
               <table className="nhlx-pfd-table">
                 <thead><tr><th>Split</th><th>GP</th><th>MIN</th>{['pts', 'fga', 'reb', 'ast', 'tpm', 'tpa', 'fta', 'pra', 'usg', 'rebCh', 'potAst'].map((m) => <th key={m} title={m === 'usg' ? 'Usage rate' : m === 'rebCh' ? 'Rebound chances a game' : m === 'potAst' ? 'Potential assists a game' : m === 'fga' ? 'Field-goal attempts a game: his volume' : m === 'tpa' ? 'Three-point attempts a game: the volume behind his threes' : m === 'fta' ? 'Free-throw attempts a game' : ''}>{STAT_LABEL[m]}</th>)}<th>Over {line}</th></tr></thead>
