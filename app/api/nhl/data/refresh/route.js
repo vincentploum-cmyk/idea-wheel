@@ -14,6 +14,9 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 const PUBLIC_MIN_GAP_MS = 15 * 60 * 1000;
+// The modes `only` may name. It also names the anonymous throttle's marker file, so anything else is refused
+// before it reaches a store path.
+const MODES = new Set(['games', 'lineups', 'settle', 'restamp', 'firstgoals', 'propfinder', 'shotpropz', 'goalies']);
 
 // Called by the scheduled GitHub workflow (no secret: it only pulls public NHL
 // data, so anonymous calls are allowed but throttled) and by the admin UI.
@@ -21,8 +24,9 @@ async function handle(request) {
   const url = new URL(request.url);
   const auth = await authorize(request, { allowToken: true });
   const date = url.searchParams.get('date') || todayET();
-  const only = url.searchParams.get('only'); // games | lineups (&due=<minutes>: only games starting within that window) | settle (a played date: previews' last update + re-stamp) | restamp (stored games follow the snapshot) | firstgoals (stored games get their first goal, shots by period and power-play shots) | propfinder | shotpropz (the team boards) | goalies (the season's goalie rows from the stored games, &season=) | (default) daily
+  const only = url.searchParams.get('only') || null; // games | lineups (&due=<minutes>: only games starting within that window) | settle (a played date: previews' last update + re-stamp) | restamp (stored games follow the snapshot) | firstgoals (stored games get their first goal, shots by period and power-play shots) | propfinder | shotpropz (the team boards) | goalies (the season's goalie rows from the stored games, &season=) | (default) daily
   if (!DATE_RE.test(date)) return Response.json({ error: 'bad date' }, { status: 400 });
+  if (only && !MODES.has(only)) return Response.json({ error: 'bad only' }, { status: 400 });
   // The GitHub workflow is the backstop for the server's own clock (lib/scheduler.js): a scheduled run names its
   // job and steps aside when the server already ran that slot (GitHub fires its schedules hours late).
   const job = url.searchParams.get('job');

@@ -5,16 +5,22 @@ import { describe, expect, test, jest, beforeEach } from '@jest/globals';
 const files = new Map(); // path → JSON string
 const calls = { list: 0, download: 0, upload: 0, remove: 0 };
 let gate = null; // { path, promise }: a download of `path` waits for the promise (simulates a slow read)
+const failing = new Map(); // path → how many more downloads of it fail with a 503
 const store = {
-  async list(prefix) {
+  // Like Storage: at most `limit` names a call, from `offset`, in name order.
+  async list(prefix, { limit = 100, offset = 0 } = {}) {
     calls.list += 1;
     const names = new Set();
     for (const p of files.keys()) if (p.startsWith(`${prefix}/`)) names.add(p.slice(prefix.length + 1).split('/')[0]);
-    return { data: [...names].map((name) => ({ name })), error: null };
+    return { data: [...names].sort().slice(offset, offset + limit).map((name) => ({ name })), error: null };
   },
   async download(path) {
     calls.download += 1;
-    if (!files.has(path)) return { data: null, error: new Error('not found') };
+    if (failing.get(path) > 0) {
+      failing.set(path, failing.get(path) - 1);
+      return { data: null, error: Object.assign(new Error('Service Unavailable'), { status: 503 }) };
+    }
+    if (!files.has(path)) return { data: null, error: Object.assign(new Error('Object not found'), { status: 400, statusCode: '404' }) };
     const text = files.get(path); // what the bucket held when the read started
     if (gate?.path === path) await gate.promise;
     return { data: { text: async () => text }, error: null };
@@ -161,6 +167,48 @@ describe('run storage caches', () => {
     expect(calls.list).toBe(3);
     expect(await nhlStore.listNames('data/slates')).toHaveLength(2);
     expect(calls.list).toBe(3);
+  });
+
+  test('listings page past Storage\'s 1,000 names, so the newest runs are listed', async () => {
+    for (let i = 0; i < 1205; i++) {
+      const id = `2026${String(1001 + Math.floor(i / 100)).slice(-4)}-${String(100000 + i).slice(-6)}-cccccc`;
+      files.set(`runs/${id}/manifest.json`, JSON.stringify({ id }));
+    }
+    nhlStore.invalidate('runs/x'); // the listing an earlier test cached
+    reset();
+    const runs = await nhlStore.listRuns(1);
+    expect(runs[0].id).toBe('20261013-101204-cccccc');
+    expect(calls.list).toBe(2);
+  });
+
+  test('a failed read is retried, and one that keeps failing throws instead of reading as a missing file', async () => {
+    files.set('data/flaky.json', JSON.stringify({ v: 1 }));
+    failing.set('data/flaky.json', 1);
+    expect(await nhlStore.readJson('data/flaky.json')).toEqual({ v: 1 });
+    expect(calls.download).toBe(2);
+
+    files.set('data/reference/overrides.json', JSON.stringify({ players: { 1: { team: 'NYR' }, 2: { team: 'BOS' } } }));
+    failing.set('data/reference/overrides.json', 9);
+    nhlStore.invalidate('data/reference/overrides.json'); // the copy an earlier test cached
+    reset();
+    await expect(nhlStore.readJson('data/reference/overrides.json')).rejects.toThrow(/storage read failed/);
+    // The read-modify-write gives up rather than writing an overrides file of one player over the stored two.
+    await expect(setOverride(3, { team: 'FLA' })).rejects.toThrow(/storage read failed/);
+    expect(calls.upload).toBe(0);
+    expect(Object.keys(JSON.parse(files.get('data/reference/overrides.json')).players)).toEqual(['1', '2']);
+    failing.clear();
+    // A missing file is still a quiet null.
+    expect(await nhlStore.readJson('data/never.json')).toBeNull();
+  });
+
+  test('a key that leaves its folder or changes the object URL is refused before any call', async () => {
+    for (const bad of ['data/meta/public-refresh-x/../../rows/1.json', 'a/%2e%2e/b.json', 'a/./b.json', 'a\\..\\b.json', 'a/b.json?x=1', 'a/b#c.json', 'a/b\n.json', '', null]) {
+      await expect(nhlStore.readJson(bad)).rejects.toThrow(/bad store key/);
+      await expect(nhlStore.writeJson(bad, {})).rejects.toThrow(/bad store key/);
+    }
+    await expect(nhlStore.listNames('runs/..')).rejects.toThrow(/bad store key/);
+    expect(calls).toMatchObject({ download: 0, upload: 0, list: 0 });
+    expect(nhlStore.checkKey('data/a.b/c..json')).toBe('data/a.b/c..json');
   });
 
   test('the JSON cache keeps recently used entries over long-unused ones', async () => {
