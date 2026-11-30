@@ -14,6 +14,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 const PUBLIC_MIN_GAP_MS = 15 * 60 * 1000;
+const lastPublic = new Map(); // throttle marker → ms of the last anonymous call let through (one entry per mode)
 // The modes `only` may name. It also names the anonymous throttle's marker file, so anything else is refused
 // before it reaches a store path.
 const MODES = new Set(['games', 'lineups', 'settle', 'restamp', 'firstgoals', 'propfinder', 'shotpropz', 'goalies']);
@@ -36,8 +37,14 @@ async function handle(request) {
     // One anonymous call per 15 minutes per mode, so the schedule can run the PropFinder
     // pull and the daily refresh back to back (each is its own request and memory peak).
     const marker = `data/meta/public-refresh${only ? `-${only}` : ''}.json`;
+    // The slot is taken here, before the first await: a burst of calls all read the same stored marker (one shared
+    // download) and every one of them passed. The stored marker below is what a restart remembers.
+    const mem = lastPublic.get(marker) || 0;
+    if (Date.now() - mem < PUBLIC_MIN_GAP_MS) return Response.json({ skipped: true, reason: 'throttled', lastRun: new Date(mem).toISOString() }, { status: 429 });
+    lastPublic.set(marker, Date.now());
     const last = await readJson(marker);
     if (last?.at && Date.now() - Date.parse(last.at) < PUBLIC_MIN_GAP_MS) {
+      lastPublic.set(marker, Date.parse(last.at));
       return Response.json({ skipped: true, reason: 'throttled', lastRun: last.at }, { status: 429 });
     }
     await writeJson(marker, { at: new Date().toISOString() });

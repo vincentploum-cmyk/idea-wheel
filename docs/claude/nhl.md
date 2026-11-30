@@ -525,7 +525,8 @@
   what the same stated chance has landed this season. Per read (`board` = the run's λ blended with the study's at the
   board's weights, `study` = the study's alone, for a slate without a run) and per height (1+ … 8+ SOG, 1+ … 3+ goals) a
   logistic recalibration of the stated chance on the season's graded runs, landed = σ(a + b · logit(stated)) by maximum
-  likelihood with a light ridge toward the identity (`fitHeight`, `CAL_RIDGE` = 2; a height under `CAL_MIN` = 300 games
+  likelihood with a light ridge toward the identity (`fitHeight`, `CAL_RIDGE` = 2; its Newton step is halved while it
+  would raise the penalised likelihood, and a fit that does not settle, or lands at |a| > 20 or b > 10, is null: the stated chance; a height under `CAL_MIN` = 300 games
   or 25 hits keeps the stated chance); a skater's chance at a height through it, never above his chance one height lower
   (`calibratedChance`). On this season's runs the run's 3+ / 4+ SOG tails came out at b ≈ 0.5 on every split (a stated
   80% prints about 62%), the study's goal read at b ≈ 0.9; binned rates shrunk toward the stated chance were tried first
@@ -545,7 +546,14 @@
 - **The edge over the book, graded** (`lib/nhl-data/skater-props.js`, `prop-lines.js`, `edge-pure.js`, `edge.js`; Vincent,
   2026-10-31: "run that edge audit for shots and goals" — no skater price had ever been stored, so nothing could be graded
   against the book; the goalies' saves lines were the only prices read). **The book's lines on the skaters**: the pull reads
-  each skater's shots-on-goal ladder and anytime-goal price off the same odds-only players call (`skaterPropsOf`; the ladder
+  each skater's shots-on-goal ladder and anytime-goal price off the same odds-only players call (which asks
+  `hydrate=stats,odds,lastLines` with `sportsbooks=` for the five books since 2026-11-30, `fetchSlatePlayers`, as the shared
+  pull does: `hydrate=stats` alone answered with no odds at all, so no saves line, shots ladder or anytime price had been
+  stored; a refused call is asked again without the books, then with `hydrate=stats`, the pull's result saying which
+  answered; an answer with no player is asked again for the whole roster, and a pull with none fails rather than storing
+  empty skater blocks; a sportsbook's price beats a pick'em product's; a failed injury read keeps the stored report;
+  `skaterPropFor`'s surname fallback needs the first initial too; the NHL item spellings are still unseen in a real pull:
+  read the stored `sample` after the first one) (`skaterPropsOf`; the ladder
   reader `propLinesOf` in `prop-lines.js` is the goalies' reader factored out: the main line nearest a coin flip, the best
   price a side, a period's or a window's line left out; "Player Shots on Goal" / "SOG" / "Shots" without blocked shots or
   attempts, "Anytime Goal Scorer" / "To Score" / "Goals" at 0.5 without the first scorer, 2+ goals or points) and stores

@@ -5,8 +5,9 @@ import { describe, expect, test, jest, beforeEach } from '@jest/globals';
 const mockWrites = [];
 const mockFiles = new Map();
 jest.mock('@/lib/nhl-store', () => ({
-  readJson: async (p) => mockFiles.get(p) ?? null,
-  writeJson: async (p, v) => { mockWrites.push(p); mockFiles.set(p, v); },
+  // A store round trip takes a moment, as the bucket's does.
+  readJson: async (p) => { await new Promise((r) => setTimeout(r, 5)); return mockFiles.get(p) ?? null; },
+  writeJson: async (p, v) => { await new Promise((r) => setTimeout(r, 5)); mockWrites.push(p); mockFiles.set(p, v); },
 }));
 jest.mock('@/lib/nhl-data/util', () => ({
   authorize: async () => ({ ok: false }),
@@ -14,8 +15,9 @@ jest.mock('@/lib/nhl-data/util', () => ({
   DATE_RE: /^\d{4}-\d{2}-\d{2}$/,
 }));
 const mockDailyRefresh = jest.fn(async () => ({ ok: true }));
+const mockIngestGames = jest.fn(async () => ({ ok: true }));
 jest.mock('@/lib/nhl-data/ingest', () => ({
-  dailyRefresh: (...a) => mockDailyRefresh(...a), ingestGames: jest.fn(), ingestLineups: jest.fn(), restampPositions: jest.fn(), stampFirstGoals: jest.fn(),
+  dailyRefresh: (...a) => mockDailyRefresh(...a), ingestGames: (...a) => mockIngestGames(...a), ingestLineups: jest.fn(), restampPositions: jest.fn(), stampFirstGoals: jest.fn(),
 }));
 jest.mock('@/lib/nhl-data/shotpropz', () => ({ refreshShotpropz: jest.fn() }));
 jest.mock('@/lib/nhl-data/goalies', () => ({ rebuildGoalieRows: jest.fn() }));
@@ -52,5 +54,19 @@ describe('the NHL refresh route', () => {
     expect((await call('date=2026-11-30&only=')).status).toBe(200);
     expect(mockWrites).toContain('data/meta/public-refresh.json');
     expect(mockDailyRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  test('a burst of signed-out calls: one runs, the rest are throttled (the slot is taken before the store is read)', async () => {
+    const got = await Promise.all(Array.from({ length: 8 }, () => call('date=2026-11-30&only=games')));
+    expect(got.map((r) => r.status).sort()).toEqual([200, 429, 429, 429, 429, 429, 429, 429]);
+    expect(mockIngestGames).toHaveBeenCalledTimes(1);
+    expect(mockWrites.filter((p) => p === 'data/meta/public-refresh-games.json')).toHaveLength(1);
+  });
+
+  test('a stored marker still throttles after a restart (nothing in memory)', async () => {
+    mockFiles.set('data/meta/public-refresh-settle.json', { at: new Date(Date.now() - 60 * 1000).toISOString() });
+    expect((await call('date=2026-11-30&only=settle')).status).toBe(429);
+    expect((await call('date=2026-11-30&only=settle')).status).toBe(429);
+    expect(mockWrites).toEqual([]);
   });
 });
