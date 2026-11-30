@@ -7,6 +7,7 @@ import React, { useState, useMemo, useCallback, useEffect, useRef } from "react"
 import * as XLSX from "xlsx";
 import { TEAM_LOGO_ABBR, TEAM_SHORT, bestBetLabel, boardPlays, buildProjections, clamp, isOnFire, normShort, normTeam, normalizeName, normalizePlayerName, parseBoxScoresWorkbook, parseHistoricalProfiles, parseLineups, parseMatchups, parsePaceWorkbook, parsePlayerHomeAway, parseRankingsFile, poissonAtLeast, summarizeRun } from "./model-core";
 import { withBoardRows, boardCoverage } from "@/lib/nhl-data/board-reads";
+import { lineChipTone, exportStamp, boardRanked, withRowIds, statedTitle, headlineField, allIdeasOf, sortSaveLines, signedEdge } from "./model-ui";
 export { summarizeRun };
 
 
@@ -954,7 +955,6 @@ function getDefenseCheatRows(defBlock) {
 
 function PropFinderDefenseCard({ defBlock, accent = "#a855f7", rankingsData = null }) {
   const rows = useMemo(() => getDefenseCheatRows(defBlock), [defBlock]);
-  const [mode, setMode] = useState("per");
   if (!defBlock) return null;
 
   // Position tab map: cheat-sheet pos → rankings tab name
@@ -998,17 +998,8 @@ function PropFinderDefenseCard({ defBlock, accent = "#a855f7", rankingsData = nu
             </div>
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
-          <span style={{ fontSize: "15px", color: mode === "per" ? "#f9faff" : "#636977", fontWeight: 700 }}>Per Game</span>
-          <button
-            type="button"
-            onClick={() => setMode((m) => (m === "per" ? "total" : "per"))}
-            style={{ width: "38px", height: "22px", borderRadius: "999px", border: "1px solid rgba(255,255,255,0.12)", background: mode === "per" ? "#f9faff" : "#334155", position: "relative", cursor: "pointer", padding: 0 }}
-          >
-            <span style={{ position: "absolute", top: "2px", left: mode === "per" ? "2px" : "18px", width: "16px", height: "16px", borderRadius: "999px", background: mode === "per" ? "#05011c" : "#f9faff", transition: "left 0.18s ease" }} />
-          </button>
-          <span style={{ fontSize: "15px", color: mode === "total" ? "#f9faff" : "#636977", fontWeight: 700 }}>Total</span>
-        </div>
+        {/* The defense block carries per-game rates only (a Per Game / Total switch stood here and changed nothing but itself). */}
+        <span style={{ fontSize: "15px", color: "#f9faff", fontWeight: 700, flexShrink: 0 }}>Per game</span>
       </div>
 
       <div style={{ overflowX: "auto" }}>
@@ -1134,8 +1125,10 @@ function ResultsTable({ data, hasHist, matchups = [], rankingsData = null }) {
     return matchups.find((m) => m.label === selectedGameLabel) || null;
   }, [viewMode, activeGame, gameF, matchups]);
 
+  // A row's identity (React key, the expanded row) must be its own: two teammates of one name shared `name-venue-game`.
+  const keyed = useMemo(() => withRowIds(data), [data]);
   const sorted = useMemo(() => {
-    let d = data;
+    let d = keyed;
 
     if (filter) {
       d = d.filter(
@@ -1192,7 +1185,7 @@ function ResultsTable({ data, hasHist, matchups = [], rankingsData = null }) {
 
       return sortDir === "desc" ? bv - av : av - bv;
     });
-  }, [data, sortCol, sortDir, filter, posF, gameF, gateOnly, minP3s, minLeak, viewMode, activeGame]);
+  }, [keyed, sortCol, sortDir, filter, posF, gameF, gateOnly, minP3s, minLeak, viewMode, activeGame]);
 
   const toggle = (col) => {
     if (sortCol === col) {
@@ -1266,8 +1259,7 @@ function ResultsTable({ data, hasHist, matchups = [], rankingsData = null }) {
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Players");
-    const datePart = new Date().toISOString().slice(0,10);
-    XLSX.writeFile(wb, `nhl_model_export_${datePart}.xlsx`);
+    XLSX.writeFile(wb, `nhl_model_export_${exportStamp()}.xlsx`);
   };
 
   const thProps = { sortCol, sortDir, onToggle: toggle };
@@ -1419,8 +1411,9 @@ function ResultsTable({ data, hasHist, matchups = [], rankingsData = null }) {
               background: gateOnly ? "#dcfce7" : "transparent",
               color: gateOnly ? "#16a34a" : "#636977",
             }}
+            title="Keeps the skaters whose gate the model opened: the opponent’s defense inside the softest 60% of the slate’s teams (at least the softest four), or 21+ projected minutes, or a signal of 68+; and 14+ minutes"
           >
-            Gate ≤8 Only
+            Gate open only
           </button>
 
           <button
@@ -1642,7 +1635,7 @@ function ResultsTable({ data, hasHist, matchups = [], rankingsData = null }) {
               {sorted.map((r, i) => {
                 const pc = POS_COLOR[r.pos] || "#05011c";
                 const gc = r.gateOpen ? "#15803d" : "#dc2626";
-                const rowKey = `${r.name}-${r.venue}-${r.game}`;
+                const rowKey = r.rowId;
                 const isExpanded = expandedRow === rowKey;
                 const venue = r.isHome ? "home" : "away";
                 const vp = r.hist?.[`_${venue}`] || null;
@@ -1709,9 +1702,7 @@ function ResultsTable({ data, hasHist, matchups = [], rankingsData = null }) {
                                 fontFamily: "'Outfit Variable','Outfit',sans-serif",
                                 padding: "2px 6px",
                                 borderRadius: "4px",
-                                background:
-                                  r.lineBoost > 0 ? "#dcfce7" : r.todayLine > r.impliedLine ? "#fee2e2" : "rgba(0,0,0,0.05)",
-                                color: r.lineBoost > 0 ? "#15803d" : r.todayLine > r.impliedLine ? "#dc2626" : "#4b4a5c",
+                                ...lineChipTone(r),
                               }}
                             >
 {r.currentRole || `L${r.todayLine}`}
@@ -1812,7 +1803,7 @@ function ResultsTable({ data, hasHist, matchups = [], rankingsData = null }) {
                       <ProbCell p={r.p2p} hist={null} highlight={sortCol === "p2p"} onHover={showTip} onLeave={hideTip} prop="p2p" />
                       <ProbCell p={r.p1g} stated={r.run?.p1g} hist={r.hist.g1} highlight={sortCol === "p1g"} onHover={showTip} onLeave={hideTip} prop="p1g" />
                       <ProbCell p={r.p2g} stated={r.run?.p2g} hist={r.hist.g2} highlight={sortCol === "p2g"} onHover={showTip} onLeave={hideTip} prop="p2g" />
-                      <ProbCell p={r.p3g} hist={null} highlight={sortCol === "p3g"} onHover={showTip} onLeave={hideTip} />
+                      <ProbCell p={r.p3g} stated={r.run?.p3g} hist={null} highlight={sortCol === "p3g"} onHover={showTip} onLeave={hideTip} />
                     </tr>
 
 {isExpanded && (
@@ -1926,8 +1917,8 @@ function BestBetsCard({ title, accent, rows, market }) {
           const prob = market === "shots" ? Math.max(r.p4s || 0, r.p3s || 0) : market === "goals2" ? (r.p2g || 0) : (r.p1g || 0);
           const headline = market === "shots" ? `${Math.round((r.p4s || 0) * 100)}% 4+` : market === "goals2" ? `${Math.round((r.p2g || 0) * 100)}% 2G` : `${Math.round((r.p1g || 0) * 100)}% 1G`;
           // The run's own figure for the headline's market when the board's read is printed (lib/nhl-data/board-reads.js).
-          const stated = r.run ? (market === "shots" ? r.run.p4s : market === "goals2" ? r.run.p2g : r.run.p1g) : null;
-          const statedTitle = stated != null && Math.round(stated * 100) !== Math.round(prob * 100) ? `The run as stated: ${Math.round(stated * 100)}%. Shown as Best bets prints it.` : r.run ? "As Best bets prints it; the run said the same." : undefined;
+          // It is compared with the figure the headline prints (4+ for shots), not with `prob` (the better of 4+ and 3+).
+          const hover = statedTitle(r, headlineField(market));
           // 2+ goals is read against the model's own ladder (≥14% Legit, 10–13% Sprinkle), not the generic likely scale.
           const tail = market === "goals2"
             ? `${getPropLabel("p2g", r.p2g) || "Below the 10% sprinkle floor"} · 1G ${Math.round((r.p1g || 0) * 100)}% · Pred G ${r.lambdaG != null ? r.lambdaG.toFixed(2) : "—"}`
@@ -1936,7 +1927,7 @@ function BestBetsCard({ title, accent, rows, market }) {
             <div key={`${market}-${r.name}-${idx}`} style={{ background: "#f8fafb", border: "1px solid #e9e8f3", borderRadius: "12px", padding: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", alignItems: "center" }}>
                 <div style={{ fontSize: "20px", fontWeight: 800, color: "#05011c" }}>{idx + 1}. {r.name} <span style={{ color: "#636977", fontWeight: 600 }}>{r.venue}</span></div>
-                <div style={{ fontSize: "19px", fontWeight: 800, color: accent }} title={statedTitle}>{headline}</div>
+                <div style={{ fontSize: "19px", fontWeight: 800, color: accent }} title={hover}>{headline}</div>
               </div>
               <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap", marginTop: "6px" }}>
                 <span style={{ padding: "4px 8px", borderRadius: "999px", background: getPlayScoreLabel(r.attackScore).bg, color: getPlayScoreLabel(r.attackScore).fg, fontSize: "17px", fontWeight: 800, fontFamily: "'Outfit Variable','Outfit',sans-serif" }}>
@@ -2081,8 +2072,7 @@ function AuditView({ data, actualResults = {} }) {
     XLSX.utils.book_append_sheet(wb, goalsWs, "Goals");
     XLSX.utils.book_append_sheet(wb, pointsWs, "Points");
 
-    const stamp = new Date().toISOString().slice(0, 10);
-    XLSX.writeFile(wb, `nhl_audit_export_${stamp}.xlsx`);
+    XLSX.writeFile(wb, `nhl_audit_export_${exportStamp()}.xlsx`);
   }, [buildAuditExportRows]);
 
   const tabs = [
@@ -2225,13 +2215,6 @@ function AuditView({ data, actualResults = {} }) {
       </div>
     </div>
   );
-}
-
-/** The hover on a printed chance: the run's own figure when the board's read is printed over it (`row.run`, lib/nhl-data/board-reads.js). */
-function statedTitle(r, field) {
-  if (!r?.run || r.run[field] == null) return undefined;
-  const shown = Math.round((r[field] || 0) * 100); const stated = Math.round(r.run[field] * 100);
-  return shown === stated ? "As Best bets prints it; the run said the same." : `The run as stated: ${stated}%. Shown as Best bets prints it.`;
 }
 
 function BestByGame({ data }) {
@@ -2473,8 +2456,10 @@ function BestByGame({ data }) {
   );
 }
 
-function ConclusionBoard({ data }) {
-  const taggedData = [...data].map((r) => enrichBoardTags(r));
+// `ranked`: the rows the three boards rank (boardRanked: the skaters the board read, once its read is printed); the
+// counts under them stay on every row of the run.
+function ConclusionBoard({ data, ranked = data }) {
+  const taggedData = [...ranked].map((r) => enrichBoardTags(r));
 
   const topShots = taggedData
     .filter((r) => r.gateOpen && includeTopBoardRow(r, 'shots'))
@@ -2622,7 +2607,7 @@ function ConclusionBoard({ data }) {
           </div>
           <div style={{ display: "grid", gap: "10px" }}>
             {topShots.map((r, idx) => (
-              <div key={`${r.name}-${r.venue}-${r.game}-shots`} style={{ background: "#f8fafb", border: "1px solid #e9e8f3", borderRadius: "12px", padding: "12px 14px" }}>
+              <div key={`${r.name}-${r.venue}-${r.game}-${r.pos}-${idx}-shots`} style={{ background: "#f8fafb", border: "1px solid #e9e8f3", borderRadius: "12px", padding: "12px 14px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: "10px" }}>
                   <div>
                     <div style={{ fontWeight: 700, color: "#05011c" }}>{idx + 1}. {r.name} <span style={{ color: "#636977", fontWeight: 600 }}>{r.venue}</span></div>
@@ -2653,7 +2638,7 @@ function ConclusionBoard({ data }) {
           </div>
           <div style={{ display: "grid", gap: "10px" }}>
             {topPoints.map((r, idx) => (
-              <div key={`${r.name}-${r.venue}-${r.game}-points`} style={{ background: "#f8fafb", border: "1px solid #e9e8f3", borderRadius: "12px", padding: "12px 14px" }}>
+              <div key={`${r.name}-${r.venue}-${r.game}-${r.pos}-${idx}-points`} style={{ background: "#f8fafb", border: "1px solid #e9e8f3", borderRadius: "12px", padding: "12px 14px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: "10px" }}>
                   <div>
                     <div style={{ fontWeight: 700, color: "#05011c" }}>{idx + 1}. {r.name} <span style={{ color: "#636977", fontWeight: 600 }}>{r.venue}</span></div>
@@ -2684,7 +2669,7 @@ function ConclusionBoard({ data }) {
           </div>
           <div style={{ display: "grid", gap: "10px" }}>
             {topGoals.map((r, idx) => (
-              <div key={`${r.name}-${r.venue}-${r.game}-goals`} style={{ background: "#f8fafb", border: "1px solid #e9e8f3", borderRadius: "12px", padding: "12px 14px" }}>
+              <div key={`${r.name}-${r.venue}-${r.game}-${r.pos}-${idx}-goals`} style={{ background: "#f8fafb", border: "1px solid #e9e8f3", borderRadius: "12px", padding: "12px 14px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: "10px" }}>
                   <div>
                     <div style={{ fontWeight: 700, color: "#05011c" }}>{idx + 1}. {r.name} <span style={{ color: "#636977", fontWeight: 600 }}>{r.venue}</span></div>
@@ -3147,8 +3132,10 @@ function BetIdeas({ data }) {
     return results.sort((a, b) => b.combinedProb - a.combinedProb).slice(0, 20);
   }, [data, minProb]);
 
+  // The merged list once: the tab counts the cards it shows (it counted all three lists, up to 60, over 40 cards).
+  const allIdeas = React.useMemo(() => allIdeasOf(singles, sgps, parlays), [singles, sgps, parlays]);
   const sections = [
-    { key: "all", label: "All Ideas", count: singles.length + sgps.length + parlays.length },
+    { key: "all", label: "All Ideas", count: allIdeas.length },
     { key: "singles", label: "Singles", count: singles.length },
     { key: "sgp", label: "Same Game Parlays", count: sgps.length },
     { key: "parlays", label: "Cross-Game Parlays", count: parlays.length },
@@ -3157,7 +3144,7 @@ function BetIdeas({ data }) {
   const displayed = activeSection === "singles" ? singles
     : activeSection === "sgp" ? sgps
     : activeSection === "parlays" ? parlays
-    : [...singles, ...sgps, ...parlays].sort((a, b) => b.combinedProb - a.combinedProb).slice(0, 40);
+    : allIdeas;
 
   return (
     <div>
@@ -3475,7 +3462,7 @@ function ModelCheatSheet({ data }) {
     ["iFF spike", "L5 iFF ≥ season × 1.20 or +0.70 (F) / +0.45 (D)", "Counts as hot-role signal"],
     ["Danger spike", "L5 iSCF ≥ season × 1.16 or +0.28 (F) / +0.18 (D)", "Counts as hot-role signal"],
     ["Goal spike", "L5 G/G ≥ season × 1.35 or +0.16 (F) / +0.05 (D)", "Counts as hot-role signal"],
-    ["Signals needed", "Strong matchup: 2", "Neutral matchup: 3", "Bad matchup: 4"],
+    ["Signals needed", "Strong matchup: 2 · Neutral matchup: 3 · Bad matchup: 4", "Hot-role override turns on"],
   ];
 
   const goalRows = [
@@ -3698,7 +3685,8 @@ function computeGoalieBoards(data) {
         Math.min(25, Math.max(0, (avgPace - 0.95) * 100)) +
         Math.min(25, Math.max(0, againstGoalie.edgeMass / Math.max(6, againstGoalie.players.length) - 45))
       );
-      const overLines = saveLines.map((line) => {
+      // Sorted on the edge the lines carry (the comparator read a `signal` they never had, so it sorted nothing; the order is the same).
+      const overLines = sortSaveLines(saveLines.map((line) => {
         const needed = Math.floor(line) + 1;
         const prob = poissonAtLeast(blendedSaves, needed);
         return {
@@ -3707,7 +3695,7 @@ function computeGoalieBoards(data) {
           prob,
           edge: +(blendedSaves - line).toFixed(1),
         };
-      }).sort((a, b) => (b.signal + b.prob * 8) - (a.signal + a.prob * 8));
+      }));
 
       const bestLine = overLines[0];
 
@@ -3795,7 +3783,7 @@ function GoalieSavesBoard({ data }) {
             </div>
 
             <div style={{ fontSize: "19px", color: "#373449", lineHeight: 1.65, marginBottom: "10px" }}>
-              Best save line: <strong>Over {g.bestLine.line}</strong> · prob <strong>{Math.round(g.bestLine.prob * 100)}%</strong> · signal <strong>{g.bestLine.signal > 0 ? "+" : ""}{g.bestLine.edge}</strong>
+              Best save line: <strong>Over {g.bestLine.line}</strong> · prob <strong>{Math.round(g.bestLine.prob * 100)}%</strong> · signal <strong>{signedEdge(g.bestLine.edge)}</strong>
             </div>
 
             <div style={{ fontSize: "19px", color: "#373449", lineHeight: 1.6, marginBottom: "10px" }}>
@@ -3931,6 +3919,10 @@ export default function NhlModel({ loadRequest = null, onRunComplete, onFileAdde
     }
   }, []);
 
+  // Every run takes a number and only the newest one writes: a load request starts a run whatever is in flight (two
+  // dates picked in a row on the data panel), and the older run finishing last put its slate on screen under the
+  // newer one's files and reported itself complete (so it was saved). A reset that starts no run takes a number too.
+  const runSeq = useRef(0);
   const onFile = useCallback((slot, f) => {
     setError("");
     const next = { ...filesRef.current, [slot]: f };
@@ -3938,8 +3930,10 @@ export default function NhlModel({ loadRequest = null, onRunComplete, onFileAdde
     setFiles(next);
     onFilesChange?.(next);
     if (CORE_SLOTS.has(slot)) {
+      runSeq.current += 1;   // a run still reading the files before this one must not land on the new slate
       setResults(null);
       setMatchups([]);
+      setLoading(false);
     }
     parseSideFile(slot, f);
     if (!CORE_SLOTS.has(slot) && resultsRef.current) onFileAdded?.(slot, f);
@@ -3951,6 +3945,8 @@ export default function NhlModel({ loadRequest = null, onRunComplete, onFileAdde
       setError("Upload both matchup files (Season + L5) first.");
       return;
     }
+    const seq = ++runSeq.current;
+    const stale = () => seq !== runSeq.current;
     setLoading(true);
     setError("");
     setResults(null);
@@ -3962,11 +3958,13 @@ export default function NhlModel({ loadRequest = null, onRunComplete, onFileAdde
         readWorkbook(fs.l5),
         fs.hist ? readWorkbook(fs.hist) : Promise.resolve(null),
       ]);
+      if (stale()) return;
       const games = parseMatchups(wbS, wbL);
       setMatchups(games);
 
       const playerHomeAway = fs.playerStats ? parsePlayerHomeAway(await readBinaryString(fs.playerStats)) : null;
       const lineupData = fs.lineups ? parseLineups(await readBinaryString(fs.lineups)) : null;
+      if (stale()) return;
 
       let histProfiles = null;
       if (wbH) {
@@ -3974,11 +3972,12 @@ export default function NhlModel({ loadRequest = null, onRunComplete, onFileAdde
           histProfiles = parseHistoricalProfiles(wbH, playerHomeAway);
         } catch (he) {
           console.warn("History file parse failed:", he);
-          setError(`Warning: history file couldn't be parsed (${he.message || "unknown error"}) — running without it.`);
+          if (!stale()) setError(`Warning: history file couldn't be parsed (${he.message || "unknown error"}) — running without it.`);
         }
       }
 
       const paceData = fs.pace ? parsePaceWorkbook(await readBinaryString(fs.pace), games) : null;
+      if (stale()) return;
       const projected = buildProjections(games, histProfiles, playerHomeAway, lineupData, paceData);
 
       setResults(projected);
@@ -3989,10 +3988,10 @@ export default function NhlModel({ loadRequest = null, onRunComplete, onFileAdde
       onRunComplete?.({ files: fs, results: projected, summary: { ...summarizeRun(fs, projected, games), ...(override?.meta || {}) }, runId: override?.runId || null });
     } catch (e) {
       const msg = e instanceof Error ? e.message : typeof e === "string" ? e : JSON.stringify(e);
-      setError(`Error: ${msg || "Unknown error — check console"}`);
+      if (!stale()) setError(`Error: ${msg || "Unknown error — check console"}`);
       console.error("Run error:", e);
     } finally {
-      setLoading(false);
+      if (!stale()) setLoading(false);
     }
   }, [onRunComplete]);
 
@@ -4011,8 +4010,10 @@ export default function NhlModel({ loadRequest = null, onRunComplete, onFileAdde
     if (fs.rankings) parseSideFile("rankings", fs.rankings);
     if (fs.boxScores) parseSideFile("boxScores", fs.boxScores);
     if (loadRequest.run === false) {
+      runSeq.current += 1;   // no run for this slate: one still in flight for the slate before must not land on it
       setResults(null);
       setMatchups([]);
+      setLoading(false);
       return;
     }
     run({ files: fs, runId: loadRequest.runId, meta: loadRequest.meta });
@@ -4025,6 +4026,9 @@ export default function NhlModel({ loadRequest = null, onRunComplete, onFileAdde
   const applied = !!(board?.state === 'ready' && board.matches && board.reads && results);
   const shown = useMemo(() => (applied ? withBoardRows(results, board.reads) : results), [applied, results, board]);
   const coverage = useMemo(() => (applied ? boardCoverage(shown) : null), [applied, shown]);
+  // What the Top boards rank: a skater the board has no read for keeps the run's uncalibrated chances and would lead
+  // them (model-ui.js boardRanked). All Players and the other views keep every row.
+  const ranked = useMemo(() => boardRanked(shown), [shown]);
   const boardNote = (() => {
     if (!results) return null;
     if (applied) {
@@ -4119,17 +4123,17 @@ export default function NhlModel({ loadRequest = null, onRunComplete, onFileAdde
           <div className="nhlx-view">
             {activeView === "dashboard" && (
               <>
-                <OverallBestBets data={shown} />
-                <ConclusionBoard data={shown} />
-                <BestByGame data={shown} />
+                <OverallBestBets data={ranked} />
+                <ConclusionBoard data={shown} ranked={ranked} />
+                <BestByGame data={ranked} />
                 <GoalieSavesBoard data={shown} />
               </>
             )}
-            {activeView === "best" && <BestByGame data={shown} />}
+            {activeView === "best" && <BestByGame data={ranked} />}
             {activeView === "goalies" && <GoalieSavesBoard data={shown} />}
             {activeView === "players" && (
               <>
-                <OverallBestBets data={shown} />
+                <OverallBestBets data={ranked} />
                 <ResultsTable data={shown} hasHist={hasHist} matchups={matchups} rankingsData={rankingsData} />
               </>
             )}

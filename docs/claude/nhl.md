@@ -886,7 +886,13 @@
   pace workbook built from
   MoneyPuck's team pace (`buildPace` in `lib/nhl-data/build.js`: CF+CA per 60 written per rostered skater in the
   pace export's layout, so the model's pace parser reads it unchanged; also the Model tab's auto Pace slot) and saves the run
-  (source "auto", deduped by autoKey); the rink shows that run. The model's pure pipeline
+  (source "auto", deduped by autoKey); the rink shows that run. In the browser: the status route's `lineups` slot is the
+  coverage of the workbook the file route serves (`lineupCoverage`: the position snapshot when it has lines, a game counting
+  when both teams have rows, else NHL.com's previews; until 2026-11-30 it counted previews alone, so the browser ran and saved
+  a run without lineups over the server's); a past date is run for viewing and never saved (`meta.noSave`); "Open slate" as
+  the first visit to Best bets is not replaced by today's slate (`holdAuto`); the Model tab's `run()` is latest-wins
+  (`runSeq`); the Top 5, Conclusion and Best by Game boards rank the rows the board read (`boardRanked`), unread rows stay
+  in All Players; PicksPanel, FirstGoalPanel, ShufflePanel and the data panel's Refresh / Pull draw the newest answer only. The model's pure pipeline
   (parsers + `buildProjections`) lives in `components/nhl/model-core.js` so the server can import
   it; `NhlModel.jsx` keeps the UI and imports from it. Port logic changes into model-core.js.
 - PropFinder API (`lib/nhl-data/propfinder-api.js`): with `PROPFINDER_EMAIL` / `PROPFINDER_PASSWORD`
@@ -1084,6 +1090,9 @@
   file (`.bak-YYYY-MM-DD`, then `-2`, `-3`; never overwritten), a group already there reported as ported, a group with a
   differing anchor skipped and named (a group partly in names the edits not there), `--check` to look first (it exits 1
   when a group is missing an anchor, as the real run does); any other option stops with the usage and writes nothing. On 2026-10-27 App.jsx had neither odds port: the local app had published the ladder's odds since Oct 13.
+  UI-only drift from App.jsx (2026-11-30, not ported, NhlModel.jsx / components/nhl/model-ui.js): the "Gate open only"
+  label, the goalie save lines sorted on `edge` with a signed edge, `runSeq`, the All Ideas count, the defense card's dead
+  Per Game / Total switch removed, the role chip red on `lineBoost < 0`, export names on the ET day, the 3G cell the board's.
 
 ## Last season means the regular season (the full rule, summarised in CLAUDE.md)
 

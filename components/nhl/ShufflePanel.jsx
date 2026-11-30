@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Headshot } from './media';
 import { usePlayerCard } from './PlayerCard';
 import { Flags } from './flags';
@@ -93,11 +93,17 @@ export default function ShufflePanel() {
 
   // Today's slate (ET) first; the picker then names the date. The fetch sets state only in its
   // callbacks, so the first load can run from the effect.
-  const load = useCallback((d) => fetch(`/api/nhl/data/shuffle${d ? `?date=${d}` : ''}`, { cache: 'no-store' })
-    .then(async (res) => { const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`); return j; })
-    .then((j) => { setData(j); setDate(j.date); setErr(''); })
-    .catch((e) => setErr(`Shuffle: ${e.message}`))
-    .finally(() => setBusy(false)), []);
+  // Every load (the first, a pick, Reload) takes a number and only the newest one writes (as MatchupsPanel): the date
+  // field stays live while a load runs, so an earlier, slower answer must not land over a later pick, nor end Loading….
+  const seq = useRef(0);
+  const load = useCallback((d) => {
+    const n = ++seq.current;
+    return fetch(`/api/nhl/data/shuffle${d ? `?date=${d}` : ''}`, { cache: 'no-store' })
+      .then(async (res) => { const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`); return j; })
+      .then((j) => { if (n !== seq.current) return; setData(j); setDate(j.date); setErr(''); })
+      .catch((e) => { if (n === seq.current) setErr(`Shuffle: ${e.message}`); })
+      .finally(() => { if (n === seq.current) setBusy(false); });
+  }, []);
   useEffect(() => { load(''); }, [load]);
   const pick = (d) => { setBusy(true); setErr(''); load(d); };
   const shift = (n) => { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); pick(d.toISOString().slice(0, 10)); };
@@ -138,13 +144,16 @@ export default function ShufflePanel() {
   const height = Math.min(bar.max, Math.max(bar.min, bars[active]));
   const floor = floors[active];
   // The read: the tab pressed this session, else the one the History tab's scorecard rates best for the active bar, else the board's λ.
-  const best = useMemo(() => (card?.predictors ? bestReadFrom(card.predictors, active) : stored?.bars?.[active] || null), [card, stored, active]);
+  // The verdict is per bar: each bar's count reads its own (the inactive bar counted with the active bar's read, and its
+  // number changed on a click that changed nothing else).
+  const bestOf = useCallback((m) => (card?.predictors ? bestReadFrom(card.predictors, m) : stored?.bars?.[m] || null), [card, stored]);
+  const best = useMemo(() => bestOf(active), [bestOf, active]);
   const grading = !!data && !stored && !card;   // the first build of the scorecard, under way here
   const from = readFromOf(picked, best);
   const survivors = useMemo(() => survivorsAt(rows, active, height, floor, from), [rows, active, height, floor, from]);
   const fallen = useMemo(() => fallenAt(rows, active, height, floor, from), [rows, active, height, floor, from]);
   const curve = useMemo(() => curveOf(rows, active, floor, from), [rows, active, floor, from]);
-  const countAt = (m) => { const h = Math.min(8, Math.max(1, bars[m])); return curveOf(rows, m, floors[m], from).find((c) => c.height === h)?.n ?? null; };
+  const countAt = (m) => { const h = Math.min(8, Math.max(1, bars[m])); return curveOf(rows, m, floors[m], m === active ? from : readFromOf(picked, bestOf(m))).find((c) => c.height === h)?.n ?? null; };
   const fromLabel = readLabel(from);
   // The Matchup column's tabs: the opponents' PropFinder tables as Matchups draws them above the rinks.
   const mTabs = useMemo(() => matchupTabs(data?.defense), [data]);

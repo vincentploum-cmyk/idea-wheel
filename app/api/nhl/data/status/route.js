@@ -5,6 +5,8 @@ import { listNames } from '@/lib/nhl-store';
 import { slateMetaPath } from '@/lib/nhl-data/matchups';
 import { propfinderConfigured, PF_PULL_META } from '@/lib/nhl-data/propfinder-api';
 import { attemptPath } from '@/lib/nhl-data/autorun';
+import { positionsPath } from '@/lib/nhl-data/positions';
+import { lineupCoverage } from '@/lib/nhl-data/lineup-coverage';
 import { loadMoneyPuck } from '@/lib/nhl-data/moneypuck';
 
 export const runtime = 'nodejs';
@@ -18,9 +20,10 @@ export async function GET(request) {
   const date = url.searchParams.get('date') || todayET();
   if (!DATE_RE.test(date)) return Response.json({ error: 'bad date' }, { status: 400 });
 
-  const [slate, lineups, gamesSame, gamesPrev, defense, last, token, pfPull, attempt, mp] = await Promise.all([
+  const [slate, lineups, positions, gamesSame, gamesPrev, defense, last, token, pfPull, attempt, mp] = await Promise.all([
     readJson(slateMetaPath(date)),
     readJson(lineupsPath(date)),
+    readJson(positionsPath(date)),
     readJson(gamesPath(date)),
     readJson(gamesPath(addDays(date, -1))),
     readJson('data/defense/latest.json'),
@@ -34,14 +37,14 @@ export async function GET(request) {
   // History / home-away stats can be built once any season of games is stored.
   const rowSeasons = (await listNames('data/rows').catch(() => [])).filter((n) => /^\d{8}\.json$/.test(n));
   const hasRows = rowSeasons.length > 0;
-  const lineupGames = (lineups?.games || []).filter((g) => g.rows?.length).length;
   return Response.json({
     date,
     today: todayET(),
     slots: {
       season: slate?.files?.season || null,
       l5: slate?.files?.l5 || null,
-      lineups: lineupGames ? { games: lineupGames, of: lineups.games.length, complete: lineupGames === lineups.games.length, fetchedAt: lineups.fetchedAt } : null,
+      // The coverage of the workbook the file route serves (the position snapshot first), not of NHL.com's previews alone.
+      lineups: lineupCoverage(positions, lineups),
       boxScores: gamesSame?.games?.length ? { games: gamesSame.games.length, fetchedAt: gamesSame.fetchedAt } : null,
       hist: hasRows ? { asOf: date } : null,
       playerStats: hasRows ? { asOf: date } : null,

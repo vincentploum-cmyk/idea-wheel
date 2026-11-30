@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export const AUTO_SLOTS = [
   { key: 'season', label: 'Season matchups', source: 'PropFinder · API or folder sync' },
   { key: 'l5', label: 'L5 matchups', source: 'PropFinder · API or folder sync' },
-  { key: 'lineups', label: 'Lineups', source: 'NHL.com game previews' },
+  { key: 'lineups', label: 'Lineups', source: 'the position snapshot (beat writers, NHL.com previews, Daily Faceoff)' },
   { key: 'hist', label: 'Historical profiles', source: 'NHL API box scores' },
   { key: 'playerStats', label: 'Home / away stats', source: 'NHL API play-by-play' },
   { key: 'pace', label: 'Pace', source: 'MoneyPuck team pace (attempts for + against per 60)' },
@@ -25,7 +25,7 @@ function slotDetail(key, v) {
   if (key === 'lineups') {
     return v.complete
       ? `${v.games}/${v.of} games · ${fmt(v.fetchedAt)}`
-      : `${v.games}/${v.of} games so far · held back until every game has one (the model skips players missing from the lineups)`;
+      : `${v.games}/${v.of} games so far · held back until both teams of every game have lines (the model skips players missing from the lineups)`;
   }
   if (key === 'boxScores') return `${v.games} games · ${fmt(v.fetchedAt)}`;
   if (key === 'rankings') return `${v.teams} teams · ${fmt(v.updatedAt)}`;
@@ -91,6 +91,26 @@ function healthRows(h) {
   ];
 }
 
+/** The repair button of a stored-data row (history has its own two). */
+export function fixLabel(action) {
+  return { rosters: 'Update now', media: 'Copy missing', shotpropz: 'Pull the boards', moneypuck: 'Load game logs' }[action] || 'Load';
+}
+
+/**
+ * What a slate load asks of the model: run it or not, replay a saved run or not, and the meta its summary carries.
+ * A past slate is run for viewing and never saved (`noSave`, read by NhlApp.onRunComplete): a run saved after the
+ * games would replace the pre-game run that date's rinks and Best bets read, the rule `autoRunModel` keeps on the
+ * server (lib/nhl-data/autorun.js). `status` is /api/nhl/data/status, `files` the slot files fetched.
+ */
+export function autoLoadRequest(status, runs, files, { runIfReady = true } = {}) {
+  const s = status;
+  const ready = !!(files.season && files.l5);
+  const autoKey = [s.date, s.slots.season?.receivedAt, s.slots.l5?.receivedAt, s.slots.lineups?.fetchedAt, s.slots.boxScores?.fetchedAt].join('|');
+  const existing = (runs || []).find((r) => r.autoKey === autoKey) || null;
+  const past = !!(s.date && s.today && s.date < s.today);
+  return { ready, existing, run: ready && runIfReady, runId: existing?.id || null, meta: { autoKey, source: 'auto', ...(past ? { noSave: true } : {}) } };
+}
+
 async function fetchSlotFile(slot, date) {
   const res = await fetch(`/api/nhl/data/file?slot=${slot}&date=${date}`, { cache: 'no-store' });
   if (!res.ok) return null;
@@ -99,7 +119,9 @@ async function fetchSlotFile(slot, date) {
   return new File([blob], name, { type: blob.type });
 }
 
-export default function AutomationPanel({ runs, onLoad, busy: parentBusy }) {
+// `holdAuto`: the slate date of a run Run history is opening into Best bets as this panel mounts ('' when the run
+// has none), else null. Read once, at the first visit.
+export default function AutomationPanel({ runs, onLoad, busy: parentBusy, holdAuto = null }) {
   const [date, setDate] = useState('');
   const [status, setStatus] = useState(null);
   const [msg, setMsg] = useState('');
@@ -112,6 +134,7 @@ export default function AutomationPanel({ runs, onLoad, busy: parentBusy }) {
   const [fixing, setFixing] = useState('');
   const cancelFix = useRef(false);
   const autoStarted = useRef(false);
+  const held = useRef(holdAuto);
   const cancelBackfill = useRef(false);
   // Every slate load takes a number and only the newest one writes (as NhlApp's loadBoard): the date field stays
   // live while a load runs (typing a day fires a change per digit), so an earlier, slower load must not hand the
@@ -142,17 +165,8 @@ export default function AutomationPanel({ runs, onLoad, busy: parentBusy }) {
       const entries = await Promise.all(available.map(async (k) => [k, await fetchSlotFile(k, s.date)]));
       if (!current()) return;
       const files = Object.fromEntries(entries.filter(([, f]) => f));
-      const ready = !!(files.season && files.l5);
-      const autoKey = [s.date, s.slots.season?.receivedAt, s.slots.l5?.receivedAt, s.slots.lineups?.fetchedAt, s.slots.boxScores?.fetchedAt].join('|');
-      const existing = (runs || []).find((r) => r.autoKey === autoKey);
-      onLoad({
-        files,
-        run: ready && runIfReady,
-        runId: existing?.id || null,
-        meta: { autoKey, source: 'auto' },
-        autoSlots: files,
-      });
-      const n = Object.keys(files).length;
+      const { ready, existing, run, runId, meta } = autoLoadRequest(s, runs, files, { runIfReady });
+      onLoad({ files, run, runId, meta, autoSlots: files });
       setMsg(ready && existing ? 'Reopened your saved run for this slate.' : '');
     } catch (err) {
       if (current()) setMsg(`Couldn’t load automatic inputs: ${err.message}`);
@@ -162,29 +176,44 @@ export default function AutomationPanel({ runs, onLoad, busy: parentBusy }) {
     }
   }, [loadStatus, onLoad, runs]);
 
-  // First visit: pull whatever the automation has for today.
+  // First visit: pull whatever the automation has for today. Not when the visit is Run history opening a saved
+  // slate ("Open slate" switches to this tab): today's load always started after it and replaced the opened run, so
+  // the panel then only shows that slate's date and status and hands the model nothing.
   useEffect(() => {
     if (autoStarted.current || runs === null) return;
     autoStarted.current = true;
+    if (held.current != null) {
+      if (held.current) setDate(held.current);
+      loadStatus(held.current).catch(() => {});
+      return;
+    }
     loadSlate('', { runIfReady: true });
-  }, [runs, loadSlate]);
+  }, [runs, loadSlate, loadStatus]);
 
+  // The two server pulls reload the slate they were pressed on, unless a slate load started meanwhile (the date field
+  // stays live): the reload put the earlier date back over the one picked, and the pull's reload ran the model on it.
+  // `pressed` is slateSeq at the press; a moved number means the panel has gone on, and that load owns msg and busy.
   const refreshNow = async () => {
+    const pressed = slateSeq.current;
+    const moved = () => slateSeq.current !== pressed;
     setBusy(true);
     setMsg('Pulling fresh NHL data…');
     try {
       const res = await fetch(`/api/nhl/data/refresh?date=${date}`, { method: 'POST' });
       const j = await res.json();
       if (!res.ok || !j.ok) throw new Error(j.error || `refresh ${res.status}`);
-      await loadSlate(date, { runIfReady: false });
+      if (!moved()) await loadSlate(date, { runIfReady: false });
       if (health) loadHealth();
     } catch (err) {
+      if (moved()) return;
       setMsg(`Refresh failed: ${err.message}`);
       setBusy(false);
     }
   };
 
   const pullPropfinder = async () => {
+    const pressed = slateSeq.current;
+    const moved = () => slateSeq.current !== pressed;
     setBusy(true);
     setMsg('Pulling today’s slate from PropFinder…');
     try {
@@ -192,10 +221,13 @@ export default function AutomationPanel({ runs, onLoad, busy: parentBusy }) {
       const j = await res.json();
       if (!res.ok || !j.ok) throw new Error(j.error || j.result?.error || j.result?.skipped || `pull ${res.status}`);
       const r = j.result;
+      if (moved()) return;
       setBusy(false);
       await loadSlate(date);
+      if (slateSeq.current !== pressed + 1) return;   // another date was picked while this one reloaded
       setMsg(`PropFinder pulled: ${r.games} games, ${r.players} players, ${r.teamTables} team tables.${r.injuries?.source ? ` Injury report: ${r.injuries.slate} on the slate, ${r.injuries.out} out.` : r.injuries?.error ? ` Injury report not read (${r.injuries.error}).` : ''}${r.goalieProps ? ` Saves lines on ${r.goalieProps.withLines} of ${r.goalieProps.goalies} goalies.` : ''}${r.skaterProps ? ` The book’s lines on ${r.skaterProps.withSog} shooters and ${r.skaterProps.withGoal} scorers.` : ''}${j.model?.ran ? ` Model run saved (${j.model.players} players).` : j.model?.skipped ? ` Model not run yet: ${j.model.skipped}.` : ''}`);
     } catch (err) {
+      if (moved()) return;
       setMsg(`PropFinder pull failed: ${err.message}`);
       setBusy(false);
     }
@@ -324,7 +356,7 @@ export default function AutomationPanel({ runs, onLoad, busy: parentBusy }) {
 
   const auto = ['lineups', 'hist', 'playerStats', 'pace', 'rankings'];
   const autoReady = auto.filter((k) => slots[k] && (k !== 'lineups' || slots[k].complete)).length;
-  const lineupState = !slots.lineups ? 'No projected lineups yet (NHL.com posts them on game-day morning).'
+  const lineupState = !slots.lineups ? 'No projected lineups yet (the beat writers and NHL.com post them on game-day morning).'
     : slots.lineups.complete ? `${slots.lineups.games}/${slots.lineups.of} games have a projected lineup.`
       : `${slots.lineups.games}/${slots.lineups.of} games have a lineup so far; the model waits for all of them.`;
   const filesReady = !!(slots.season && slots.l5);
@@ -473,7 +505,7 @@ export default function AutomationPanel({ runs, onLoad, busy: parentBusy }) {
                 <div className="nhlx-auto-actions">
                   {fixing === r.action && r.action === 'media'
                     ? <button type="button" className="nhlx-btn nhlx-btn-ghost nhlx-btn-sm" onClick={() => { cancelFix.current = true; }}>Stop</button>
-                    : <button type="button" className="nhlx-btn nhlx-btn-ghost nhlx-btn-sm" disabled={!!fixing} onClick={() => fix(r.action)}>{r.action === 'rosters' ? 'Update now' : r.action === 'media' ? 'Copy missing' : 'Load game logs'}</button>}
+                    : <button type="button" className="nhlx-btn nhlx-btn-ghost nhlx-btn-sm" disabled={!!fixing} onClick={() => fix(r.action)}>{fixLabel(r.action)}</button>}
                 </div>
               ) : null}
             </div>

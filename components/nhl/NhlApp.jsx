@@ -174,7 +174,16 @@ export default function NhlApp({ email }) {
       loadBoard(summary?.slateDate, runId, { tries: 1 });
       return;
     }
+    // A new run: the poll still out for the previous run stops here, or its board would be drawn over this run's rows.
+    boardSeq.current += 1;
     setBoard(null);
+    if (summary?.noSave) {
+      // A past slate (AutomationPanel's autoLoadRequest): shown as the run states it, never stored, so the run that
+      // stood before the puck drop stays that date's run on the boards.
+      setActiveRunId(null);
+      setSave({ state: 'ok', text: 'Past slate: shown, not saved' });
+      return;
+    }
     setSave({ state: 'busy', text: 'Saving run to Supabase…' });
     try {
       const form = new FormData();
@@ -220,6 +229,9 @@ export default function NhlApp({ email }) {
       setActiveRunId(null);
       setLatest(null);
       setSave({ state: 'idle', text: '' });
+      // The results on screen are cleared with it: no board read of the run before may land on what comes next.
+      boardSeq.current += 1;
+      setBoard(null);
     }
     prevFilesRef.current = files;
     replayingRef.current = false;
@@ -240,7 +252,7 @@ export default function NhlApp({ email }) {
       replayingRef.current = true;
       setAutoSlots(null);
       setActiveRunId(run.id);
-      setLoadRequest({ files: Object.fromEntries(entries), runId: run.id, at: Date.now() });
+      setLoadRequest({ files: Object.fromEntries(entries), runId: run.id, slateDate: run.slateDate || '', at: Date.now() });
       window.location.hash = 'model';
     } catch (err) {
       setSave({ state: 'err', text: `Could not load run: ${err.message}` });
@@ -344,7 +356,7 @@ export default function NhlApp({ email }) {
             {mounted('model') && (
               <>
                 <PicksPanel />
-                <AutomationPanel runs={runs} onLoad={loadAuto} busy={busy} />
+                <AutomationPanel runs={runs} onLoad={loadAuto} busy={busy} holdAuto={loadRequest ? loadRequest.slateDate || '' : null} />
                 <div className="nhlx-light">
                   <NhlModel
                     loadRequest={loadRequest}
