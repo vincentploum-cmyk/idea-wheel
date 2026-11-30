@@ -20,7 +20,7 @@ async function handle(request) {
   // The GitHub workflow is the backstop for the server's own clock (lib/scheduler.js): a scheduled run names its
   // job and steps aside when the server already ran that slot (GitHub fires its schedules hours late).
   const job = url.searchParams.get('job');
-  if (job) { const done = await scheduledSlotDone(job); if (done) return Response.json({ ok: true, skipped: `the server's scheduler ran ${job} for ${done.date} at ${done.finishedAt}` }, { headers: { 'Cache-Control': 'no-store' } }); }
+  if (job) { const done = await scheduledSlotDone(job); if (done) return Response.json({ ok: true, skipped: done.running ? `the server's scheduler is running ${job} for ${done.date} since ${done.startedAt}` : `the server's scheduler ran ${job} for ${done.date} at ${done.finishedAt}` }, { headers: { 'Cache-Control': 'no-store' } }); }
   if (!auth.ok) {
     if (only === 'propfinder') return auth.response;
     const gate = await publicRefreshAllowed(PUBLIC_MIN_GAP_MS);

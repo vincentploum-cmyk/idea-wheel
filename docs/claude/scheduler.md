@@ -23,7 +23,11 @@
   from its own claim (re-read two seconds after writing it: four jobs ran on the 15-minute retry, 16 minutes late)
   and let the NFL late run's write wipe the NHL late run's record, so the backstop ran that job again at 7 AM; the
   claim's re-read is gone (one instance on Render; a slot run twice in a deploy's overlap is one extra refresh).
-  `GET /api/site/scheduler` (admin or token) lists each job's last and next slot and its last run.
+  `GET /api/site/scheduler` (admin or token) lists each job's last and next slot and its last run. A run is judged by
+  its calls and by its pull (2026-11-30): the refresh routes answer 200 whatever PropFinder did, so each call keeps the
+  reply's `pull` ({ ok, error, skipped }) and the run fails when the last pull reported carries an error (a skipped pull,
+  or one the NHL daily refresh made good, is a run done). A record that cannot be stored no longer costs the slot its run,
+  and a state that cannot be read (readJson throws after its retries) skips the minute and writes nothing.
 - The Patterns refit is GitHub's alone (`nhl-patterns-refit.yml`, Mondays 09:37 UTC; Vincent, 2026-11-12): it re-mines
   the Patterns rules and refits the 3+ SOG model on the public box scores and commits the JSON to main, so a late
   fire costs nothing (`docs/claude/nhl.md`, Patterns). The Refit step runs with `shell: bash` (pipefail): until
@@ -34,8 +38,18 @@
 - The GitHub workflows (`nba-data.yml`, `nfl-data.yml`, `nhl-data.yml`) stay as the backstop: a scheduled run
   names its job from the cron that fired it (`github.event.schedule`, no longer the UTC hour it happened to run
   in: the 2:11 AM NBA slot fired at 8:53 AM and was read as a morning run) and passes `job=<id>`; the refresh
-  routes answer `skipped` when the server already ran that slot well (`scheduledSlotDone`). A manual run always
-  runs. The NHL workflow's first step, the beat writers' pages, always runs: gamedaytweets.com refuses the server.
+  routes answer `skipped` when the server ran that slot well or is running it now (`scheduledSlotDone` → `slotDoneIn`; a
+  `running` claim counts for 20 minutes, `RUNNING_FOR_MS`). The crons are UTC and the slots Eastern, so each job has three
+  crons an hour apart and each `case` arm names the hours after the slot it lands on in EDT and in EST (`-` = the other
+  offset's cron: the run stops at once): year-round one look on the slot, which usually finds the server's run and steps
+  aside, and one an hour later, which runs the job when that run and its retry failed (`nba-tip` has the slot's look only).
+  `__tests__/scheduler.test.js` holds the crons to the job table: a slot moved in `schedule-jobs.js` must move in the
+  workflow. (Until 2026-11-30 there was one cron a job, written in EDT: in EST it fired an hour early, asked about
+  yesterday's slot and was skipped, and the late runs refreshed the day before their own.) A manual run always runs. The
+  NHL workflow's beat writers' pages step runs on the slot's look and manual runs: gamedaytweets.com refuses the server.
+  Daily results: a sport that cannot be reached no longer stops the step. `nhl-backfill.yml`: `from` after `to` fails at
+  once. The Mac sync's post-game read covers a game that started at 8:30 PM ET or later (its window is after midnight:
+  yesterday's teams under yesterday's date). `nhl-lineups.yml`'s hand-on waits only for an older run that hands on.
 
 - **Daily results** (`.github/workflows/daily-results.yml`, Vincent, 2026-11-16: "see how our model performed across all
   3 sports yesterday"): ~10:37 ET, after the morning jobs, it reads the three scorecards for yesterday's ET date with

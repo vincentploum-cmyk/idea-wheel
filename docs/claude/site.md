@@ -4,10 +4,12 @@
   (a dark band with the date, then three panels NFL · NBA · NHL from `/api/site/status`: the
   figures first (games, plays, the hit tally, sheets / lineups), the slate's games with logos,
   scores and tallies, the sources line; the NFL / NBA panels read their boards from the stored
-  files, the NHL panel the day's schedule with scores). Links saved before the start
+  files, the NHL panel the day's schedule with scores; each panel's next kickoff / tip / puck drop is the earliest start
+  still ahead, `nextStartOf`, null once the last game has started). Links saved before the start
   screen existed (`/#teams/BUF`, `/#matchups`) are forwarded to `/nhl#…` by `Start`.
 - `app/nhl|nfl|nba/page.js` gate through `lib/gate.js` (`gateSport`: sign-in redirect with
-  `?next=`, then the admin list). The header (`components/nhl/SiteHeader.jsx`) takes `sport`
+  `?next=`, then the admin list; an expired or used magic link lands on `/auth/confirm` with `error` and no code, which says
+  the link cannot sign you in and offers a new one, `/auth/login?error=auth&next=…`, `lib/auth-confirm.js`). The header (`components/nhl/SiteHeader.jsx`) takes `sport`
   for the mark and carries `components/site/SportNav.jsx` (NFL · NBA · NHL, the start screen's order).
 - Every app's tabs are the URL hash (`components/site/hash-tab.js`: `tabOf`, `useHashTab(keys, fallback)`
   → `[tab, mounted]`, a visited panel stays mounted hidden so it keeps its state; the hash is read again after every

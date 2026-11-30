@@ -35,10 +35,12 @@ jobs:
           [ -n "$NHL_ACTIONS_TOKEN" ] || { echo "NHL_ACTIONS_TOKEN is not set"; exit 1; }
           # A 5xx or no answer is usually the server restarting for a deploy: one more try after a minute.
           call() { local c; for attempt in 1 2; do c=$(curl -sS -o resp.json -w '%{http_code}' --max-time 290 -X POST -H "Authorization: Bearer $NHL_ACTIONS_TOKEN" "$1" || true); [ -n "$c" ] || c=000; case "$c" in 5*|000) [ "$attempt" = 1 ] && { echo "  server answered $c; retrying in 60 s" >&2; sleep 60; } ;; *) break ;; esac; done; echo "$c"; }
-          end=$(date -I -d "$TO + 1 day")
-          d="$FROM"
+          # Both ends through `date` (2026-11-1 compares wrongly as text), and the walk stops past the end: with from
+          # after to it never met the end and posted every later date until the six-hour timeout.
+          d=$(date -I -d "$FROM"); end=$(date -I -d "$TO + 1 day")
+          [[ "$d" < "$end" ]] || { echo "from ($FROM) is after to ($TO)"; exit 1; }
           dates=0; failed=0
-          while [ "$d" != "$end" ]; do
+          while [[ "$d" < "$end" ]]; do
             dates=$((dates + 1))
             for m in $(echo "$MODES" | tr ',' ' '); do
               code=$(call "https://ideareels.io/api/nhl/data/refresh?date=$d&only=$m")

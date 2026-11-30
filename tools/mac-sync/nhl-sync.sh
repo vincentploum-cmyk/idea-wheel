@@ -44,45 +44,69 @@ LINES_URL="${NHL_LINES_URL:-https://ideareels.io/api/nhl/data/lineups/gdt}"
 LINES_STAMP="$CONF/lines-fetched-at"
 LINES_GAP="${NHL_LINES_GAP_SEC:-3600}"          # between reads on a quiet afternoon
 LINES_GAP_PREGAME="${NHL_LINES_GAP_PREGAME_SEC:-840}"  # inside a warm-up window: every 15 minutes (launchd ticks every 5)
+LINES_LATE_STAMP="$CONF/lines-late-fetched-at"   # the post-game read of last night's late games, on its own clock
 now=$(date +%s)
 last=$(cat "$LINES_STAMP" 2>/dev/null || echo 0)
+late_last=$(cat "$LINES_LATE_STAMP" 2>/dev/null || echo 0)
 TODAY=$(TZ=America/New_York date +%F)
-sched=$(curl -sS --max-time 30 "https://api-web.nhle.com/v1/schedule/$TODAY" 2>/dev/null)
-# Today's block of the week: between "date":"<today>" and the next day's "date".
-today_block=$(printf '%s' "$sched" | tr -d '\n' | sed -e "s/.*\"date\":\"$TODAY\"//" -e 's/"date":"20[0-9-]*".*//')
+YDAY=$(TZ=America/New_York date -v-1d +%F 2>/dev/null || TZ=America/New_York date -d yesterday +%F)
+# The week from yesterday: one answer holds both days.
+sched=$(curl -sS --max-time 30 "https://api-web.nhle.com/v1/schedule/$YDAY" 2>/dev/null)
+# A day's block of the week: between "date":"<day>" and the next day's "date".
+block_of() { printf '%s' "$sched" | tr -d '\n' | sed -e "s/.*\"date\":\"$1\"//" -e 's/"date":"20[0-9-]*".*//'; }
+starts_of() { printf '%s' "$1" | grep -oE '"startTimeUTC":"[0-9T:Z-]+"' | cut -d'"' -f4; }
+epoch_of() { date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$1" +%s 2>/dev/null || date -u -d "$1" +%s 2>/dev/null || echo 0; }
+today_block=$(block_of "$TODAY")
+yday_block=$(block_of "$YDAY")
 # The beat writers post warm-up lines 15 to 30 minutes before puck drop: from 60 minutes
 # before any game's start until 10 minutes after it, read every 15 minutes, not hourly. And once
 # after the game, 3 h 30 to 4 h after puck drop (about an hour after the final; the site counts a
 # tweet up to 4 h after the start for that game), so the lines the writers posted at or during the
 # game re-stamp the stored box score.
 gap="$LINES_GAP"
-for t in $(printf '%s' "$today_block" | grep -oE '"startTimeUTC":"[0-9T:Z-]+"' | cut -d'"' -f4); do
-  start=$(date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$t" +%s 2>/dev/null || date -u -d "$t" +%s 2>/dev/null || echo 0)
+for t in $(starts_of "$today_block"); do
+  start=$(epoch_of "$t")
   [ "$start" -gt 0 ] || continue
   if [ $((start - now)) -le 3600 ] && [ $((now - start)) -le 600 ]; then gap="$LINES_GAP_PREGAME"; break; fi
   if [ $((now - start)) -ge 12600 ] && [ $((now - start)) -le 14400 ]; then gap="$LINES_GAP_PREGAME"; break; fi
 done
+# A game that started at 8:30 PM ET or later has its post-game window after midnight, when it is
+# yesterday's game: its teams' pages go up under yesterday's date (until 2026-11-30 only today's
+# games were looked at, so those games never had this read).
+late=0
+for t in $(starts_of "$yday_block"); do
+  start=$(epoch_of "$t")
+  [ "$start" -gt 0 ] || continue
+  if [ $((now - start)) -ge 12600 ] && [ $((now - start)) -le 14400 ]; then late=1; break; fi
+done
+# Fetches the pages of the teams in a day's block and posts them to the site under that date.
+post_lines() {
+  local day="$1" teams tmp t code resp got=0
+  # Team codes of the day's games, without jq: the abbrevs appear as "abbrev":"XXX" inside the day's block.
+  teams=$(printf '%s' "$2" | grep -oE '"abbrev":"[A-Z]{3}"' | cut -d'"' -f4 | sort -u)
+  [ -n "$teams" ] || return 0
+  tmp=$(mktemp -d)
+  local args=(-F "date=$day")
+  for t in $teams; do
+    code=$(curl -sS -o "$tmp/$t.html" -w '%{http_code}' --max-time 30 "https://www.gamedaytweets.com/lines?team=$t" 2>/dev/null || echo 000)
+    if [ "$code" = "200" ]; then args+=(-F "$t=@$tmp/$t.html;type=text/html"); got=$((got + 1)); else log "lines: gamedaytweets answered $code for $t"; fi
+    sleep 1
+  done
+  if [ "$got" -gt 0 ]; then
+    resp="$(curl -sS --max-time 290 -w $'\n%{http_code}' -H "Authorization: Bearer $TOKEN" "${args[@]}" "$LINES_URL" 2>&1)"
+    log "lines: posted $got pages for $day -> ${resp##*$'\n'} $(printf '%s' "${resp%$'\n'*}" | head -c 600)"
+  else
+    log "lines: no pages fetched for $day"
+  fi
+  rm -rf "$tmp"
+}
+if [ "$late" = 1 ] && [ $((now - late_last)) -ge "$LINES_GAP_PREGAME" ]; then
+  echo "$now" > "$LINES_LATE_STAMP"
+  post_lines "$YDAY" "$yday_block"
+fi
 if [ $((now - last)) -ge "$gap" ]; then
   echo "$now" > "$LINES_STAMP"
-  # Team codes of today's games, without jq: the abbrevs appear as "abbrev":"XXX" inside the day's block.
-  teams=$(printf '%s' "$today_block" | grep -oE '"abbrev":"[A-Z]{3}"' | cut -d'"' -f4 | sort -u)
-  if [ -n "$teams" ]; then
-    tmp=$(mktemp -d)
-    args=(-F "date=$TODAY")
-    got=0
-    for t in $teams; do
-      code=$(curl -sS -o "$tmp/$t.html" -w '%{http_code}' --max-time 30 "https://www.gamedaytweets.com/lines?team=$t" 2>/dev/null || echo 000)
-      if [ "$code" = "200" ]; then args+=(-F "$t=@$tmp/$t.html;type=text/html"); got=$((got + 1)); else log "lines: gamedaytweets answered $code for $t"; fi
-      sleep 1
-    done
-    if [ "$got" -gt 0 ]; then
-      resp="$(curl -sS --max-time 290 -w $'\n%{http_code}' -H "Authorization: Bearer $TOKEN" "${args[@]}" "$LINES_URL" 2>&1)"
-      log "lines: posted $got pages -> ${resp##*$'\n'} $(printf '%s' "${resp%$'\n'*}" | head -c 600)"
-    else
-      log "lines: no pages fetched for $TODAY"
-    fi
-    rm -rf "$tmp"
-  fi
+  post_lines "$TODAY" "$today_block"
 fi
 
 find "$WATCH_DIR" -maxdepth 3 -type f \( -name 'NHL-Goal-Matchups-*.xlsx' -o -name 'nhl-skater-stats-*.csv' -o -name 'nhl-team-stats-*.csv' \) -not -name '~$*' -not -path '*/.*' -mtime -3 -print0 2>/dev/null |

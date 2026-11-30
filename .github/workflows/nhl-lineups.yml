@@ -16,9 +16,14 @@ name: NHL lineups (pre-game and post-game)
 # only seeds a run: every run hands itself on (tools/lines-chain.mjs decides): a run before
 # the first window sleeps until that window opens, a run inside a window sleeps 5 minutes,
 # then it dispatches the next hop with its own token, until every game has its lineups or is
-# past its window. A hop is skipped while another run is queued or running, so two chains
-# never run side by side. "Refresh lines" on the Matchups tab dispatches a run on demand
-# (GITHUB_DISPATCH_TOKEN on the server). Public repo: the minutes are free.
+# past its window. A hop is skipped while an older run that hands on is queued or running, so
+# two chains never run side by side and one always goes on: a run that never hands on (a
+# backfill, chain=0; its title says so) is not waited for, and of two runs that look at the
+# same moment the older one dispatches. "Refresh lines" on the Matchups tab dispatches a run
+# on demand (GITHUB_DISPATCH_TOKEN on the server). Public repo: the minutes are free.
+# The title: the hand-on step reads it to tell the runs that never hand on. `inputs` is empty on
+# a schedule run, and null == '0' holds in an expression, hence the event test.
+run-name: ${{ github.event_name == 'workflow_dispatch' && (inputs.backfill_from != '' || inputs.chain == '0') && 'NHL lineups (no hand-on)' || 'NHL lineups (pre-game and post-game)' }}
 on:
   schedule:
     # Seeds for the chain at uncrowded minutes (GitHub skips or delays busy minutes like :00
@@ -138,10 +143,12 @@ jobs:
           case "$next" in sleep=*) ;; *) exit 0 ;; esac
           sleep_s=$(echo "$next" | sed -E 's/^sleep=([0-9]+).*/\1/'); hops=$(echo "$next" | sed -E 's/.*hops=([0-9]+).*/\1/')
           settle_next=$(echo "$next" | sed -E 's/.*settle=([01]).*/\1/'); settled=$(echo "$next" | sed -E 's/.*settled=([^ ]*) why=.*/\1/')
-          # Another run already queued or running (a schedule tick, a refresh from the site) carries the chain instead.
-          others=$(gh run list --workflow nhl-lineups.yml --status queued --json databaseId --jq 'length'; gh run list --workflow nhl-lineups.yml --status in_progress --json databaseId --jq 'length')
-          total=0; for n in $others; do total=$((total + n)); done
-          if [ "$total" -gt 1 ]; then echo "another run is queued or running ($total incl. this one): not dispatching"; exit 0; fi
+          # An older run still queued or running (a schedule tick, a refresh from the site) carries the chain instead:
+          # it is asleep before its own dispatch, or will come to this check and find nothing older. Only an older
+          # one, so two runs looking at once cannot both stand down; and not a run that never hands on (a backfill
+          # runs for an hour with chain=0: every hop and seed used to stand down for it and the chain ended).
+          older=$(gh run list --workflow nhl-lineups.yml --limit 50 --json databaseId,status,displayTitle --jq "[.[] | select(.status != \"completed\" and .databaseId < ${{ github.run_id }} and (.displayTitle | contains(\"no hand-on\") | not))] | length")
+          if [ "$older" -gt 0 ]; then echo "an older run is queued or running ($older) and carries the chain: not dispatching"; exit 0; fi
           echo "sleeping $sleep_s s, then the next hop ($hops left; post-game read: $settle_next; settled: ${settled:-none})"
           sleep "$sleep_s"
           gh workflow run nhl-lineups.yml --ref "${{ github.ref_name }}" -f "date=${{ steps.when.outputs.date }}" -f "due=${{ steps.when.outputs.due }}" -f "chain=$hops" -f "settle=$settle_next" -f "settled=$settled"
