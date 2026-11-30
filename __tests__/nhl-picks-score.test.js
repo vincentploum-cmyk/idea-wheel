@@ -131,6 +131,13 @@ describe('the picks board carries the special teams and the predicted score', ()
     expect(g.projected.parts.MTL.st).toBeNull();
     expect(g.projected.exp.MTL).toBeGreaterThan(0.5);
   });
+  test('without ShotPropz the opponent\'s goals allowed are read off the stored box scores, not its goals scored', () => {
+    // DAL's six opponents score one goal a game against it.
+    const against = opps.map((opp, i) => row({ date: `2026-10-${String(8 + i * 2).padStart(2, '0')}`, gameId: 2026020050 + i, playerId: 900 + i, name: `${opp} 900`, team: opp, opp: 'DAL', g: 1 }));
+    const g = computePicks(DATE, slate(), [...rows, ...against], { withSkaters: false, spz: null }).games[0];
+    expect(g.projected.parts.MTL.opp).toMatchObject({ ga: 1, gp: 6, from: 'stored' });
+    expect(g.projected.parts.DAL.own.gf).not.toBe(1);   // DAL's own goals a game, which the fallback used to read
+  });
   test('a final game: the live projection is graded, the stored pre-game one stands beside it with its own grade', () => {
     const log = { score: { away: 2, home: 4 }, skaters: [...mtl, ...dal].map((p) => ({ id: p.id, name: p.name, team: p.team, sog: 2, g: p.id === 201 ? 2 : 0 })) };
     const stored = { games: { 2026020200: { at: '2026-10-31T20:00:00Z', exp: { MTL: 2.8, DAL: 3.3 }, total: 6.1, win: { MTL: 0.42, DAL: 0.58 }, headline: 'MTL 2.8 – 3.3 DAL', title: 'stored' } } };

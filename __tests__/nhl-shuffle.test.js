@@ -38,6 +38,15 @@ describe('the NHL shuffle', () => {
     expect(thin.season).toBeNull();
     expect(thin.l5.n).toBe(5);
     expect(ownOf([], []).l5).toBeNull();
+    // Fewer games than the window: no window (the scorecard's own5 / own10 need the full window), the counts on what he has.
+    const short = ownOf(cur.slice(0, 4), []);
+    expect(short.l5).toBeNull();
+    expect(short.l10).toBeNull();
+    expect(short.season).toEqual(expect.objectContaining({ n: 4 }));
+    expect(short.cleared.l10.n).toBe(4);
+    const seven = ownOf(cur.slice(0, 7), []);
+    expect(seven.l5.n).toBe(5);
+    expect(seven.l10).toBeNull();
   });
   test('a skater’s row: the board’s λ, the study’s, his windows, the matchup, the grade', () => {
     const r = skaterRow({ ...cand, actual: { sog: 5, g: 1 } }, { study: { lamS: 3.9, lamG: 0.41 }, cur, prev });
@@ -60,6 +69,7 @@ describe('the NHL shuffle', () => {
     expect(lambdaOf(young, 'sog', 'season')).toBeNull();
     expect(chanceAt(young, 'sog', 3, 'season')).toBeCloseTo(poissonAtLeast(4.2, 3), 3);
     expect(readAt(young, 'sog', 3, 'season')).toMatchObject({ from: 'model', fellBack: true });
+    expect(readAt(young, 'sog', 3, 'l5')).toMatchObject({ lambda: 4.2, from: 'model', fellBack: true });   // two games: no last 5
     // The run's matchup goal λ reads the goals bar; the shots bar stays on the board's λ.
     const opp = skaterRow({ ...cand, lamGOpp: 0.48 }, { cur, prev });
     expect(opp.lamGOpp).toBe(0.48);

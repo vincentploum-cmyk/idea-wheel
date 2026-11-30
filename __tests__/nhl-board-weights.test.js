@@ -104,6 +104,8 @@ describe('the board’s weights, learned from the graded nights', () => {
     const v = learnWeights(season({ nights: 12, perNight: 150 }));
     expect(verdictText(v, 'sog')).toMatch(/^Shots, walked forward over 6 graded nights \(1800 chances at 3\+ and 4\+ SOG/);
     expect(verdictText(v, 'g')).toMatch(/study [0-9.]+ ◀/);
+    // The shares in order, the run first and the study last (the stored keys list '0' and '1' first).
+    expect(verdictText(v, 'sog')).toMatch(/: run [0-9.]+( ◀)? · 25% study [0-9.]+( ◀)? · 50% study [0-9.]+( ◀)? · 75% study [0-9.]+( ◀)? · study [0-9.]+( ◀)?\. /);
     expect(verdictText(null, 'sog')).toBeNull();
   });
 });

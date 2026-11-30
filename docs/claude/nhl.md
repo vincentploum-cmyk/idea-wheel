@@ -10,7 +10,8 @@
   `nhl-lineups.yml` (hourly pre-game lineup reads); Mac folder sync in `tools/mac-sync`.
 - Signed-in page = nine hash tabs (`#teams`, `#matchups`, `#defense`, `#firstgoal`, `#model`, `#shuffle`, `#patterns`, `#league`,
   `#history`); it opens on Matchups. The Defense tab (`components/nhl/DefensePanel.jsx`, helpers in `lib/nhl-data/defense-board.js`, data from
-  `/api/nhl/data/defense`, which also carries the date's games and MoneyPuck's team rates) is the ShotPropz-style cheat sheet:
+  `/api/nhl/data/defense`, which also carries the date's games and MoneyPuck's team rates; a failed read keeps the controls and
+  the last tables with Try again) is the ShotPropz-style cheat sheet:
   what every team gives up to each position group (C / LW / RW / D, C / W / D, F / D) in shots or goals **per skater at the
   position** a game (the study's read, section 13; `per` on every `defenseByPosition` cell, groups weighted by the skaters they
   carry), the Season span = `seasonDefense`: this season's stored games alone (Vincent, 2026-10-27; last season's table
@@ -52,7 +53,9 @@
   `lib/picks/first-results.js`; Vincent, 2026-11-14: "the season track record for all three") is the season's record of
   that list: the top pick, top 3 and top 5 against who scored first, the stated chances against what landed, the games one
   by one. Each past night is graded once and kept at `data/firstgoal/results/<date>.json` (`{ version, date, builtAt,
-  games, slateGames, withRun, skipped }`), 3 missing nights a load (`FIRST_GOAL_BACKFILL`, `?backfill=` up to 10), the
+  games, slateGames, withRun, skipped }`; graded again, its stored copy standing till then, when the rows hold more of
+  its games than `slateGames`: a load between the 00:41 ET read and the morning's has the late games unstored,
+  2026-11-30), 3 missing nights a load (`FIRST_GOAL_BACKFILL`, `?backfill=` up to 10), the
   newest first. Leak-free is the rule: a night's list is rebuilt (`candidatesAsOf`), never read off `buildFirstGoalBoard`
   for the past date — the rows before the date only, the lineup snapshot when it was read before the puck drop (a game
   on a tweet posted after it, or without a snapshot, is skipped and named in `skipped`), and the 1+ goal chance of the
@@ -313,7 +316,8 @@
 - Tonight's picks (`lib/nhl-data/picks.js` + `picks-pure.js`, `/api/nhl/data/picks`, `components/nhl/PicksPanel.jsx`,
   the list at the top of Best bets): the best shots plays and the best goal plays in every game: every skater over
   the floor (P(3+ SOG) 50%, P(1+ G) 35%), three to four a table (fill-ins marked `under`, the rest on a "next" line; a run row whose 3+ / 4+ pair is inverted is read off its λ; the run carries no 2+, it is read off the λ), with the break-even price, and the notes
-  (softest spots, richest game, environment plays, near-ties, thin games, lineup sources) written from the picks.
+  (softest spots, richest game, environment plays, near-ties, thin games, lineup sources) written from the picks
+  (the lineup sources name Daily Faceoff's lines since 2026-11-30; an environment note per opponent; near-ties in whole points).
   The shots numbers are the model's: with a run saved for the date, each row is the run's λ and 2+ / 3+ / 4+ SOG
   probabilities (`fromModel`) and only skaters the run projected are listed; the 1+ G is the study's read since
   2026-10-27 (`studyWeightGoals`, the scorecard bullet below); the study's plain-rate read (fixed
@@ -451,7 +455,7 @@
   the list and the fallen strip read the picked position's skaters alone, and every row carries his line slot tonight
   (LW1, D2, the rink chip's badge; the position alone when the lineup has no slot for him). "Read
   from" (`READ_FROM`) moves the λ to the study's or a window of his own results (a window he lacks falls back to the
-  board's), or, on the goals bar, to the run's own goal λ with the opponent in it ("Model · matchup",
+  board's; Last 5 / Last 10 need the full five / ten games since 2026-11-30, as the scorecard's own5 / own10), or, on the goals bar, to the run's own goal λ with the opponent in it ("Model · matchup",
   `goalOpportunityLambda` on the result rows → `gOpp` in `indexModelRows` → `lamGOpp` on the candidate and the shuffle
   row): the published λ goals (`lambdaGDisplay` in `model-core.js`) is the points λ × his finisher share × 0.9, so the
   opponent's goals table reaches the board's 1+ G only through the points step's defense multiplier (45% of a
@@ -554,7 +558,8 @@
   when the chance clears the market's reliable threshold; once the game is stored, hit or miss at the book's mark). **The
   audit** (`bookRecord` + `edgeReport`): the scorecard reads the slate's stored lines on every graded skater-game (only
   when stored before the game's puck drop, `props.at` against the positions file's start time) and grades the board's chance
-  as the board prints it now — the λ at the board's weights (`readsOf`) through the calibration as it stands, the run's own
+  as the board prints it now — the λ at the board's weights (`readsOf`) through the calibration as it stands, the run's λ
+  shots read as the model makes it now (`lambdaSNow`, as the calibration learns it, since 2026-11-30), the run's own
   stated figure beside it as `raw` — against the price: per market (shots at the book's line, anytime goal) every priced
   play, the board's plays (an edge over 0), by the edge the board saw (`EDGE_BUCKETS`), by what the book asked
   (`IMPLIED_BUCKETS`), and step by step up the board's chance with the **reliable threshold** — the lowest step from which
@@ -739,7 +744,11 @@
   a re-read preview without a lineup keeps the stored rows (`keepPreview`, `reread` beside them). `fetchPreview` takes
   the game-preview story naming the most teams' lineups (`previewLineupTeams` in `lineups.js`): the club site's own
   preview ("game-preview-islanders-vs-oilers-…", its lines under a bare "PROJECTED LINEUP") is listed first and gave
-  neither team NHL.com's lines. "The same winning lineup" reads as a confirmation (`SAME_LINES`).
+  neither team NHL.com's lines. "The same winning lineup" reads as a confirmation (`SAME_LINES`). Since 2026-11-30 a
+  story naming no team (the club's, standing in before NHL.com posts) is stored as no lineup (`rows: []`), so it never
+  replaces NHL.com's rows, and Daily Faceoff is asked per team the stored rows do not name. The lineup read and the
+  posted pages (`ingestGdtPages`, `settleGdtPages`) re-read, merge, write and snapshot the file in one turn
+  (`exclusive` in `ingest.js`, per path, in-process), after their fetches, so neither writes over the other.
   `__tests__/nhl-lineups-keep.test.js`.
   **Lineup graphics are read by OCR** (`lib/nhl-data/lineup-image.js`; SEA vs NYR, 2026-11-07: @sound_hockey's
   "Kraken lineup" card at 4:42 PM ET carried the lines in the picture alone, its text "Is the Catton line now the second
@@ -942,7 +951,8 @@
 - Scorecard (`lib/nhl-data/scorecard.js`, `/api/nhl/data/scorecard?from=&to=&rows=1`,
   `components/nhl/Scorecard.jsx` at the top of the History tab): every stored game is graded
   against the newest saved run created before its puck drop (`runForGame`; a run saved after the
-  game never counts), players matched by `modelKey`. Per market (3+/4+/5+ SOG, 1+/2+ G, 1+/2+ PT):
+  game never counts; the runs picked by their id's UTC day over the range, not the newest 400, which had lost the
+  season's first weeks, 2026-11-30), players matched by `modelKey`. Per market (3+/4+/5+ SOG, 1+/2+ G, 1+/2+ PT):
   calls, the model's average probability, hit rate, Brier, calibration buckets, by gate / position /
   line slot, and the best-bet calls (`bestBetLabel`, now in `model-core.js`); the Model tab's Top 5
   boards replayed per slate; and the window predictors — own L5 / L10 / L15 / season from the stored

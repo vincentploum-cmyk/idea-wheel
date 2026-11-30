@@ -1,5 +1,19 @@
-import { describe, expect, test } from '@jest/globals';
-import { indexModelRows, modelKey } from '../lib/nhl-data/model-runs';
+import { describe, expect, test, jest } from '@jest/globals';
+import { indexModelRows, modelKey, latestModelRun } from '../lib/nhl-data/model-runs';
+
+// The run store: manifests by id, listed newest first as nhl-store's listRuns does (the newest `limit` ids).
+const mockManifests = new Map();
+jest.mock('../lib/nhl-store', () => {
+  const ids = () => [...mockManifests.keys()].sort().reverse();
+  return {
+    listRuns: async (limit = 60) => ids().slice(0, limit).map((id) => mockManifests.get(id)),
+    listNames: async (prefix) => (prefix === 'runs' ? [...mockManifests.keys()] : []),
+    isValidRunId: (id) => /^\d{8}-\d{6}-[a-z0-9]{6}$/.test(id),
+    getRun: async (id) => mockManifests.get(id) ?? null,
+    getRunResults: async () => [],
+    runsRevision: () => 0,
+  };
+});
 import { isOnFire } from '../components/nhl/model-core';
 
 describe('model run index', () => {
@@ -28,5 +42,20 @@ describe('model run index', () => {
     expect(isOnFire({ ...hot, effectiveToi: undefined, playerToi: 16 })).toBe(true);
     expect(isOnFire(null)).toBe(false);
     expect(indexModelRows([hot])[modelKey('COL', 'Nathan MacKinnon')]).toMatchObject({ fire: true, p1p: 0.62 });
+  });
+});
+
+describe('the newest run for a date', () => {
+  test('a date older than the newest 80 runs still finds its own run', async () => {
+    // 12 runs a day for 15 days (180 runs), each saved the slate's UTC day.
+    for (let d = 16; d <= 30; d++) {
+      for (let h = 12; h < 24; h++) {
+        const id = `202611${d}-${h}0000-aaaaaa`;
+        mockManifests.set(id, { id, slateDate: `2026-11-${d}`, createdAt: `2026-11-${d}T${h}:00:00Z`, hasResults: true });
+      }
+    }
+    expect((await latestModelRun('2026-11-20'))?.id).toBe('20261120-230000-aaaaaa');
+    expect((await latestModelRun('2026-11-30'))?.id).toBe('20261130-230000-aaaaaa');
+    expect(await latestModelRun('2026-11-01')).toBeNull();   // no run saved for it
   });
 });

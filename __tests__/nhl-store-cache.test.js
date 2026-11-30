@@ -211,6 +211,22 @@ describe('run storage caches', () => {
     expect(nhlStore.checkKey('data/a.b/c..json')).toBe('data/a.b/c..json');
   });
 
+  test('run manifests read by the hundred never push the data files out of the JSON cache', async () => {
+    files.set('data/hot2.json', '{"hot":2}');
+    const hot = await nhlStore.readJson('data/hot2.json');
+    for (let i = 0; i < 1500; i++) {
+      const id = `2026${String(1101 + Math.floor(i / 100)).slice(-4)}-${String(200000 + i).slice(-6)}-dddddd`;
+      files.set(`runs/${id}/manifest.json`, JSON.stringify({ id }));
+    }
+    nhlStore.invalidate('runs/x');
+    const ids = (await nhlStore.listNames('runs')).filter(nhlStore.isValidRunId);
+    for (const id of ids) await nhlStore.getRun(id);
+    reset();
+    expect(await nhlStore.readJson('data/hot2.json')).toBe(hot);
+    expect(await nhlStore.getRun(ids[0])).toMatchObject({ id: ids[0] });
+    expect(calls.download).toBe(0);
+  });
+
   test('the JSON cache keeps recently used entries over long-unused ones', async () => {
     for (let i = 0; i < 1000; i++) files.set(`data/fill/${i}.json`, '{}');
     files.set('data/hot.json', '{"hot":true}');

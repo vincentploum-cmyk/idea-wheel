@@ -24,8 +24,14 @@ describe('power-play shots from the play-by-play', () => {
       shot(1, '1451', 'missed-shot'),       // a miss is not a shot on goal
       shot(1, '1451', 'shot-on-goal', 'SO'), // the shootout is out
       shot(9, '1451'),                      // not in the game's skaters
+      shot(2, '0651'),                      // away 6-on-5, his own net empty: no
+      shot(1, '1560'),                      // home 6-on-5 (a delayed penalty, a late push): no
+      shot(2, '0541'),                      // 4-on-4 with his goalie out: no
+      shot(2, '0101'),                      // a penalty shot (1-on-0): no
+      shot(2, '0641'),                      // a real 5-on-4 with his goalie out: PP
     ];
-    expect(ppShotsOf(plays, homeOf)).toEqual({ 1: 2, 2: 1 });
+    expect(ppShotsOf(plays, homeOf)).toEqual({ 1: 2, 2: 2 });
+    expect(ppGoalsOf([{ ...shot(1, '1560'), typeDescKey: 'goal', details: { scoringPlayerId: 1 } }], homeOf)).toEqual({});   // an extra-attacker goal is no PP goal
     expect(ppShotsOf([{ ...shot(1, 1451) }], homeOf)).toEqual({ 1: 1 });   // a numeric code reads the same
   });
   test('stamped on every skater (0 without one) and carried on the stored row as the last column', () => {
