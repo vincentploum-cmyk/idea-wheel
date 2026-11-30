@@ -80,7 +80,11 @@ function RateTile({ label, hit, active, onClick }) {
   );
 }
 
-/** Per-game bars against the line, PropFinder's way: green over, red under, the average pill at the right. */
+/**
+ * Per-game bars against the line, PropFinder's way: green over, red under, the average pill at the right. Each game is
+ * dated by its ET night (`day`, `etDayOf` in lib/picks/propfinder.js); `date` is PropFinder's UTC date, a day late for an
+ * evening tip, and stands in only on a pull stored before 2026-11-24.
+ */
 export function Bars({ games, market, line, unit, showAtt = false }) {
   const [hover, setHover] = useState(null);
   const box = useRef(null);
@@ -125,7 +129,7 @@ export function Bars({ games, market, line, unit, showAtt = false }) {
                 {att != null && att > 0 ? <><rect x={x} y={y(att)} width={bw} height={y(0) - y(att)} className="nhlx-hist-total" /><text x={x + bw / 2} y={y(Math.max(att, v)) - 5} className="nhlx-hist-totlbl" textAnchor="middle">{v}/{att}</text></> : null}
                 {v > 0 ? <rect x={x} y={top} width={bw} height={h} className={v > line ? 'nhlx-hist-over' : 'nhlx-hist-under'} /> : <rect x={x} y={y(0) - 3} width={bw} height={3} className="nhlx-hist-under" />}
                 {v > 0 && h > 16 ? <text x={x + bw / 2} y={top + 14} className="nhlx-hist-val" textAnchor="middle">{v}</text> : att != null && att > 0 ? null : <text x={x + bw / 2} y={top - 5} className="nhlx-hist-val is-out" textAnchor="middle">{v}</text>}
-                {(slot >= 40 || i % 2 === 0) && <><text x={x + bw / 2} y={H - padB + 14} className="nhlx-hist-x" textAnchor="middle">{g.home === true || g.home === 1 ? 'vs' : '@'} {g.opp || '—'}</text><text x={x + bw / 2} y={H - padB + 27} className="nhlx-hist-x nhlx-hist-date" textAnchor="middle">{mdy(g.date)}</text></>}
+                {(slot >= 40 || i % 2 === 0) && <><text x={x + bw / 2} y={H - padB + 14} className="nhlx-hist-x" textAnchor="middle">{g.home === true || g.home === 1 ? 'vs' : '@'} {g.opp || '—'}</text><text x={x + bw / 2} y={H - padB + 27} className="nhlx-hist-x nhlx-hist-date" textAnchor="middle">{mdy(g.day || g.date)}</text></>}
               </g>
             );
           })}
@@ -135,7 +139,7 @@ export function Bars({ games, market, line, unit, showAtt = false }) {
       </div>
       {hover != null && list[hover] && (
         <div className="nhlx-hist-tip">
-          <b>{list[hover].date} · {list[hover].home === true || list[hover].home === 1 ? 'vs' : '@'} {list[hover].opp || '—'}</b>
+          <b>{list[hover].day || list[hover].date} · {list[hover].home === true || list[hover].home === 1 ? 'vs' : '@'} {list[hover].opp || '—'}</b>
           <span>{list[hover].pts ?? 0} PTS · {list[hover].reb ?? 0} REB · {list[hover].ast ?? 0} AST · {list[hover].tpm ?? 0}{attOf(list[hover], 'tpa') != null ? `/${attOf(list[hover], 'tpa')}` : ''} 3PM{attOf(list[hover], 'fga') != null ? ` · ${list[hover].fgm ?? '—'}/${attOf(list[hover], 'fga')} FG` : ''} · {list[hover].stl ?? 0} STL · {list[hover].blk ?? 0} BLK · {list[hover].tov ?? 0} TO{list[hover].min != null ? ` · ${num(list[hover].min, 0)} min` : ''}</span>
         </div>
       )}
@@ -208,6 +212,21 @@ export function VsPosition({ data, opp, myPos, market, line, allowed }) {
       ) : <div className="nhlx-empty">{data.games ? `No ${label(pos)} on record against ${opp} this season.` : `No stored game of ${opp} this season yet: the first box score fills this table.`}</div>}
     </div>
   );
+}
+
+/**
+ * The status line's hover: where his status tonight comes from (ESPN's feed, the box score, an override, RotoWire's
+ * lineups — `applyLineupOuts` in lib/picks/injuries.js —, PropFinder's report, the depth chart) and what it said.
+ */
+export function statusTitle(p) {
+  return p.injuryFrom === 'espn' ? `ESPN’s injury feed${p.injuryEspn?.date ? `, ${String(p.injuryEspn.date).slice(0, 16).replace('T', ' ')}` : ''}: ${p.injury ? `${p.injuryEspn?.raw || p.injury}${p.injuryEspn?.fantasy ? ` (${p.injuryEspn.fantasy} tonight)` : ''}${p.injuryDetail ? ` · ${p.injuryDetail}` : ''}${p.injuryEspn?.returnDate ? ` · expected back ${p.injuryEspn.returnDate}` : ''}${p.injuryEspn?.comment ? ` · ${p.injuryEspn.comment}` : ''}` : 'not listed, so in'}${p.injuryListed ? ` · PropFinder listed him ${p.injuryListed.status}${p.injuryListed.detail ? ` (${p.injuryListed.detail})` : ''}` : ''}`
+    : p.injuryFrom === 'boxscore' ? (p.injury ? `The box score: he did not play${p.injuryListed ? ` (the report listed him ${p.injuryListed.status}${p.injuryListed.detail ? `, ${p.injuryListed.detail}` : ''})` : ''}` : `The box score: he played${p.injuryPlayed?.min != null ? ` ${p.injuryPlayed.min} minutes` : ''}${p.injuryListed ? `; the report listed him ${p.injuryListed.status}${p.injuryListed.detail ? ` (${p.injuryListed.detail})` : ''}, left aside` : ''}`)
+    : p.injuryFrom === 'override' ? `Marked ${p.injury} by hand on ${String(p.override?.at || '').slice(0, 16).replace('T', ' ')}`
+    : p.injuryFrom === 'lineup' ? `RotoWire’s lineups: ${String(p.injuryDetail || 'out').replace(/^RotoWire: /, '')}${p.injuryListed ? ` · the report listed him ${p.injuryListed.status}${p.injuryListed.detail ? ` (${p.injuryListed.detail})` : ''}` : ''}`
+    : p.injuryFrom === 'report' ? `PropFinder’s injury report: listed ${p.injuryRaw || p.injury}${p.injuryDate ? ` on ${String(p.injuryDate).slice(0, 10)}` : ''}`
+    : p.injuryFrom === 'depth' ? `The depth chart’s flag: ${p.injuryRaw || p.injury}`
+    : p.injuryStale ? `The report listed him ${p.injuryStale.status} on ${String(p.injuryStale.date).slice(0, 10)}, but he played on ${p.injuryStale.playedOn}: the listing is left aside`
+    : 'Nothing listed on PropFinder’s injury report';
 }
 
 function Card({ req, date, onClose }) {
@@ -349,7 +368,7 @@ function Card({ req, date, onClose }) {
             </span>
             <div style={{ minWidth: 0 }}>
               <h3>{p.name}</h3>
-              <span className="nhlx-pc-slot" title={p.injuryFrom === 'espn' ? `ESPN’s injury feed${p.injuryEspn?.date ? `, ${String(p.injuryEspn.date).slice(0, 16).replace('T', ' ')}` : ''}: ${p.injury ? `${p.injuryEspn?.raw || p.injury}${p.injuryEspn?.fantasy ? ` (${p.injuryEspn.fantasy} tonight)` : ''}${p.injuryDetail ? ` · ${p.injuryDetail}` : ''}${p.injuryEspn?.returnDate ? ` · expected back ${p.injuryEspn.returnDate}` : ''}${p.injuryEspn?.comment ? ` · ${p.injuryEspn.comment}` : ''}` : 'not listed, so in'}${p.injuryListed ? ` · PropFinder listed him ${p.injuryListed.status}${p.injuryListed.detail ? ` (${p.injuryListed.detail})` : ''}` : ''}` : p.injuryFrom === 'boxscore' ? (p.injury ? `The box score: he did not play${p.injuryListed ? ` (the report listed him ${p.injuryListed.status}${p.injuryListed.detail ? `, ${p.injuryListed.detail}` : ''})` : ''}` : `The box score: he played${p.injuryPlayed?.min != null ? ` ${p.injuryPlayed.min} minutes` : ''}${p.injuryListed ? `; the report listed him ${p.injuryListed.status}${p.injuryListed.detail ? ` (${p.injuryListed.detail})` : ''}, left aside` : ''}`) : p.injuryFrom === 'override' ? `Marked ${p.injury} by hand on ${String(p.override?.at || '').slice(0, 16).replace('T', ' ')}` : p.injuryFrom === 'report' ? `PropFinder’s injury report: listed ${p.injuryRaw || p.injury}${p.injuryDate ? ` on ${String(p.injuryDate).slice(0, 10)}` : ''}` : p.injuryFrom === 'depth' ? `The depth chart’s flag: ${p.injuryRaw || p.injury}` : p.injuryStale ? `The report listed him ${p.injuryStale.status} on ${String(p.injuryStale.date).slice(0, 10)}, but he played on ${p.injuryStale.playedOn}: the listing is left aside` : 'Nothing listed on PropFinder’s injury report'}>{p.pos || '—'} · {teamName(p.team) || p.team}{opp ? ` · ${venue === 'H' ? 'vs' : 'at'} ${opp}` : ''}{p.injury ? ` · ${p.injury}${p.injuryDetail ? ` (${p.injuryDetail})` : ''}${p.injuryFrom === 'override' ? ' · by hand' : p.injuryFrom === 'depth' ? ' · depth chart' : p.injuryFrom === 'boxscore' ? ' · box score' : p.injuryFrom === 'espn' ? ' · ESPN' : ''}` : p.injuryFrom === 'espn' && p.injuryListed ? ` · in per ESPN (PropFinder listed ${p.injuryListed.status})` : p.injuryFrom === 'boxscore' && p.injuryListed ? ` · played${p.injuryPlayed?.min != null ? ` ${p.injuryPlayed.min} min` : ''} (listed ${p.injuryListed.status})` : p.injuryStale ? ` · listed ${p.injuryStale.status} on ${String(p.injuryStale.date).slice(0, 10)}, played since` : ''}</span>
+              <span className="nhlx-pc-slot" title={statusTitle(p)}>{p.pos || '—'} · {teamName(p.team) || p.team}{opp ? ` · ${venue === 'H' ? 'vs' : 'at'} ${opp}` : ''}{p.injury ? ` · ${p.injury}${p.injuryDetail ? ` (${p.injuryDetail})` : ''}${p.injuryFrom === 'override' ? ' · by hand' : p.injuryFrom === 'depth' ? ' · depth chart' : p.injuryFrom === 'boxscore' ? ' · box score' : p.injuryFrom === 'espn' ? ' · ESPN' : ''}` : p.injuryFrom === 'espn' && p.injuryListed ? ` · in per ESPN (PropFinder listed ${p.injuryListed.status})` : p.injuryFrom === 'boxscore' && p.injuryListed ? ` · played${p.injuryPlayed?.min != null ? ` ${p.injuryPlayed.min} min` : ''} (listed ${p.injuryListed.status})` : p.injuryStale ? ` · listed ${p.injuryStale.status} on ${String(p.injuryStale.date).slice(0, 10)}, played since` : ''}</span>
               {data?.player ? (
                 <span className="ir-pc-mark">
                   {p.injury && p.injuryFrom !== 'override' && p.injuryFrom !== 'boxscore' && ['Out', 'Doubtful', 'IR', 'Suspended'].includes(p.injury) ? <button type="button" className="nhlx-btn nhlx-btn-ghost nhlx-btn-sm" disabled={!!marking} onClick={() => mark('Active')} title="The report is wrong: he plays tonight. His rows come back on the board and his production stays his.">{marking === 'Active' ? 'Marking…' : 'He plays'}</button> : null}

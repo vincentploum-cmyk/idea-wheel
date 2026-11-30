@@ -333,7 +333,8 @@
   UTA, `fixtures/espn-nba-summary-por-uta.json`), `nba-propfinder-pull.test.js` (the pull against a stand-in API).
 - **First basket** (`#firstbasket`, `components/nba/NbaFirstBasket.jsx`, `GET /api/nba/firstbasket?date[&backfill=0]`,
   `firstBasketFor` in `lib/nba/store.js`, the model in `lib/nba/firstbasket.js`; Vincent's ask, 2026-10-27, after
-  PropFinder's First Basket page): who scores the first field goal of each game. ESPN's summary carries the plays, so
+  PropFinder's First Basket page): who scores the first field goal of each game (both views grade a finished game's rows;
+  the score is held to 100). ESPN's summary carries the plays, so
   `parseOpening` in `lib/nba/espn.js` stores with every box score an `opening` — the tip (the two jumpers, who gained
   possession, by team), the first basket (scorer, team, 2 or 3), the first points (a free throw counts) and each team's
   first shot (`__tests__/fixtures/espn-nba-summary-plays.json` is DAL at MIA of 2026-10-26, trimmed); results stored
@@ -515,7 +516,7 @@
   2026-11-24**: PropFinder's `gameDate` is UTC and the pull kept its date, so an evening ET game carries the next day and the
   flag fired on the team that played two nights ago (2,438 of 2,652 flags). The pull now keeps the ET night as `day`
   (`etDayOf`, `lib/picks/propfinder.js`), the flag reads it (`playedLastNight`, `lib/picks/board.js`; an older pull: a log
-  dated the slate itself, not tonight's opponent), and so does the scorecard's `asOf`. Open, his call: the assists chance
+  dated the slate itself, not tonight's opponent), and so does the scorecard's `asOf`, and the card's per-game bars. Open, his call: the assists chance
   × 0.82 odds on the second night (33 site nights: 369 → 358 misses, those rows 56% → 63%), points / rebounds likewise,
   hiding the thin column, a higher strong floor. `__tests__/nba-games.test.jsx`, `__tests__/played-last-night.test.js`.
 - **The projections graded, and the big nights explained** (Vincent, 2026-11-24: "focus on getting the numbers right in

@@ -34,9 +34,11 @@ const num = (v, d = 1) => (v == null ? '—' : Number(v).toFixed(d));
 
 /**
  * The slate's shuffle per stat (one request a stat, the Shuffle tab's and the courts' read: every player at every height
- * of the bar), so the ladders read round marks; `{}` until they arrive, the book's rungs standing in meanwhile.
+ * of the bar), so the ladders read round marks; `{}` until they arrive, the book's rungs standing in meanwhile. Read again
+ * whenever `stamp` changes (the page passes its board: Reload, the pulls, an injury override), the same night's payloads
+ * kept until each new one lands.
  */
-export function useNbaShuffles(date) {
+export function useNbaShuffles(date, stamp = null) {
   const [state, setState] = useState({ date: null, by: {} });
   useEffect(() => {
     if (!date) return undefined;
@@ -48,7 +50,7 @@ export function useNbaShuffles(date) {
         .catch(() => {});
     }
     return () => { live = false; };
-  }, [date]);
+  }, [date, stamp]);
   return state.date === date ? state.by : {};
 }
 

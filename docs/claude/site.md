@@ -30,7 +30,8 @@
   has a 3PA column beside 3PM, nine columns at most), the opposing
   team's players at that position, then who is out on that team — each player with his projection and the
   strong / lean / thin marks, 70 / 55 / 40% as the Boards tab read them: round marks off the shuffle's payload per stat,
-  `useNbaShuffles` / `tierRows` over `tierBoard`, the book's rungs (`ladderBoard`) until they load, the highest projection
+  `useNbaShuffles` / `tierRows` over `tierBoard`, read again with every load of the board (Reload, the pulls, an injury
+  override; the First basket tab too), the book's rungs (`ladderBoard`) until they load, the highest projection
   first, a name opening the card), `#pts`, `#reb`, `#ast`, `#tpm`, `#pra` (`NbaStatList`: the same list across the night,
   40 rows then "Show all"), `#big` (Big games, below, with the game dropdown), `#out` (Teammates out: who gains with a teammate out tonight, `docs/claude/nba.md`), `#firstbasket` and `#sources` (Data sources).
   The Best plays board, Boards, Cheat sheet and Shuffle tabs are off the page (their components and routes stay; an old
@@ -66,7 +67,8 @@
   lineup" before, the five and who may not play on the hover; nothing once the game is final. Off `board.lineups` (below and in
   `picks-core.md`). `__tests__/nba-lineups.test.jsx`, the mock in `nba-games.test.jsx` (`MOCK_OUT`).
 - **"Pull lineups" in the NBA board head** (Vincent, 2026-11-13: "a button to pull the rotowire nba lineups"): a ghost button
-  before Pull PropFinder (`pullLineups` in `components/nba/NbaApp.jsx`) → `POST /api/nba/refresh?only=lineups&date=` (admin only),
+  before Pull PropFinder (the page's loads are numbered, the newest drawn; a pull that ends after the day was changed
+  names its night and leaves the page where it is; `pullLineups` in `components/nba/NbaApp.jsx`) → `POST /api/nba/refresh?only=lineups&date=` (admin only),
   which reads RotoWire now (`ensureLineups` with `force`) and nothing else, then reloads the board when a read came back. The
   answer lands in the head's message line: "RotoWire: 18 teams, 3 lineups confirmed." RotoWire lists tonight alone, so another
   date or a night whose games have all started reads nothing and says so (`lineupsLive`, now exported from `lib/nba/store.js`).
