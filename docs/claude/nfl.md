@@ -5,7 +5,10 @@
   Wednesday to Tuesday; `p1`–`p4` the postseason; ESPN's windows share the Wednesday, which `weekForDate` gives to the
   week starting on it, as the rule does: until 2026-11-30 every Wednesday resolved to the finished week), `espn.js` (the week's schedule and scores,
   `parseSummary` for a finished game's box score: passing / rushing / receiving lines, return
-  TDs, the first scorer from the scoring plays), `teams.js` (ESPN abbreviations; every other
+  TDs, the first scorer from the scoring plays; a touchdown is a play whose `scoringType` or `type` is TD (a fumble
+  recovered in the end zone comes as type SFOP); `retTd` = the larger of the defensive block's and the return blocks'
+  touchdowns, never their sum; `fetchWeek` asks with `dates=<season>`, which ESPN honours, unlike `year=`; a game that
+  comes back without odds once played keeps the stored line, `lib/nfl/store.js`), `teams.js` (ESPN abbreviations; every other
   spelling maps through `teamAbbrFromText`), `markets.js` (the markets in four groups:
   touchdowns, passing, rushing, receiving; `marketFromText` reads any spelling), `odds.js`.
 - The two cheat sheets Vincent uploads by hand: `cheatsheet.js` (`parseCheatSheet`: CSV / TSV /

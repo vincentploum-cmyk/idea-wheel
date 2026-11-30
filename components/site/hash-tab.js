@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 /** The tab a URL hash names (`#shuffle`; `#teams/BUF` is the Teams tab with a team picked), else the fallback. */
 export function tabOf(hash, keys, fallback) {
@@ -8,9 +8,11 @@ export function tabOf(hash, keys, fallback) {
   return keys.includes(key) ? key : fallback;
 }
 
+const subs = new Set();
 function subscribe(cb) {
+  subs.add(cb);
   window.addEventListener('hashchange', cb);
-  return () => window.removeEventListener('hashchange', cb);
+  return () => { subs.delete(cb); window.removeEventListener('hashchange', cb); };
 }
 
 // The tabs visited this page load, per page: a visited panel stays mounted (hidden) so it keeps its
@@ -32,6 +34,10 @@ export function useHashTab(keys, fallback) {
   const read = useCallback(() => tabOf(window.location.hash, keys, fallback), [keys, fallback]);
   const tab = useSyncExternalStore(subscribe, read, () => fallback);
   const seen = useSyncExternalStore(subscribe, () => markVisited(window.location.pathname, read()), () => '');
+  // A router push to the same path (the header's link to the open sport, `/nfl` from `/nfl#tds`) writes the URL with
+  // history.pushState after the render and fires no `hashchange`: without this the old tab stays up under the new URL
+  // until some unrelated render re-reads it. So the hash is read again after every commit.
+  useEffect(() => { if (read() !== tab) for (const cb of subs) cb(); });
   const mounted = useCallback((key) => key === tab || seen.split(',').includes(key), [tab, seen]);
   return [tab, mounted];
 }

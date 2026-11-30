@@ -1,14 +1,19 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—');
+
+/** A failed answer's reason: the route's own word, a re-read's (`sheet.error`, sent with 409), a batch's first, else the status. */
+export function failText(body, status) {
+  return body?.detail || body?.error || body?.sheet?.error || body?.results?.find((r) => r.error)?.error || `Request failed (${status})`;
+}
 
 async function api(path, init) {
   const res = await fetch(path, { cache: 'no-store', ...init });
   let body = null;
   try { body = await res.json(); } catch {}
-  if (!res.ok) throw new Error(body?.detail || body?.error || body?.results?.find((r) => r.error)?.error || `Request failed (${res.status})`);
+  if (!res.ok) throw new Error(failText(body, res.status));
   return body;
 }
 
@@ -16,22 +21,27 @@ async function api(path, init) {
  * Data sources for a slate: the PropFinder pull, ESPN's schedule, box scores and injuries, and the cheat sheets a date
  * stored before they stopped (2026-11-04: listed to read again or remove; no drop zone, no folder-sync note).
  *   sport: { api ('/api/nfl'), query (the slate's query string), label ('week 7'), groupLabel, liveNote }
+ *   stamp: anything that changes when the page's board reloads (the board itself): the status is read again with it.
  */
-export default function Sources({ sport, onChange }) {
+export default function Sources({ sport, onChange, stamp }) {
   const [status, setStatus] = useState(null);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState('');
   const { api: base, query, label, groupLabel } = sport;
 
-  const load = useCallback(() => api(`${base}/status?${query}`).then(setStatus).catch((e) => setMsg(`Status: ${e.message}`)), [base, query]);
-  useEffect(() => { load(); }, [load]);
+  // The slate on the page now. A pull runs for minutes and the page's week / date arrows stay open: an answer for a
+  // slate the page has left is not drawn, and does not reload the board (the parent's onChange is bound to the old slate).
+  const cur = useRef(query);
+  useEffect(() => { cur.current = query; }, [query]);
+  const load = useCallback(() => api(`${base}/status?${query}`).then((s) => { if (cur.current === query) setStatus(s); }).catch((e) => { if (cur.current === query) setMsg(`Status: ${e.message}`); }), [base, query]);
+  useEffect(() => { load(); }, [load, stamp]);
   // A PDF being read by OCR: poll until its rows land, then redraw the board.
   const reading = !!status?.sheets?.some((s) => s.ocr?.status === 'pending');
   useEffect(() => {
     if (!reading) return undefined;
     const t = setInterval(async () => {
       const next = await api(`${base}/status?${query}`).catch(() => null);
-      if (!next) return;
+      if (!next || cur.current !== query) return;
       setStatus(next);
       if (!next.sheets.some((s) => s.ocr?.status === 'pending')) onChange?.();
     }, 6000);
@@ -43,6 +53,7 @@ export default function Sources({ sport, onChange }) {
     try {
       const j = await api(`${base}/sheets?reread=${s.id}&${query}${full ? '&full=1' : ''}`, { method: 'POST' });
       setMsg(j.sheet?.pending ? `${s.fileName}: reading again…` : j.sheet?.running ? `${s.fileName}: a read is already running.` : `${s.fileName}: ${j.sheet?.rows ?? 0} rows read again.`);
+      if (cur.current !== query) return;
       await load(); onChange?.();
     } catch (e) { setMsg(`Re-read failed: ${e.message}`); }
     finally { setBusy(''); }
@@ -51,21 +62,24 @@ export default function Sources({ sport, onChange }) {
   const remove = async (s) => {
     if (!window.confirm(`Remove ${s.fileName} from ${label}?`)) return;
     setBusy(s.id);
-    try { await api(`${base}/sheets?id=${s.id}&${query}`, { method: 'DELETE' }); await load(); onChange?.(); }
+    try { await api(`${base}/sheets?id=${s.id}&${query}`, { method: 'DELETE' }); if (cur.current !== query) return; await load(); onChange?.(); }
     catch (e) { setMsg(`Remove failed: ${e.message}`); }
     finally { setBusy(''); }
   };
 
   const refresh = async (only) => {
     setBusy(only); setMsg('');
+    // The answer names its slate when the page has moved on to another.
+    const src = () => `${only === 'propfinder' ? 'PropFinder' : 'Schedule'}${cur.current === query ? '' : ` (${label})`}`;
     try {
       const j = await api(`${base}/refresh?only=${only}&${query}&force=1`, { method: 'POST' });
       if (only === 'propfinder') {
         const p = j.propfinder || {};
-        setMsg(p.ok ? `PropFinder: ${p.players} players (${p.withProps} with lines, ${p.withGames} with logs), ${p.defenseTeams} defenses${p.missingTeams?.length ? `, no team row for ${p.missingTeams.join(', ')}` : ''}${p.fieldsSeen?.unread?.length ? ` · unread game fields: ${p.fieldsSeen.unread.join(', ')}` : ''}` : `PropFinder: ${p.skipped || p.error || 'not pulled'}`);
-      } else setMsg(`Schedule: ${j.schedule?.games} games, ${j.schedule?.finals} final, ${j.schedule?.resultsStored} box score${j.schedule?.resultsStored === 1 ? '' : 's'} stored`);
+        setMsg(p.ok ? `${src()}: ${p.players} players (${p.withProps} with lines, ${p.withGames} with logs), ${p.defenseTeams} defenses${p.missingTeams?.length ? `, no team row for ${p.missingTeams.join(', ')}` : ''}${p.fieldsSeen?.unread?.length ? ` · unread game fields: ${p.fieldsSeen.unread.join(', ')}` : ''}` : `${src()}: ${p.skipped || p.error || 'not pulled'}`);
+      } else setMsg(`${src()}: ${j.schedule?.games} games, ${j.schedule?.finals} final, ${j.schedule?.resultsStored} box score${j.schedule?.resultsStored === 1 ? '' : 's'} stored`);
+      if (cur.current !== query) return;
       await load(); onChange?.();
-    } catch (e) { setMsg(`${only === 'propfinder' ? 'PropFinder' : 'Schedule'}: ${e.message}`); }
+    } catch (e) { setMsg(`${src()}: ${e.message}`); }
     finally { setBusy(''); }
   };
 

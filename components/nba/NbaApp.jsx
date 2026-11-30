@@ -239,7 +239,7 @@ export default function NbaApp({ email }) {
             <section className="nhlx-pk" aria-label="Data sources">
               {head()}
               {notes()}
-              {date ? <NbaSources date={date} onChange={() => { if (still(date)) go(date); }} /> : null}
+              {date ? <NbaSources date={date} stamp={board} onChange={() => { if (still(date)) go(date); }} /> : null}
             </section>
           </div>
         </section>

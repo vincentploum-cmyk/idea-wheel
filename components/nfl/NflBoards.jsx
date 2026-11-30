@@ -147,7 +147,7 @@ function YardsTable({ rows, kind, game }) {
             {y?.to ? (
               <tr className="ir-ml-to">
                 <td className="ir-slate-rank" />
-                <td colSpan={final ? 5 : 4}>
+                <td colSpan={final ? 6 : 5}>
                   <PassTo to={y.to} />
                 </td>
               </tr>

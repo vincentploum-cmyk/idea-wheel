@@ -10,7 +10,9 @@
   `?next=`, then the admin list). The header (`components/nhl/SiteHeader.jsx`) takes `sport`
   for the mark and carries `components/site/SportNav.jsx` (NFL · NBA · NHL, the start screen's order).
 - Every app's tabs are the URL hash (`components/site/hash-tab.js`: `tabOf`, `useHashTab(keys, fallback)`
-  → `[tab, mounted]`, a visited panel stays mounted hidden so it keeps its state; `components/site/TabBar.jsx`
+  → `[tab, mounted]`, a visited panel stays mounted hidden so it keeps its state; the hash is read again after every
+  commit, since a router push to the same path, the header's link to the open sport, fires no `hashchange`; the pages'
+  loads are numbered and only the newest is drawn, NFL and NBA alike; `components/site/TabBar.jsx`
   draws the bar). **The NBA page is laid out as the NFL's** (Vincent, 2026-11-01: "for nba, I need the same layout as nfl
   with as addition the propfinder tables for each game when clicking on the game"; `components/nba/NbaGames.jsx`): pill
   tabs over one date picker (the `head()`, drawn on every panel) — `#matchups` (Games, the default: the night's games as a
