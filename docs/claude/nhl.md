@@ -1066,9 +1066,10 @@
   Port group 13 revises group 8's `matchupIcf`; `applyGroup` counts an edit a later group revised as ported (`revisedText`).
   `node tools/port-model-core.mjs [App.jsx]` applies all thirteen ports on the Mac (the 2026-10-13 shots odds, the
   2026-10-20 goal odds, the 2026-10-27 weights, the 2026-11-07 minutes, the 2026-11-12 goals environment and
-  `defenseGoalMultiplier`, the 2026-11-13 line move, the 2026-11-27 matchup iCF and iSCF, the points environment, the softer cut, the shot spread and the defensemen's iCF), each group all-or-nothing by exact-text anchors: a backup beside the
-  file, a group already there reported as ported, a group with a differing anchor skipped and named, `--check` to
-  look first. On 2026-10-27 App.jsx had neither odds port: the local app had published the ladder's odds since Oct 13.
+  `defenseGoalMultiplier`, the 2026-11-13 line move, the 2026-11-27 matchup iCF and iSCF, the points environment, the softer cut, the shot spread and the defensemen's iCF), each group all-or-nothing by exact-text anchors: a backup per writing run beside the
+  file (`.bak-YYYY-MM-DD`, then `-2`, `-3`; never overwritten), a group already there reported as ported, a group with a
+  differing anchor skipped and named (a group partly in names the edits not there), `--check` to look first (it exits 1
+  when a group is missing an anchor, as the real run does); any other option stops with the usage and writes nothing. On 2026-10-27 App.jsx had neither odds port: the local app had published the ladder's odds since Oct 13.
 
 ## Last season means the regular season (the full rule, summarised in CLAUDE.md)
 

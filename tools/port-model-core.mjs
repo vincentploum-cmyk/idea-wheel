@@ -45,8 +45,9 @@
 //
 // Default path: ~/Desktop/NHL/nhl-project/nhl-predictor/src/App.jsx. Every edit is an exact-text
 // replacement that must match once. A group whose new text is already there (or that text as a later group
-// revised it) is reported as ported; a group with a missing anchor is skipped and named, the others still go in. A backup
-// is written beside the file before it is changed. --check reports and writes nothing.
+// revised it) is reported as ported; a group with a missing anchor is skipped and named, the others still go in. Each
+// writing run keeps its own backup beside the file (.bak-YYYY-MM-DD, then -2, -3: none is overwritten). --check reports
+// and writes nothing, and exits 1 when a group is missing an anchor, as the real run does; any other option stops with the usage.
 // Self-test: applied to the model-core of 2026-10-12, groups 1 and 2 reproduce the file of
 // 2026-10-20 exactly (`git show 15512c0^1:components/nhl/model-core.js`, `git show 4ec641f:…`).
 import fs from 'node:fs';
@@ -485,7 +486,9 @@ export function applyGroup(src, group) {
   const present = group.edits.filter((e) => src.includes(e.new) || src.includes(revisedText(group, e)));
   if (hasConstants && present.length === group.edits.length) return { text: src, status: 'ported', missing: [] };
   const missing = [];
-  if (present.length) missing.push(`already partly there (${present.map((e) => e.name).join(', ')}): port the rest by hand from components/nhl/model-core.js`);
+  // A group partly in names what is not there; the edits already in have no anchor left and are not reported as missing ones.
+  const absent = [...group.edits.filter((e) => !present.includes(e)).map((e) => e.name), ...(hasConstants ? [] : ['the weights and venueMix constants'])];
+  if (present.length) missing.push(`already partly there (${present.map((e) => e.name).join(', ')}); not there: ${absent.join(', ')}: port the rest by hand from components/nhl/model-core.js`);
   let out = src;
   if (group.constants && !src.includes('const VENUE_SPLIT_WEIGHT = ')) {
     const at = afterPoissonAtLeast(out);
@@ -493,6 +496,7 @@ export function applyGroup(src, group) {
     else out = out.slice(0, at) + CONSTANTS_BLOCK + out.slice(at);
   }
   for (const e of group.edits) {
+    if (present.includes(e)) continue;
     const n = out.split(e.old).length - 1;
     if (n !== 1) { missing.push(`${e.name}: the anchor was found ${n} times, expected once:\n${e.old}`); continue; }
     out = out.replace(e.old, e.new);
@@ -516,8 +520,13 @@ const realOf = (p) => { try { return fs.realpathSync(p); } catch { return path.r
 const isMain = !!process.argv[1] && realOf(process.argv[1]) === realOf(fileURLToPath(import.meta.url));
 if (isMain) {
   const args = process.argv.slice(2);
+  // Anything not understood stops here: --help, --dry-run or a mistyped --check used to go on and write the file.
+  const USAGE = 'Usage: node tools/port-model-core.mjs [path to App.jsx] [--check]';
+  if (args.includes('--help') || args.includes('-h')) { console.log(USAGE); process.exit(0); }
+  const unknown = args.filter((a) => a.startsWith('-') && a !== '--check');
+  if (unknown.length) { console.error(`Unknown option ${unknown.join(' ')}. ${USAGE}`); process.exit(2); }
   const check = args.includes('--check');
-  const file = args.find((a) => !a.startsWith('--')) || path.join(os.homedir(), 'Desktop/NHL/nhl-project/nhl-predictor/src/App.jsx');
+  const file = args.find((a) => !a.startsWith('-')) || path.join(os.homedir(), 'Desktop/NHL/nhl-project/nhl-predictor/src/App.jsx');
   if (!fs.existsSync(file)) { console.error(`No file at ${file}`); process.exit(2); }
   const src = fs.readFileSync(file, 'utf8');
   const { text, results } = portText(src);
@@ -528,9 +537,14 @@ if (isMain) {
   const applied = results.filter((r) => r.status === 'applied').length;
   const missing = results.filter((r) => r.status === 'missing').length;
   if (!applied) { console.log(missing ? '\nNothing written: the groups above are missing an anchor. Send the file and the lines above.' : '\nNothing to do.'); process.exit(missing ? 1 : 0); }
-  if (check) { console.log('\n--check: nothing written.'); process.exit(0); }
-  const bak = `${file}.bak-${new Date().toISOString().slice(0, 10)}`;
-  fs.copyFileSync(file, bak);
+  if (check) { console.log(`\n--check: nothing written.${missing ? '\nA group is missing an anchor (above): send the file and the lines.' : ''}`); process.exit(missing ? 1 : 0); }
+  // A backup per writing run, never overwritten (a second run the same day used to replace the first with the
+  // half-ported file); the day is the Mac's own, not UTC's.
+  const d = new Date();
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  let bak = `${file}.bak-${day}`;
+  for (let i = 2; fs.existsSync(bak); i++) bak = `${file}.bak-${day}-${i}`;
+  fs.copyFileSync(file, bak, fs.constants.COPYFILE_EXCL);
   fs.writeFileSync(file, text);
   console.log(`\nWritten. Backup at ${bak}${missing ? '\nA group is missing an anchor (above): send the file and the lines.' : ''}`);
   process.exit(missing ? 1 : 0);

@@ -26,7 +26,11 @@
   `GET /api/site/scheduler` (admin or token) lists each job's last and next slot and its last run.
 - The Patterns refit is GitHub's alone (`nhl-patterns-refit.yml`, Mondays 09:37 UTC; Vincent, 2026-11-12): it re-mines
   the Patterns rules and refits the 3+ SOG model on the public box scores and commits the JSON to main, so a late
-  fire costs nothing (`docs/claude/nhl.md`, Patterns).
+  fire costs nothing (`docs/claude/nhl.md`, Patterns). The Refit step runs with `shell: bash` (pipefail): until
+  2026-11-30 the pipe to grep hid the script's exit, so a failed refit ran green. Expect red runs early in a season
+  until the model's frozen check has 50 calls (the script's own `::error::`). The shipped-row gate counts this season's
+  rules only, the off-season (no regular-season game yet) stops clean, and the trees' infinite thresholds are written
+  as 1e300 (JSON has no Infinity).
 - The GitHub workflows (`nba-data.yml`, `nfl-data.yml`, `nhl-data.yml`) stay as the backstop: a scheduled run
   names its job from the cron that fired it (`github.event.schedule`, no longer the UTC hour it happened to run
   in: the 2:11 AM NBA slot fired at 8:53 AM and was read as a morning run) and passes `job=<id>`; the refresh
