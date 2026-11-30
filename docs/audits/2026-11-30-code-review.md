@@ -12,7 +12,10 @@ Vincent, 2026-11-30: "Do a thorough code review and fix all bugs".
 - Of 284 reports: 213 confirmed (about 200 distinct bugs once the overlaps between reviewers are folded), 18 unreachable,
   7 uncertain and 46 duplicates.
 - Each fix went in test first: the case fails on the old code and passes after.
-- The suite grew from 151 files / 1,129 tests to 198 / 1,423. Lint and the build are clean.
+- Four further reviewers read the fixes' own diff for regressions. They found ten: a "flips … with" tweet read as a swap,
+  the server's auto run re-running after every Model-tab visit, a weaker PropFinder ask on a timeout, the manifests'
+  expiry, "25+" lines on text cheat sheets, and others. All are fixed (the last commits).
+- The suite grew from 151 files / 1,129 tests to 198 / 1,429. Lint and the build are clean.
 
 ## What changed, by area
 
