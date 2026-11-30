@@ -2,7 +2,8 @@
 
 - Data: `lib/nfl/*`. `week.js` (ESPN's calendar stored at `nfl/calendar/<season>.json`, else the
   kickoff rule: the Wednesday before the Thursday after Labor Day starts week 1; weeks run
-  Wednesday to Tuesday; `p1`–`p4` the postseason), `espn.js` (the week's schedule and scores,
+  Wednesday to Tuesday; `p1`–`p4` the postseason; ESPN's windows share the Wednesday, which `weekForDate` gives to the
+  week starting on it, as the rule does: until 2026-11-30 every Wednesday resolved to the finished week), `espn.js` (the week's schedule and scores,
   `parseSummary` for a finished game's box score: passing / rushing / receiving lines, return
   TDs, the first scorer from the scoring plays), `teams.js` (ESPN abbreviations; every other
   spelling maps through `teamAbbrFromText`), `markets.js` (the markets in four groups:
@@ -13,7 +14,8 @@
   sheet or file named after a market supplies it; hit rates as 7/10, 70% or 0.7). They arrive
   through the drop zone under Data sources on `/nfl`, or the Mac folder sync watching
   `~/Desktop/NFL` (`tools/mac-sync/nhl-sync.sh`, same sync token, `POST /api/nfl/sheets`); the
-  week is read from the file name (`wk7`, `week-7`, a date) or is this week. Stored at
+  week is read from the file name (`wk7`, `week-7`, `NFL_2026_W12_detailed`, `props_wk7`, a date; an underscore separates
+  like a dash) or is this week. Stored at
   `nfl/<season>/<wk>/sheets/<id>.json` with `sheets-index.json`; a file with a stored name replaces it.
   The "detailed" sheet (`NFL_<season>_W<week>_detailed.pdf`: one page a game, one team a column, a
   defense snapshot on top and the player tables under it, all pictures) goes through OCR and
@@ -136,7 +138,8 @@
   scores of players that reached these"; `docs/audits/2026-11-01-nfl-big-games.md`, `tools/audit/nfl_big.py`): per stat the
   week's likeliest 100+ / 150+ rushing and receiving and 300+ / 350+ passing games (`BIG`, `bigChance`: σ(a + b · logit of
   the board's chance at the mark + one context) — rushing his team's implied points, receiving his share of the targets
-  over his last five (`tgtShareOf`: each game's targets by side, keyed by the game and the opponent faced, a side under
+  over his last five (`tgtShareOf`: each game's targets by side, keyed by the game and the opponent faced, summed over the pull before the
+  roster filter (`sidePlayers`: a teammate since put on IR kept his targets in those games, as in the fit), a side under
   `SIDE_TGT_MIN` = 20 targets in the pull left out), passing the game total; the only contexts that beat the board on both
   checks, 2024 → 2025 and 2024–25 → 2026; the opponent's defense table and his own past big games added nothing, the
   mined rules did not survive), `big` on every row, `lists.big` by market from `BIG_LIST_MIN` = 5%, the reason beside each

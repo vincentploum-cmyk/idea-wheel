@@ -46,7 +46,7 @@ export async function GET(request) {
         const games = schedule.length
           ? schedule.map((g) => ({ id: String(g.id), away: g.away, home: g.home, date: g.startTimeUTC, state: isFinal(g.state) ? 'post' : g.state === 'LIVE' || g.state === 'CRIT' ? 'in' : 'pre', final: isFinal(g.state), awayScore: g.awayScore ?? null, homeScore: g.homeScore ?? null, lineups: withRows.has(String(g.id)) }))
           : (lineups?.games || []).map((g) => ({ id: String(g.gameId), away: g.away, home: g.home, date: null, state: 'pre', final: false, lineups: !!g.rows?.length }));
-        return { date: today, label: 'Tonight', games, lineups: games.filter((g) => g.lineups).length, finals: games.filter((g) => g.final).length, refreshedAt: refresh?.at || null, nextStart: games.filter((g) => !g.final && g.date).map((g) => g.date).sort()[0] || null };
+        return { date: today, label: 'Tonight', games, lineups: games.filter((g) => g.lineups).length, finals: games.filter((g) => g.final).length, refreshedAt: refresh?.ranAt || null, nextStart: games.filter((g) => !g.final && g.date).map((g) => g.date).sort()[0] || null };
       } catch (err) { return { error: err.message }; }
     })(),
   ]);

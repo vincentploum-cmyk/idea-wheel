@@ -36,6 +36,16 @@ describe('NFL weeks', () => {
     expect(weekForDate('2026-09-07', w)).toMatchObject({ week: 1, type: 2, label: 'Week 1' });
     expect(weekForDate('2026-09-17', w)).toMatchObject({ week: 2 });
     expect(weekForDate('2026-10-19', w)).toMatchObject({ week: 6 }); // off the calendar: the rule
+    // ESPN ends a week Wednesday 02:59 ET and starts the next at 03:00, so both windows hold that
+    // Wednesday: it belongs to the week that starts, as the rule has it.
+    expect(weekForDate('2026-09-15', w)).toMatchObject({ week: 1, type: 2 });
+    expect(weekForDate('2026-09-16', w)).toMatchObject({ week: 2, type: 2, label: 'Week 2' });
+    const post = calendarWindows([
+      { label: 'Regular Season', entries: [{ label: 'Week 18', value: '18', startDate: '2027-01-06T08:00Z', endDate: '2027-01-13T07:59Z' }] },
+      { label: 'Postseason', entries: [{ label: 'Wild Card', value: '1', startDate: '2027-01-13T08:00Z', endDate: '2027-01-20T07:59Z' }] },
+    ], 2026);
+    expect(weekForDate('2027-01-12', post)).toMatchObject({ week: 18, type: 2 });
+    expect(weekForDate('2027-01-13', post)).toMatchObject({ week: 1, type: 3 });
   });
   test('shifting and labels', () => {
     expect(shiftWeek({ season: 2026, week: 18, type: 2 }, 1)).toEqual({ season: 2026, week: 1, type: 3 });
@@ -51,5 +61,11 @@ describe('NFL weeks', () => {
     expect(weekFromFileName('props_20261019.csv')).toEqual({ date: '2026-10-19' });
     expect(weekFromFileName('W7-2026.csv')).toEqual({ week: 7, season: 2026 });
     expect(weekFromFileName('sheet.csv')).toEqual({});
+    // An underscore separates like a dash: the detailed sheet's own name.
+    expect(weekFromFileName('NFL_2026_W12_detailed.pdf')).toEqual({ week: 12, season: 2026 });
+    expect(weekFromFileName('props_wk7.csv')).toEqual({ week: 7 });
+    expect(weekFromFileName('NFL_week_12.pdf')).toEqual({ week: 12 });
+    expect(weekFromFileName('raw12.csv')).toEqual({});
+    expect(weekFromFileName('w3rd_down.csv')).toEqual({});
   });
 });
