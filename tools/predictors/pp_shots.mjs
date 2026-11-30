@@ -51,7 +51,8 @@ async function worker() {
       if (!/^\d{4}$/.test(code)) continue;
       const [awayG, awayK, homeK, homeG] = code.split('').map(Number);
       const shooterHome = s.venue === 'H';
-      const own = shooterHome ? homeK : awayK; const opp = shooterHome ? awayK : homeK;
+      // An extra attacker for his own pulled goalie is no man advantage (as ppCountsOf in lib/nhl-data/game.js).
+      const own = (shooterHome ? homeK : awayK) - ((shooterHome ? homeG : awayG) === 0 ? 1 : 0); const opp = shooterHome ? awayK : homeK;
       const oppGoalie = shooterHome ? awayG : homeG;
       const strength = oppGoalie === 0 ? 'en' : own > opp ? 'pp' : own < opp ? 'sh' : 'ev';
       out.push([g.date, g.id, shooter, s.pos, s.team, s.opp, strength, type, p.periodDescriptor?.number ?? ''].join(','));
