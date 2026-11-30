@@ -405,7 +405,8 @@ config and keeps its own markets, teams, feeds and slate key:
   fit) and `ladderOf(…, { anchor })` (`rungAnchor`; a rung with odds, else `cal`); the shuffle passes the same. An
   anchored rung carries `anchored: true`, the board's own chance beside it (`own`: its calibration alone; `edgeRows` reads
   that one, both sides, since 2026-11-24: an anchor that learned no weight on the board prints the price and never
-  disagrees with it), and **no under read** on the ladder: `evUnder` null, since
+  disagrees with it), and **no under read** on the ladder: `evUnder` null (the ladder view's under, `ladderValue`, reads the
+  board's own chance `1 - own` as `edgeRows` does, never the complement of the anchored one; its `fair` is the under's), since
   the complement hands the over's learned margin to the under, a side no graded night checks (the first board test showed a
   +0.2-point under "edge" at -110 / -110). `board.calibration.anchored` = the keys printed through it. Replayed on the five
   nights (each night left out in turn, the real `fitAnchor` per market): Brier 0.2469 as stated, 0.2381 the price, 0.2329
@@ -418,7 +419,12 @@ config and keeps its own markets, teams, feeds and slate key:
   sport's `FIELDS` spellings, prop lines through `playerProps`, and the pull records
   `fieldsSeen.unread`, shown under Data sources after the first pull. Fix the spellings there
   once a real pull shows them; never guess silently. A pull whose every players call is refused throws (the store
-  records ok: false and keeps the last pull); an answer with no players (an unpriced slate) is still a pull. `defenseAllowed` per position (the
+  records ok: false and keeps the last pull); an answer with no players (an unpriced slate) is still a pull.
+  The cheat-sheet parser (`cheatsheet.js`) takes the whole word leading a cell as the side ("Under 245.5"); a yes / no
+  market's line is the Line cell or `defaultLine`, never a digit of its name ("1st TD", "2+ TDs"; `lineFromText`); a bare
+  window header ("Last 5", "L10 %") is a hit-rate column; a PDF page with its own header under a title reads under it
+  (`partsOf`). `sameCalibration` ignores `reliability.at`; the shuffle reads the pull through the board's lineup outs, then
+  the box scores; v1 rows judge `fails` / `marginal` at the request's floors; `bySlate` sorts the NFL's postseason after `w18`. `defenseAllowed` per position (the
   positions the Opponent rows carry), ranks 1 = most allowed, this season's rows as published (last
   season's only before a team's first game, `held`). **A stat a team row leaves out is 0 when other rows of
   the pull carry it** (PropFinder drops a zero: on 2026-10-30 WSH, LAL and HOU had allowed no blocks to PGs
