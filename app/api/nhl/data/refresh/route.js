@@ -42,12 +42,18 @@ async function handle(request) {
     const mem = lastPublic.get(marker) || 0;
     if (Date.now() - mem < PUBLIC_MIN_GAP_MS) return Response.json({ skipped: true, reason: 'throttled', lastRun: new Date(mem).toISOString() }, { status: 429 });
     lastPublic.set(marker, Date.now());
-    const last = await readJson(marker);
-    if (last?.at && Date.now() - Date.parse(last.at) < PUBLIC_MIN_GAP_MS) {
-      lastPublic.set(marker, Date.parse(last.at));
-      return Response.json({ skipped: true, reason: 'throttled', lastRun: last.at }, { status: 429 });
+    try {
+      const last = await readJson(marker);
+      if (last?.at && Date.now() - Date.parse(last.at) < PUBLIC_MIN_GAP_MS) {
+        lastPublic.set(marker, Date.parse(last.at));
+        return Response.json({ skipped: true, reason: 'throttled', lastRun: last.at }, { status: 429 });
+      }
+      await writeJson(marker, { at: new Date().toISOString() });
+    } catch (err) {
+      // The store could not be read or written (it throws on an outage now): nothing ran, so the slot is given back.
+      lastPublic.delete(marker);
+      return Response.json({ ok: false, error: `the throttle could not be checked: ${err.message}` }, { status: 503 });
     }
-    await writeJson(marker, { at: new Date().toISOString() });
   }
 
   try {

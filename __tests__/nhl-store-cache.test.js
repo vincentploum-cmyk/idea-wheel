@@ -225,6 +225,11 @@ describe('run storage caches', () => {
     expect(await nhlStore.readJson('data/hot2.json')).toBe(hot);
     expect(await nhlStore.getRun(ids[0])).toMatchObject({ id: ids[0] });
     expect(calls.download).toBe(0);
+    // A manifest changes only through this module, so it is not read again once the JSON cache's ten minutes are up.
+    const later = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 11 * 60 * 1000);
+    expect(await nhlStore.getRun(ids[1])).toMatchObject({ id: ids[1] });
+    expect(calls.download).toBe(0);
+    later.mockRestore();
   });
 
   test('the JSON cache keeps recently used entries over long-unused ones', async () => {

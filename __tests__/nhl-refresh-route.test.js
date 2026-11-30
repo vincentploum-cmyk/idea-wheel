@@ -6,7 +6,7 @@ const mockWrites = [];
 const mockFiles = new Map();
 jest.mock('@/lib/nhl-store', () => ({
   // A store round trip takes a moment, as the bucket's does.
-  readJson: async (p) => { await new Promise((r) => setTimeout(r, 5)); return mockFiles.get(p) ?? null; },
+  readJson: async (p) => { await new Promise((r) => setTimeout(r, 5)); if (mockFiles.get(p) === 'fail') throw new Error('storage read failed'); return mockFiles.get(p) ?? null; },
   writeJson: async (p, v) => { await new Promise((r) => setTimeout(r, 5)); mockWrites.push(p); mockFiles.set(p, v); },
 }));
 jest.mock('@/lib/nhl-data/util', () => ({
@@ -68,5 +68,12 @@ describe('the NHL refresh route', () => {
     expect((await call('date=2026-11-30&only=settle')).status).toBe(429);
     expect((await call('date=2026-11-30&only=settle')).status).toBe(429);
     expect(mockWrites).toEqual([]);
+  });
+
+  test('a store outage on the throttle check answers 503 and gives the slot back', async () => {
+    mockFiles.set('data/meta/public-refresh-shotpropz.json', 'fail');
+    expect((await call('date=2026-11-30&only=shotpropz')).status).toBe(503);
+    mockFiles.delete('data/meta/public-refresh-shotpropz.json');
+    expect((await call('date=2026-11-30&only=shotpropz')).status).toBe(200);   // not throttled by the failed call
   });
 });

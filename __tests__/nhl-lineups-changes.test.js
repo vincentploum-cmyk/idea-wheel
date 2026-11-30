@@ -125,3 +125,20 @@ describe('rows of a lines tweet that are not skaters', () => {
     expect(parseLineTweet(`${top}\nGeekie-Viel\nEkman-Larsson-Stecher\n${pairs}`, TBL).defense[0].map((p) => p.name)).toEqual(['Oliver Ekman-Larsson', 'Troy Stecher']);
   });
 });
+
+describe('a change sentence that only sounds like a swap, or whose label says "out"', () => {
+  test('"X switches to the wing with Y" / "X flips up with Y" are linemates, "X and Y flip" a swap', () => {
+    expect(parseLineChanges('Line changes: Gritsyuk switches to the wing with Hischier.', NJD).map((g) => g.kind || 'mates')).toEqual(['mates']);
+    expect(parseLineChanges('Line changes: Mercer flips up to the top line with Meier.', NJD).map((g) => g.kind || 'mates')).toEqual(['mates']);
+    expect(parseLineChanges('Line change: Siegenthaler and Dillon flip.', NJD).map((g) => g.kind)).toEqual(['swap']);
+    expect(parseLineChanges('Line change: Mercer and Bratt switch spots.', NJD).map((g) => g.kind)).toEqual(['swap']);
+    // Linemates: Meier keeps the top line and Mercer joins it.
+    expect(names(apply('Line changes: Mercer flips up to the top line with Meier.').forwards)[0]).toContain('Timo Meier');
+  });
+  test('a label that merely contains "out" is no scratch list', () => {
+    expect(parseLineChanges('Line changes coming out of the timeout: Gritsyuk with Hischier and Noesen.', NJD)).toHaveLength(1);
+    expect(parseLineChanges('Line changes for tonight.\nOut: Gritsyuk, Lombardi', NJD) || []).toHaveLength(0);
+    expect(parseLineChanges('Line changes for tonight.\nHealthy scratches: Gritsyuk, Lombardi', NJD) || []).toHaveLength(0);
+  });
+});
+

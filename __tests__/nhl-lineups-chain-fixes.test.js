@@ -8,11 +8,13 @@ describe('the automatic run is compared with the newest automatic run of the dat
   test('lines that change and come back (A, B, A) are not "unchanged": the newest run holds B', () => {
     const runs = [ // newest first, as listRuns answers
       { id: 'manual', slateDate: '2026-11-20' },
-      { id: 'r2', slateDate: '2026-11-20', autoKey: 'B' },
-      { id: 'other', slateDate: '2026-11-19', autoKey: 'A' },
-      { id: 'r1', slateDate: '2026-11-20', autoKey: 'A' },
+      // The Model tab's run carries an autoKey of its own shape (date|receivedAt…): it is no automatic run.
+      { id: 'browser', slateDate: '2026-11-20', autoKey: '2026-11-20|2026-11-20T14:00:00Z|2026-11-20T14:00:00Z||' },
+      { id: 'r2', slateDate: '2026-11-20', autoKey: 'auto:B' },
+      { id: 'other', slateDate: '2026-11-19', autoKey: 'auto:A' },
+      { id: 'r1', slateDate: '2026-11-20', autoKey: 'auto:A' },
     ];
-    expect(lastAutoRun(runs, '2026-11-20')).toMatchObject({ id: 'r2', autoKey: 'B' });
+    expect(lastAutoRun(runs, '2026-11-20')).toMatchObject({ id: 'r2', autoKey: 'auto:B' });
     expect(lastAutoRun(runs, '2026-11-19').id).toBe('other');
     expect(lastAutoRun(runs, '2026-11-21')).toBeNull();
     expect(lastAutoRun(null, '2026-11-20')).toBeNull();

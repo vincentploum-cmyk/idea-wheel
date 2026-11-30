@@ -21,12 +21,16 @@ describe('the NHL pull’s players call', () => {
   test('a refused call is asked again without the books, then with the plain hydrate; every call refused is a failed pull', async () => {
     const err = jest.spyOn(console, 'error').mockImplementation(() => {});
     const paths = [];
-    const noBooks = await fetchSlatePlayers(['a'], { get: async (p) => { paths.push(p); if (p.includes('sportsbooks=')) throw new Error('PropFinder 400'); return [{ id: 1 }]; } });
+    const refused = (status) => Object.assign(new Error(`PropFinder ${status}`), { status });
+    const noBooks = await fetchSlatePlayers(['a'], { get: async (p) => { paths.push(p); if (p.includes('sportsbooks=')) throw refused(400); return [{ id: 1 }]; } });
     expect(noBooks).toMatchObject({ hydrate: 'stats,odds,lastLines', oddsBooksSent: false });
     expect(paths).toHaveLength(2);
-    const plain = await fetchSlatePlayers(['a'], { get: async (p) => { if (p.includes('odds')) throw new Error('PropFinder 400'); return [{ id: 1 }]; } });
+    const plain = await fetchSlatePlayers(['a'], { get: async (p) => { if (p.includes('odds')) throw refused(400); return [{ id: 1 }]; } });
     expect(plain).toMatchObject({ hydrate: 'stats', oddsBooksSent: false, players: [{ id: 1 }] });
-    await expect(fetchSlatePlayers(['a'], { get: async () => { throw new Error('PropFinder 500'); } })).rejects.toThrow('refused every NHL players call');
+    await expect(fetchSlatePlayers(['a'], { get: async () => { throw refused(422); } })).rejects.toThrow('refused every NHL players call');
+    // A timeout or a server error is no refusal: the pull fails (and is retried) rather than storing a weaker read as ok.
+    await expect(fetchSlatePlayers(['a'], { get: async () => { throw refused(503); } })).rejects.toThrow('PropFinder 503');
+    await expect(fetchSlatePlayers(['a'], { get: async () => { throw Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' }); } })).rejects.toThrow('timeout');
     err.mockRestore();
   });
 

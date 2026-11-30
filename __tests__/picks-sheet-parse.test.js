@@ -88,3 +88,16 @@ describe('a PDF page with its own header under a title line', () => {
     expect(sheets.map((s) => [s.name, s.rows])).toEqual([['Page 1', 1], ['Page 2', 2]]);
   });
 });
+
+describe('an alternate line written "N+" in the market cell', () => {
+  test('"25+ Points" is over 24.5, as the site writes o24.5 (markOf); a counting market only', () => {
+    const csv = (rows) => ['Player,Team,Prop', ...rows].join('\n');
+    const nba = require('../lib/nba/cheatsheet');
+    const nfl = require('../lib/nfl/cheatsheet');
+    const a = nba.parseCheatSheet({ text: csv(['LeBron James,LAL,25+ Points', 'Steph Curry,GSW,2+ Threes']), fileName: 'sheet.csv' });
+    expect(a.rows.map((r) => [r.market, r.line, r.side])).toEqual([['pts', 24.5, 'over'], ['tpm', 1.5, 'over']]);
+    const b = nfl.parseCheatSheet({ text: csv(['Derrick Henry,BAL,60+ Rushing Yards']), fileName: 'sheet.csv' });
+    expect(b.rows.map((r) => [r.market, r.line, r.side])).toEqual([['rush_yds', 59.5, 'over']]);
+  });
+});
+
