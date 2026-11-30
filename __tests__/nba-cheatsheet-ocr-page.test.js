@@ -27,11 +27,12 @@ describe('a real NBA page, both tables whole', () => {
   });
   test('the tiles: what each side’s opponent gives up, by position and stat', () => {
     const { oppRanks } = parsed.meta;
-    // The Suns' column lists what Phoenix's defense allows: on the board that is the environment OKC's players play in, and the other way round.
-    expect(oppRanks.PHX.PG).toEqual({ pts: 16, reb: 11, ast: 19, tpm: 14 });
-    expect(oppRanks.PHX.C).toMatchObject({ pts: 18, reb: 14, tpm: 19 });   // the 9th tile is the one the reader dropped on this page
-    expect(oppRanks.OKC.PG).toEqual({ pts: 30, reb: 26, ast: 29, tpm: 27 });
-    expect(oppRanks.OKC.SF).toMatchObject({ pts: 20, reb: 8, ast: 21, tpm: 2 });
+    // The Suns' column lists what Phoenix's defense allows ("Phoenix Suns's defense allows:"): on the board that is the
+    // environment OKC's players play in, so it is filed as OKC's opponent ranks, and the other way round.
+    expect(oppRanks.OKC.PG).toEqual({ pts: 16, reb: 11, ast: 19, tpm: 14 });
+    expect(oppRanks.OKC.C).toMatchObject({ pts: 18, reb: 14, tpm: 19 });   // the 9th tile is the one the reader dropped on this page
+    expect(oppRanks.PHX.PG).toEqual({ pts: 30, reb: 26, ast: 29, tpm: 27 });
+    expect(oppRanks.PHX.SF).toMatchObject({ pts: 20, reb: 8, ast: 21, tpm: 2 });
     const count = (t) => Object.values(oppRanks[t]).reduce((s, r) => s + Object.keys(r).length, 0);
     expect(count('PHX')).toBeGreaterThanOrEqual(19);
     expect(count('OKC')).toBeGreaterThanOrEqual(19);

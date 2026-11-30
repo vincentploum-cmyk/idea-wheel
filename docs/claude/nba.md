@@ -16,8 +16,9 @@
   team is named through the roster (the logo is not text: the column's players matched against the
   slate's PropFinder pull, or the nearest night's, `nearSlates` ±3 days; the schedule fills the
   other side), the tiles are read by grid position (five rows PG · SG · SF · PF · C, four columns
-  pts · reb · ast · tpm, `parseTiles`; "d0th" / "qth" = 10th) as what the column's opponent gives
-  up (`meta.oppRanks`), the table's header fixes the columns and each player's name joins the
+  pts · reb · ast · tpm, `parseTiles`; "d0th" / "qth" = 10th) as the column's OWN team's defense
+  (the 2026-10-26 sheet captions the grid "Phoenix Suns's defense allows:"), filed under the other team of the page as what
+  it faces (`meta.oppRanks`: until 2026-11-30 each side read its own defense, and stored sheets need `?reread=`; two columns named for teams that do not play each other are paired by the schedule), the table's header fixes the columns and each player's name joins the
   fragments around his numbers; averages and minutes get their dropped point and colon back
   (`fixAvg`: "38" → 3.8, "1156" → 11.5; `fixMinutes`: "2744" → 27.7). Rows are mentions (market
   null, group `players`, `avg: { min, pts, reb, ast, tpm }`), so the board marks the sheet's
@@ -93,7 +94,7 @@
   third — green "a lot of", amber "an average number of", red "few". The chips: a **Q1** badge on the name line for points,
   rebounds, assists and threes (`Q1Badge`; none for steals and blocks), `p.q1[stat]` from `q1Read(q1Book(results, { through }),
   player, opp)` in `lib/nba/quarter.js`, put on the board by `boardFor` in `lib/nba/store.js` (`withQ1Reads` over the season's
-  stored ESPN results before the slate, `seasonResults`; the book kept while the date and the results (id + `storedAt`) are the same, the decorated board per built board so its identity holds): the opponent's 1st-quarter
+  stored ESPN results before the slate, `seasonResults`; the book kept while the date and the results (id + `storedAt`) are the same, the decorated games per built `board.games`, so their identity holds): the opponent's 1st-quarter
   figure allowed a game ranked among teams with `Q1_MIN_TEAM_GAMES` = 3, plus the player's own 1st quarter a game ranked in
   his ESPN group (guards / forwards / centers) with `Q1_MIN_PLAYER_GAMES` = 5, each by third (+1 / 0 / -1), the sum green at
   +1 or more, amber at 0, red at -1 or less, the read on the hover (the NHL's `periodRead` rule). Results stored before the
@@ -341,7 +342,10 @@
   possession, by team), the first basket (scorer, team, 2 or 3), the first points (a free throw counts) and each team's
   first shot (`__tests__/fixtures/espn-nba-summary-plays.json` is DAL at MIA of 2026-10-26, trimmed); results stored
   before it lack it and the tab's load reads a dozen of them again from ESPN each time (`MAX_BACKFILL`, `missing` in
-  the payload says how many remain; a summary without plays is marked `openingMissing`). The season's record
+  the payload says how many remain; a summary without plays is marked `openingMissing`, once, and not rewritten on later loads). The tab's record is the
+  nights before the slate (`r.date < slate.date`), so a finished night's list is never re-ranked with its own first basket;
+  `countedGames` leaves out preseason games and games that will never be final (postponed, cancelled; `parseScoreboard`
+  drops those events), and a stored night with nothing to grade is neither stored nor counted missing. The season's record
   (`firstBasketRecord` over the season's stored results, ten minutes a cache): per player (ESPN id, joined to the pull
   by `normName`) his starts, first baskets, first points, first shots and jump balls won / jumped; per team its tips,
   first baskets scored and conceded; and how often the team with first possession scored first. Each starter (the
