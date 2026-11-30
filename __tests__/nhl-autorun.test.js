@@ -43,6 +43,23 @@ describe('automatic model run inputs', () => {
     expect(of('josi')).toMatchObject({ pos: 'D', line: 1 });
     expect(Object.values(parsed).filter((p) => p.pos === 'D')).toHaveLength(2);
   });
+  test('a short line missing its left wing or centre puts the placeholder in that slot, so the model reads each forward in his lane', () => {
+    const tor = { source: 'lineup', players: {
+      'm': { id: 1, name: 'Auston Matthews', pos: 'C', line: 1 }, 'n': { id: 2, name: 'Matthew Knies', pos: 'LW', line: 1 }, 'w': { id: 3, name: 'William Nylander', pos: 'RW', line: 1 },
+      'k': { id: 4, name: 'Kasperi Kapanen', pos: 'LW', line: 2 }, 'h': { id: 5, name: 'Zach Hyman', pos: 'RW', line: 2 },
+      'a': { id: 6, name: 'Adam Henrique', pos: 'C', line: 3 }, 't': { id: 7, name: 'Trent Frederic', pos: 'RW', line: 3 },
+    } };
+    const rows = lineupRowsFromSnapshot('TOR', tor);
+    expect(rows[2]).toBe(`Kasperi Kapanen -- ${SHORT_LINE_FILL} -- Zach Hyman`);
+    expect(rows[3]).toBe(`${SHORT_LINE_FILL} -- Adam Henrique -- Trent Frederic`);
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows.map((r) => [r])), 'Lineups');
+    const parsed = parseLineups(XLSX.write(wb, { type: 'binary', bookType: 'xlsx' }));
+    const of = (name) => parsed[Object.keys(parsed).find((k) => k.toLowerCase().includes(name))];
+    expect(of('hyman')).toMatchObject({ pos: 'RW', line: 2 });
+    expect(of('kapanen')).toMatchObject({ pos: 'LW', line: 2 });
+    expect(of('henrique')).toMatchObject({ pos: 'C', line: 3 });
+    expect(of('frederic')).toMatchObject({ pos: 'RW', line: 3 });
+  });
   test('only teams with real lines count, and the key changes when lines or files change', () => {
     const snap = { games: { 1: { away: 'NYR', home: 'FLA', teams: { NYR: team, FLA: { source: 'roster', players: {} } } } } };
     const covered = coveredTeams(snap);

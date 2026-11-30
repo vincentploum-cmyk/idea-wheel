@@ -75,7 +75,8 @@
   box-score position), so results are logged per line (LW1, LW2, LW3 …; `defenseBySlot` in
   `lib/nhl-data/defense.js`, `slots` in `/api/nhl/data/defense`). Every skater row carries his power-play shots on goal
   (`ppSog`, the last row column since 2026-11-12: `ppShotsOf` / `stampPpShots` in `game.js` off each play's situationCode, the
-  shooter's side up a skater with the other goalie in net, the shootout out; null on rows stored before it until the
+  shooter's side up a skater with the other goalie in net, the shootout out, an extra attacker for his own pulled goalie
+  not counted since 2026-11-30 (6-on-5, a delayed penalty, a penalty shot; the box scores' power-play goals); null on rows stored before it until the
   `firstgoals` backfill mode stamps them, which `stampFirstGoals` now also does; `ppSog` is a `DEF_METRICS` column, so every
   defense table has it per position; **`ppG`, his power-play goals, the same way and the last column since 2026-11-14**:
   `ppGoalsOf`, stamped by `stampPpShots`, backfilled by the same `firstgoals` mode, a `DEF_METRICS` column). Each game record carries its
@@ -696,7 +697,8 @@
   `Rink.jsx`), since the gap on the ice is the lineup's, not a missing read; and the model's lineup rows carry the short
   line with a placeholder third name (`SHORT_LINE_FILL` in `lineupRowsFromSnapshot`: the model's parser, untouched, takes a
   two-name row as a pair and drops every skater its lineup rows lack, so until then the short line's two forwards were out of
-  the auto run); a tweet from the warm-up window (`GDT_FINAL_WORD_MIN`, 90 minutes before puck drop, or after
+  the auto run; the placeholder takes the empty slot, since the parser reads LW / C / RW by place: a C + RW line written with
+  it third read as LW + C, `BUILDERS_VERSION` 6); a tweet from the warm-up window (`GDT_FINAL_WORD_MIN`, 90 minutes before puck drop, or after
   it) beats the preview whatever its time; **a tweet from the game's date before that (the morning skate) beats
   the preview unless NHL.com revised that team's lines after the tweet** (Vincent, 2026-11-07: every rink read
   "NHL.com projected" with morning-skate lines tweeted for CAR, CHI, DAL, EDM, PIT: the preview's "updated" stamp
