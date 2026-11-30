@@ -71,3 +71,56 @@ describe('the NBA player card’s load', () => {
     expect(vsPosition.rows.find((x) => x.name === 'Guard NYK').pts).toBe(31);
   });
 });
+
+describe('the NBA player card says what the board says', () => {
+  const log = (i, min, pts, extra = {}) => ({ gameId: `x${i}`, date: `2026-11-${String(20 - i).padStart(2, '0')}`, season: 2026, type: 'REG', opp: 'NY', min, pts, reb: 3, ast: 3, tpm: 1, stl: 1, blk: 0, tov: 1, pra: pts + 6, ...extra });
+  const schedule = (id, date) => ({ games: [{ id, date, away: 'LAL', home: 'DAL', final: false, state: 'pre' }], fetchedAt: new Date().toISOString() });
+
+  // Vincent, 2026-11-23 ("I need to quickly see this"): the glance stays once the payload lands, its board entry carrying it.
+  test('the payload’s board entry carries the with / without split, his out flag, his minutes and lineup read', async () => {
+    const DATE = '2026-11-22';
+    const grimesLogs = Array.from({ length: 15 }, (_, i) => (i < 4 ? log(i, 37, 25) : log(i, 26, 8)));
+    const reavesLogs = Array.from({ length: 15 }, (_, i) => i).filter((i) => i >= 4).map((i) => log(i, 34, 24));
+    put(`nba/${DATE}/schedule.json`, schedule('g1', '2026-11-23T00:30Z'));
+    put(`nba/${DATE}/propfinder.json`, { at: '2026-11-22T14:00:00Z', data: {
+      players: [
+        { id: 'p1', name: 'Quentin Grimes', key: 'quentin grimes', team: 'LAL', pos: 'SG', games: grimesLogs, props: [{ market: 'pts', line: 12.5, odds: -115 }] },
+        { id: 'p2', name: 'Austin Reaves', key: 'austin reaves', team: 'LAL', pos: 'SG', injury: 'Out', games: reavesLogs, props: [] },
+      ],
+      injuries: { rows: [{ name: 'Austin Reaves', key: 'austin reaves', team: 'LAL', pos: 'SG', status: 'Out' }] },
+      defense: null,
+    } });
+    const side = (await nba.boardFor({ date: DATE }, { refresh: false })).games[0].sides.LAL.players.find((x) => x.key === 'quentin grimes');
+    const { board } = JSON.parse(JSON.stringify(await nba.playerFor({ date: DATE }, 'quentin grimes')));   // as the route sends it
+    expect(board.woSplit).toMatchObject({ names: ['Reaves'], gpWithout: 4, gpWith: 11, big: true });
+    expect(board.woSplit).toEqual(JSON.parse(JSON.stringify(side.woSplit)));
+    expect(board.out).toBe(false);
+    expect(side.minutes).toMatchObject({ tonight: expect.any(Number) });
+    expect(board.minutes).toEqual(JSON.parse(JSON.stringify(side.minutes)));
+    expect(board.lineup ?? null).toEqual(side.lineup ?? null);
+    expect((await nba.playerFor({ date: DATE }, 'austin reaves')).board).toMatchObject({ out: true, woSplit: null });
+  });
+
+  // The Doncic night of 2026-11-08: RotoWire's MAY NOT PLAY had him OUT, the report did not list him.
+  test('a player RotoWire’s lineups rule out is Out on his card, and his teammates’ cards read without him', async () => {
+    const DATE = '2026-11-21';
+    const starLogs = Array.from({ length: 15 }, (_, i) => i).filter((i) => i >= 3).map((i) => log(i, 36, 30, { starter: 1 }));   // he missed the mate's three newest games
+    const mateLogs = Array.from({ length: 15 }, (_, i) => log(i, 30, 15, { starter: 1 }));
+    put(`nba/${DATE}/schedule.json`, schedule('g2', '2026-11-22T00:30Z'));
+    put(`nba/${DATE}/propfinder.json`, { at: '2026-11-21T14:00:00Z', data: {
+      players: [
+        { id: 's1', name: 'Luka Star', key: 'luka star', team: 'LAL', pos: 'PG', games: starLogs, props: [{ market: 'pts', line: 29.5, odds: -115 }] },
+        { id: 's2', name: 'Mate One', key: 'mate one', team: 'LAL', pos: 'SG', games: mateLogs, props: [{ market: 'pts', line: 14.5, odds: -115 }] },
+      ],
+      injuries: { rows: [] }, defense: null,
+    } });
+    put(`nba/${DATE}/lineups.json`, { fetchedAt: new Date().toISOString(), source: 'rotowire', teams: { LAL: { status: 'expected', starters: [], mayNotPlay: [{ name: 'Luka Star', status: 'OUT' }] } } });
+    const boardStar = (await nba.boardFor({ date: DATE }, { refresh: false })).games[0].sides.LAL.players.find((x) => x.key === 'luka star');
+    expect(boardStar).toMatchObject({ injury: 'Out', injuryFrom: 'lineup', out: true });
+    const star = await nba.playerFor({ date: DATE }, 'luka star');
+    expect(star.player).toMatchObject({ injury: 'Out', injuryFrom: 'lineup', injuryDetail: 'RotoWire: OUT' });
+    const mate = await nba.playerFor({ date: DATE }, 'mate one');
+    expect(mate.teammates.find((t) => t.key === 'luka star').health).toBe('Out');
+    expect(mate.without).toMatchObject({ names: ['Star'], n: 3 });
+  });
+});

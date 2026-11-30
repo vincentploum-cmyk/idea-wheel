@@ -665,6 +665,17 @@ describe('NBA board', () => {
     const sheetSteep = [{ id: 's2', fileName: 'alt.csv', at: '2026-10-21T12:00:00Z', rows: [{ player: 'Jayson Tatum', team: 'BOS', pos: 'SF', market: 'pts', group: 'points', line: 4.5, side: 'over', odds: -10421, hit: { l10: 1 }, avg: {} }] }];
     expect(buildBoard({ date: '2026-10-21', season: 2026, games, sheets: sheetSteep, pf: null, results }).games[0].tables.points.rows).toEqual([]);
   });
+  test('a side player’s points average is the full game’s, whatever his first-quarter line’s place in the pull', () => {
+    const q1Logs = logs.map((g) => ({ ...g, q1Pts: 7 }));
+    const side = (props) => buildBoard({ date: '2026-10-21', season: 2026, games, sheets: [], pf: { at: pf.at, data: { ...pf.data, players: [{ ...pf.data.players[0], games: q1Logs, props }] } }, results: {} }).games[0].sides.BOS.players.find((p) => p.player === 'Jayson Tatum');
+    const q1 = { market: 'q1_pts', line: 6.5, odds: -110, underOdds: -110 };
+    const pts = { market: 'pts', line: 27.5, odds: -110, underOdds: -110 };
+    for (const props of [[q1, pts], [pts, q1], [q1]]) {
+      const p = side(props);
+      expect(p.avg.pts).toBe(p.own.pts.season);
+      expect(p.avg.pts).toBeCloseTo(28.5, 1);
+    }
+  });
 });
 
 describe('NBA projection', () => {
@@ -718,6 +729,12 @@ describe('NBA ladders', () => {
     expect(soft[1].proj).toBeCloseTo(29.1, 1);
     expect(soft[1].p).toBeGreaterThan(l[1].p);
     expect(soft[1].env).toBe(1.12);
+    // Where the line opened and its previous line ride on the main rung when the book lists a ladder of 3+ rungs too.
+    const open = { line: 24.5, odds: -110, underOdds: -110, at: '2026-11-28T14:00:00Z' };
+    const moved = ladderOf(logs, { market: 'pts', season: 2026, prop: { ...prop, open, last: { line: 24.5, odds: null } } });
+    expect(moved[1]).toMatchObject({ main: true, open, last: { line: 24.5, odds: null } });
+    expect(moved[0].open).toBeUndefined();
+    expect(moved[2].open).toBeUndefined();
   });
   test('a prop without a ladder climbs by the market’s step around the main line; no prop, around his average', () => {
     const l = ladderOf(logs, { market: 'pts', season: 2026, prop: { market: 'pts', line: 25.5, odds: -110, underOdds: -110, books: 2, isMain: true } });

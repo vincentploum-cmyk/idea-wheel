@@ -150,4 +150,19 @@ describe('NFL picks: the board', () => {
     expect(b.plays).toBe(0);
     expect(b.notes).toEqual([expect.stringMatching(/No plays yet in BUF @ KC, DAL @ PHI/), expect.stringMatching(/No data yet for this slate/)]);
   });
+  test('a side player reads his own team’s pulled player, not a namesake from another team listed first', () => {
+    const log = (i, extra) => ({ date: `2026-10-${String(19 - i * 7).padStart(2, '0')}`, season: 2026, type: 'REG', opp: 'NYG', passYds: 0, passTd: 0, rushYds: 0, rushAtt: 0, recYds: 0, rec: 0, tgt: 0, rushTd: 0, recTd: 0, retTd: 0, ...extra });
+    // Michael Carter (a Bills running back) and Michael Carter II (an Eagles cornerback) share the key 'michael carter'.
+    const carter = { id: 'c1', name: 'Michael Carter', key: 'michael carter', team: 'BUF', pos: 'RB', games: [0, 1, 2].map((i) => log(i, { rushYds: 80 + i * 5, rushAtt: 18, recYds: 20, rec: 3, tgt: 4 })), props: [{ market: 'rush_yds', line: 62.5, odds: -110, underOdds: -110 }] };
+    const carter2 = { id: 'c2', name: 'Michael Carter II', key: 'michael carter', team: 'PHI', pos: 'CB', games: [0, 1, 2].map((i) => log(i, { tkl: 4 + i, tklAst: 5 + i, defTkl: 4 + i })), props: [] };
+    const saquon = { id: 'c3', name: 'Saquon Barkley', key: 'saquon barkley', team: 'PHI', pos: 'RB', games: [0, 1, 2].map((i) => log(i, { rushYds: 105 + i * 5, rushAtt: 21, recYds: 15, rec: 2, tgt: 3 })), props: [{ market: 'rush_yds', line: 95.5, odds: -110, underOdds: -110 }] };
+    const totals = Object.fromEntries(['BUF', 'KC', 'DAL', 'PHI'].map((t) => [t, { for: t === 'PHI' ? { rushYds: 146 } : {}, against: {} }]));
+    const phi = (players) => buildBoard({ season: 2026, week: 7, games: GAMES, sheets: [], pf: { at: '2026-10-21T13:00:00Z', data: { players, defense: { teams: {}, ranks: {}, count: 32, totals } } }, results: {} }).games.find((x) => x.id === 'g2').sides.PHI;
+    const namesakeFirst = phi([carter, carter2, saquon]);
+    const cb = namesakeFirst.players.find((p) => p.key === 'michael carter');
+    // His own tackle logs, not the Bills back's rushing: no rushing range, and nothing borrowed into the Eagles' rushing sum.
+    expect(cb.ranges?.rush_yds).toBeUndefined();
+    expect(namesakeFirst.scale?.rushYds).toBeUndefined();
+    expect(namesakeFirst).toEqual(phi([carter2, carter, saquon]));
+  });
 });

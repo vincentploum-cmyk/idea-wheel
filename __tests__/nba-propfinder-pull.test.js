@@ -17,12 +17,15 @@ const mockDm = { refuse: false, answer: { season: 2026, since: '2025-10-21T00:00
     { teamCode: 'DET', opponentTeamCode: 'IND', starterSource: 'lineup', positions: [{ position: 'PG', stats: { points: 30 }, ranks: { points: 1 }, starters: [] }] },
   ] },
 ] } };
+// `refuse`: every /players call answers 504; `unpriced`: the odds-only call answers no one (a slate not priced yet).
+const mockPlayers = { refuse: false, unpriced: false };
 jest.mock('../lib/nhl-data/propfinder-api', () => ({
   propfinderConfigured: () => true,
   pfGetJson: async (path) => {
     mockCalls.push(path);
     if (path === '/NBA/teams') return mockTeams;
-    if (path.startsWith('/NBA/players')) return /withOddsOnly=true/.test(path) ? mockPriced : [...mockPriced, mockBench];
+    if (path.startsWith('/NBA/players') && mockPlayers.refuse) throw new Error('PropFinder 504');
+    if (path.startsWith('/NBA/players')) return /withOddsOnly=true/.test(path) ? (mockPlayers.unpriced ? [] : mockPriced) : [...mockPriced, mockBench];
     if (path.startsWith('/NBA/v2')) return { injuryReport: JSON.stringify({ data: [] }) };
     if (path.startsWith('/NBA/defensive-matchups')) { if (mockDm.refuse) throw new Error('500'); return mockDm.answer; }
     return [];
@@ -93,6 +96,19 @@ describe('the NBA pull loads everything', () => {
       expect(r.data.defensiveMatchups).toBeUndefined();
       expect(r.data.players.length).toBe(2);
     } finally { mockDm.refuse = false; }
+  });
+
+  test('a pull whose every players call is refused fails (the stored pull stays); an unpriced slate still pulls its rosters', async () => {
+    mockPlayers.refuse = true;
+    try {
+      await expect(pullSlate({ season: 2026, games: [{ away: 'IND', home: 'DET' }], at: '2026-11-08T13:00:00Z' })).rejects.toThrow(/refused every NBA players call/);
+    } finally { mockPlayers.refuse = false; }
+    mockPlayers.unpriced = true;
+    try {
+      const r = await pullSlate({ season: 2026, games: [{ away: 'IND', home: 'DET' }], at: '2026-11-08T13:00:00Z' });
+      expect(r.ok).toBe(true);
+      expect(r.data.players.map((p) => p.name)).toEqual(['Andrew Nembhard', 'Bench Guard']);
+    } finally { mockPlayers.unpriced = false; }
   });
 
   test('an answer without games reads no rows and names its keys; the check says which way matches, or neither', () => {

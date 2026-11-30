@@ -417,7 +417,8 @@ config and keeps its own markets, teams, feeds and slate key:
   NFL / NBA game-row field names have not been seen yet, so every stat is read through the
   sport's `FIELDS` spellings, prop lines through `playerProps`, and the pull records
   `fieldsSeen.unread`, shown under Data sources after the first pull. Fix the spellings there
-  once a real pull shows them; never guess silently. `defenseAllowed` per position (the
+  once a real pull shows them; never guess silently. A pull whose every players call is refused throws (the store
+  records ok: false and keeps the last pull); an answer with no players (an unpriced slate) is still a pull. `defenseAllowed` per position (the
   positions the Opponent rows carry), ranks 1 = most allowed, this season's rows as published (last
   season's only before a team's first game, `held`). **A stat a team row leaves out is 0 when other rows of
   the pull carry it** (PropFinder drops a zero: on 2026-10-30 WSH, LAL and HOU had allowed no blocks to PGs
