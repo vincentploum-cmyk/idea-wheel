@@ -294,7 +294,7 @@
   pull: his logs newest first, his props with their ladders, the game, the opponent's rows with ranks,
   `league` and `windows`); the plays ride in from the opener. The pull goes through RotoWire's lineup outs and the box
   scores as the board's does (a player the lineups rule out is Out on his card, his teammates' cards read without him), and
-  the payload's `board` entry carries the side player's `woSplit`, `out`, `minutes` and `lineup` (until 2026-11-30 the
+  the payload's `board` entry carries the side player's `woSplit`, `out`, `minutes`, `lineup` and `recipe` (until 2026-11-30 the
   with / without glance vanished as the payload landed). Hit rates and splits are
   computed in the card (`hitRate`, `splitGames`: season = this season's games from his first,
   else his last 82). Usage rate, rebound chances and potential assists (PropFinder's

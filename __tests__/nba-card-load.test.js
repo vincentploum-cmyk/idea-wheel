@@ -98,6 +98,10 @@ describe('the NBA player card says what the board says', () => {
     expect(side.minutes).toMatchObject({ tonight: expect.any(Number) });
     expect(board.minutes).toEqual(JSON.parse(JSON.stringify(side.minutes)));
     expect(board.lineup ?? null).toEqual(side.lineup ?? null);
+    // His recipe per stat (the decayed rate × minutes behind "tonight"), which the card's hover names: `own` itself is not sent.
+    expect(side.own.pts.dec).toEqual(expect.any(Number));
+    expect(board.recipe.pts).toEqual({ dec: side.own.pts.dec, decRate: side.own.pts.decRate, decMin: side.own.pts.decMin, decHl: side.own.pts.decHl });
+    expect(Object.keys(board.recipe).sort()).toEqual(Object.keys(side.own).filter((k) => side.own[k]?.dec != null).sort());
     expect((await nba.playerFor({ date: DATE }, 'austin reaves')).board).toMatchObject({ out: true, woSplit: null });
   });
 

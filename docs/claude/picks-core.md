@@ -240,7 +240,10 @@ config and keeps its own markets, teams, feeds and slate key:
   OUT / OFS / SUSP or 0%, or a confirmed five (every name matched to the team's pull) leaves out a player who started 8 of his
   last 10 this season: Doncic was not on ESPN's report on 2026-11-08 and the board read Reaves 19.4 (26.0 now).
   `__tests__/nba-star-out.test.js`.
-  `withoutSplit: false` drops the without-teammate split from the rate, the rungs and the shuffle; `teamCeiling: false` keeps
+  `withoutSplit: false` drops the without-teammate split from the rate, the rungs and the shuffle (and the plays: until
+  2026-11-30 buildBoard read a stale `CK.without` key, so both sites' plays were still blended toward the split; the split is
+  still read beside the play with weight 0, for the NBA's w/o edge, and no "Without-teammate reads" note is written; the
+  calibration fitted before then carried the blended chances, so relearn it); `teamCeiling: false` keeps
   the expected total and scales nothing. **The ceiling's sum leaves out the roster players without a game this season** once the
   team has three (2026-11-05; Vincent, of DEN at half its figures — Jokic 6.9 rebounds, Gordon 3.1, Murray 2.6: PropFinder's
   roster since 2026-11-02 brought two-way, G League and long-injured players at last season's minutes, the sum ran to twice the

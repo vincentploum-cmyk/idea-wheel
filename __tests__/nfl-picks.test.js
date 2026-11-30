@@ -166,3 +166,24 @@ describe('NFL picks: the board', () => {
     expect(namesakeFirst).toEqual(phi([carter2, carter, saquon]));
   });
 });
+
+describe('NFL picks: `withoutSplit: false` (the site’s cocktail)', () => {
+  // Higgins: 90 yards in the three games Chase missed, 40 in the five with him; over 59.5 at -110.
+  const g = (i, recYds) => ({ gameId: `g${i}`, date: `2026-10-${String(26 - i * 2).padStart(2, '0')}`, season: 2026, type: 'REG', opp: 'PIT', recYds, rec: 5, tgt: 8, rushYds: 0, rushTd: 0, recTd: 0, retTd: 0 });
+  const higgins = { id: 'h', name: 'Tee Higgins', key: 'tee higgins', team: 'CIN', pos: 'WR', games: Array.from({ length: 8 }, (_, i) => g(i, i < 3 ? 90 : 40)), props: [{ market: 'rec_yds', line: 59.5, odds: -110, underOdds: -110 }] };
+  const chase = { id: 'c', name: 'Ja’Marr Chase', key: 'jamarr chase', team: 'CIN', pos: 'WR', games: Array.from({ length: 8 }, (_, i) => g(i, 80)).slice(3), props: [] };
+  const games = [{ id: 'g9', date: '2026-11-01T18:00Z', away: 'CIN', home: 'BAL' }];
+  const build = (out) => buildBoard({ season: 2026, week: 9, games, sheets: [], results: {}, pf: { at: '2026-10-30T13:00:00Z', data: { players: [higgins, out ? { ...chase, injury: 'Out' } : chase], defense: { teams: {}, ranks: {}, count: 32 }, injuries: { rows: out ? [{ id: 'c', name: chase.name, key: chase.key, team: 'CIN', status: 'Out' }] : [] } } } });
+  const play = (b) => Object.values(b.games[0].tables).flatMap((t) => [...t.rows, ...t.next]).find((x) => x.player === 'Tee Higgins' && x.side === 'over');
+  test('a teammate out moves no read: the chance, the rates and the average are his own', () => {
+    const plain = play(build(false)); const out = play(build(true));
+    expect(plain.without).toBeNull();
+    expect(out).toMatchObject({ p: plain.p, edge: plain.edge, ev: plain.ev, rates: plain.rates, avg: plain.avg });
+    expect(out.rates.season).toBe(0.375);
+    // The split is still read beside the play (who is out, his record without them), with no weight on the read.
+    expect(out.without).toMatchObject({ names: ['Chase'], n: 3, rate: 1, weight: 0, seasonAll: 0.375, all: { hits: 3, n: 3, rate: 1 } });
+    const b = build(true);
+    expect(b.best.map((x) => x.id)).toEqual(build(false).best.map((x) => x.id));
+    expect(b.notes.find((n) => n.startsWith('Without-teammate reads'))).toBeUndefined();
+  });
+});
