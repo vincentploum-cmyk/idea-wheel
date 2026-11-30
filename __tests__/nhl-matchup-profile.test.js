@@ -138,6 +138,17 @@ describe('matchup profile: MTL @ DAL with ShotPropz', () => {
     cold.boards.offense.all.l10.sf.teams.DAL.value = 24.0;
     expect(cellOf(matchupProfile({ game, rates, pfTeams, shotpropz: cold }), 'last10', 'DAL')).toMatchObject({ word: 'Falling', tone: 'is-tough' });
   });
+  test('last 10 with a page of the pull missing: the part is left out, never "null"', () => {
+    // refreshShotpropz stores a partial snapshot when a page fails; the defense board's last ten is one page.
+    const noDef = JSON.parse(JSON.stringify(shotpropz)); delete noDef.boards.defense.all.l10;
+    const a = cellOf(matchupProfile({ game, rates, pfTeams, shotpropz: noDef }), 'last10', 'MTL');
+    expect(a.text).toBe('32.4 shots for (4th) · 3.40 goals a game');
+    expect(a.title).not.toContain('null'); expect(a.title).toContain('32.4 shots for (4th of 32)'); expect(a.title).toContain('3.40 goals for');
+    const noGoals = JSON.parse(JSON.stringify(shotpropz)); delete noGoals.boards.offense.all.l10.gf;
+    const b = cellOf(matchupProfile({ game, rates, pfTeams, shotpropz: noGoals }), 'last10', 'MTL');
+    expect(b.text).toBe('32.4 shots for (4th) · 30.8 against (7th most)');
+    expect(b.title).not.toContain('null');
+  });
   test('under four games at the venue the all-games board leads and the head says so', () => {
     const thin = JSON.parse(JSON.stringify(shotpropz));
     for (const b of ['offense', 'defense']) for (const k of Object.keys(thin.boards[b].home.ytd)) thin.boards[b].home.ytd[k].teams.DAL.gp = 3;

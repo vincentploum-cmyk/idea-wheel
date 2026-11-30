@@ -161,9 +161,10 @@ def mech(df):
     """The mechanical special-teams factor: the power plays the forecast adds over the team's usual (and the kills), × what one is worth
     inside a game (section A), over the team's usual shots / goals a game."""
     pp_exp = df['L_ppo'] * df['drawn'] ** A_DRAWN * df['opp_given'] ** B_GIVEN
-    pk_exp = df['L_ppo'] * df['given'] ** A_DRAWN * df['opp_drawn'] ** B_GIVEN
+    # The kills are the opponent's power plays: its drawn rate takes the drawn exponent, the side's given rate the given one.
+    pk_exp = df['L_ppo'] * df['opp_drawn'] ** A_DRAWN * df['given'] ** B_GIVEN
     # The usual is the same forecast against an average opponent, so the difference is the opponent's part alone (the site's rule).
-    d_pp = pp_exp - df['L_ppo'] * df['drawn'] ** A_DRAWN; d_pk = pk_exp - df['L_ppo'] * df['given'] ** A_DRAWN
+    d_pp = pp_exp - df['L_ppo'] * df['drawn'] ** A_DRAWN; d_pk = pk_exp - df['L_ppo'] * df['given'] ** B_GIVEN
     df['stf_shots'] = 1 + (d_pp * WORTH['shotsPerPP'] + d_pk * WORTH['shotsPerPK']) / (df['L_sf'] * df['own_sf'])
     # Goals: the extra power plays at the league's conversion, every power play tonight through the opponent's kill leak, the kills at their cost.
     df['stf_goals'] = 1 + (pp_exp * df['L_conv'] * df['opp_kill_leak'] - df['L_ppo'] * df['drawn'] ** A_DRAWN * df['L_conv'] + d_pk * WORTH['goalsPerPK']) / (df['L_gf'] * df['own_gf'])

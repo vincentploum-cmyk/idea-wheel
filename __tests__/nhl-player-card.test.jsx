@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { cardRequest, tonightOf } from '@/components/nhl/PlayerCard';
+import { cardRequest, tonightOf, graphGames } from '@/components/nhl/PlayerCard';
 
 describe('NHL player card: what the host keeps of an open()', () => {
   test('keeps the opener\'s slot and the panel\'s date (the card reads req.pos, req.line, req.date)', () => {
@@ -28,5 +28,19 @@ describe('NHL player card: the night\'s lineup slot', () => {
   test('the opener\'s bare position stands in when the snapshot has nothing; nothing at all is null', () => {
     expect(tonightOf({ pos: 'C', line: null, date: '2026-11-30' }, null)).toMatchObject({ pos: 'C', line: null, date: '2026-11-30', inLineup: true });
     expect(tonightOf({}, null)).toBeNull();
+  });
+});
+
+describe('NHL player card: the games a split draws', () => {
+  const g = (date, venue = 'H') => ({ date, venue, sog: 2 });
+  const p = { games: [g('2026-03-30'), g('2026-04-10', 'A'), g('2026-10-08'), g('2026-10-10', 'A'), g('2026-11-28')], h2hGames: [g('2026-04-10', 'A')], last: g('2026-11-28') };
+  test('the season tile draws the season of his last game, not last season\'s games under its label', () => {
+    expect(graphGames(p, 'season', 'H').map((x) => x.date)).toEqual(['2026-10-08', '2026-10-10', '2026-11-28']);
+  });
+  test('the windows, the venue and the head-to-head still cross the seasons', () => {
+    expect(graphGames(p, 'l5', 'H').length).toBe(5);
+    expect(graphGames(p, 'tonight', 'A').map((x) => x.date)).toEqual(['2026-04-10', '2026-10-10']);
+    expect(graphGames(p, 'h2h', 'A')).toBe(p.h2hGames);
+    expect(graphGames(null, 'season', 'H')).toEqual([]);
   });
 });

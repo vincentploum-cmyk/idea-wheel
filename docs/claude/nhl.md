@@ -382,7 +382,10 @@
   line since the first ingest (`game.goalies` in `game.js`: shots against `sa`, saves `sv`, goals against `ga`, `toi`, the
   `starter` flag, the `decision`); `writeGoalieRows` (every `ingestGames`) indexes them per season at
   `data/goalie-rows/<season>.json` (`GOALIE_ROW_FIELDS`, the skater rows' shape) and `POST /api/nhl/data/refresh?only=goalies
-  [&season=]` rebuilds a season's file from every stored game (`rebuildGoalieRows`, run once on 2026-10-31 for 2026);
+  [&season=]` rebuilds a season's file from every stored game (`rebuildGoalieRows`, run once on 2026-10-31 for 2026; the
+  file is keyed by the season's start year by the ingest's `writeGoalieRows`, the rebuild and the loader alike: until
+  2026-11-30 the ingest keyed it by the game's 8-digit `season`, `20262027.json`, read by nothing, so the goalie book stood
+  still after each rebuild; re-run `?only=goalies` once after that fix);
   `loadGoalieRows(date)` reads this season's and last season's. `goalieBook(rows, season, { through })` reads every team's
   goalies before the date (appearances, starts, shots, saves, the raw and the **shrunk save percentage** — his own toward
   the league's at shots / (shots + `SV_K` = 150), the league's this season from 2,000 shots, `LEAGUE_SV` = .900 before —,
@@ -490,7 +493,7 @@
   from ShotPropz's all-games boards): the power plays a side should get tonight = the league's rate × its drawn rate^0.46
   × the opponent's given rate^0.42 (each ratio shrunk toward 1 at gp / (gp + `ST.K` = 10), the elasticities a Poisson fit on
   2025-26 checked on 2026-27 — the forecast beats the league rate; the rates are weak traits, odd / even games 0.28), the
-  same for the kills, the opponent's kill leak (goals allowed per kill, shrunk at 40 kills), and what the difference is
+  same for the kills (a side's kills are the opponent's power plays: its drawn rate^0.46 × the side's given rate^0.42, the usual the given rate^0.42 alone; until 2026-11-30 the exponents were swapped on the kills, in the audit's `mech` too), the opponent's kill leak (goals allowed per kill, shrunk at 40 kills), and what the difference is
   worth inside a game (`ST.worth`: +0.99 shots a power play, −0.71 a kill, +0.06 goals a power play — power-play goals
   replace even-strength ones). **Measured on top of own volume × the opponent's allowed table it moves a team's shots and
   goals by nothing** (the mechanical factor's coefficient 0.25, z 0.2, for shots; −0.46, z −1.1, for goals: the shots a

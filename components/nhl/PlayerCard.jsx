@@ -170,6 +170,18 @@ export function tonightOf(req, snap) {
     : snap || mine;
 }
 
+/**
+ * The games a split's graph draws, from the profile's last stored games. The season tile is the season of his last
+ * game alone: the stored games carry last season's regular season too, and the tile's label is one season.
+ */
+export function graphGames(p, span, venue) {
+  if (!p) return [];
+  if (span === 'h2h') return p.h2hGames || [];
+  if (span === 'tonight') return p.games.filter((g) => g.venue === venue);
+  if (span === 'season') { const tag = seasonTag(p.last?.date); return p.games.filter((g) => seasonTag(g.date) === tag); }
+  return p.games.slice(-Number(span.slice(1)));
+}
+
 function Card({ req, onClose }) {
   const [p, setP] = useState(null);
   const [err, setErr] = useState('');
@@ -213,13 +225,7 @@ function Card({ req, onClose }) {
   const def = MARKETS.find((m) => m[0] === market);
   const statKey = def[3];
   const line = lines[market] ?? def[5];
-  const games = useMemo(() => {
-    if (!p) return [];
-    if (span === 'h2h') return p.h2hGames || [];
-    if (span === 'tonight') return p.games.filter((g) => g.venue === req.venue);
-    if (span === 'season') return p.games;
-    return p.games.slice(-Number(span.slice(1)));
-  }, [p, span, req.venue]);
+  const games = useMemo(() => graphGames(p, span, req.venue), [p, span, req.venue]);
   const hit = p?.hits?.[market]?.[line];
   const graphAvg = games.length ? games.reduce((s, g) => s + (Number(g[statKey]) || 0), 0) / games.length : null;
   const seasonLabel = seasonTag(p?.last?.date);
@@ -316,7 +322,7 @@ function Card({ req, onClose }) {
                     return <RateTile key={k} label={label} hit={h} active={span === k} disabled={!h?.gp} onClick={() => setSpan(k)} />;
                   })}
                 </div>
-                {span === 'season' && p.gp > games.length ? <p className="nhlx-auto-meta nhlx-pc-note">Graph shows the last {games.length} of {p.gp} games; the tile counts all of them.</p> : null}
+                {span === 'season' && p.stats.season?.gp > games.length ? <p className="nhlx-auto-meta nhlx-pc-note">Graph shows the last {games.length} of {p.stats.season.gp} games; the tile counts all of them.</p> : null}
 
                 <PfTable className="nhlx-pc-stats">
                   <thead><tr><th>Split</th>{STAT_COLS.map(([k, l]) => <th key={k}>{l}{k !== 'gp' && k !== 'toi' ? '/G' : ''}</th>)}</tr></thead>

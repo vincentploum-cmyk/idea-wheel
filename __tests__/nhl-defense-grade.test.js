@@ -100,3 +100,23 @@ describe('the grader rebuilds the tab’s tables exactly', () => {
     }
   });
 });
+
+describe('the softest spot on a tied rank', () => {
+  test('C and LW sharing the best rank: the track record grades the centres, the position the matchup rows lead with', () => {
+    // XXX gives centres and left wings 5 shots a game each (rank 1 at both); every other side dresses a centre alone.
+    const rows = []; let id = 1;
+    const day = (date, c, lw) => {
+      rows.push(row(date, id, 1, 'AAA', 'XXX', 'A', 'C', c, 0), row(date, id, 2, 'AAA', 'XXX', 'A', 'LW', lw, 0), row(date, id, 3, 'XXX', 'AAA', 'H', 'C', 3, 0)); id += 1;
+      rows.push(row(date, id, 4, 'BBB', 'YYY', 'A', 'C', 3, 0), row(date, id, 5, 'YYY', 'BBB', 'H', 'C', 3, 0)); id += 1;
+    };
+    for (let i = 0; i < 5; i++) day(`2026-10-${String(i + 1).padStart(2, '0')}`, 5, 5);
+    day('2026-10-10', 1, 7);
+    const seen = {};
+    const g = gradeDefenseReads(rows, { season: 2026, from: '2026-10-10', trace: (date, boards) => { seen[date] = boards; } });
+    expect(seen['2026-10-10'].l10.sog.C.rank.XXX).toBe(1); expect(seen['2026-10-10'].l10.sog.LW.rank.XXX).toBe(1);
+    const tab = boardTables(defenseByPosition(rows.filter((r) => r.date < '2026-10-10'), { lastN: 10 }), { metric: 'sog', venue: 'ALL', group: 'pos' });
+    expect(Object.keys(tab)[0]).toBe('C');
+    // AAA's centre shot 1 and its left wing 7; the three other sides' centres shot 3.
+    expect(g.spans.l10.sog.best).toMatchObject({ n: 4, actual: 2.5 });
+  });
+});
