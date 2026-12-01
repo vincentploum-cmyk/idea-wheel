@@ -538,6 +538,11 @@
   · sd, PropFinder's no-vig chance with no hold where both sides are priced), three quarters of the way, `lineRead.centre` on
   the card's hover; and **no ceiling read on points** (`reachBy: { pts: 0 }`, board.js ladderOf; the other stats keep 0.3).
   The shipped code on the same nights: 4.468 → 4.430, every ten-night window better, bias −0.25. PRA unchanged.
+  **Plus-money plays** (Vincent, the same day: "The objective is to find plays with + odds"; `tools/audit/nba_plus_money.py`):
+  every stored NBA price is an over, one book a line (the Dec 1 pull: 0 unders from every book, where the NFL pull gets
+  them); plus-money overs priced 39% land 30%, and no edge, hit-rate, market or projection rule pays on both halves; the
+  stored consensus `fairOver` is the over's vigged price where no under exists, so unders priced off it are fictions. The
+  objective needs the NBA pull to return unders and several books per line first.
 - **The outlier nights** (Vincent, 2026-11-07: "we need to start calibrating the nba model … players were projected by us to
   get 4 or 5 rebounds but they actually got 10+"; `docs/audits/2026-11-07-nba-outliers.md`): the rebounds', assists', threes',
   steals' and blocks' rungs read a count's tail (the negative binomial with the ladder's centre and spread: a 4.5-rebound

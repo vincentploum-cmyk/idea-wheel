@@ -159,6 +159,9 @@ node tools/audit/nba-fetch.mjs --from 2026-10-20 --to 2026-11-30 --raw .nhl-data
 python3 -I tools/audit/nba_points_delta.py --live .nhl-data/audit/live --games .nhl-data/audit/nba/games --work .nhl-data/audit/points
 ```
 
+`nba_plus_money.py` (same inputs, `--live` / `--work`): every priced rung by price band, the plus-money overs by edge and by
+rule on both halves of the nights, the site's plays by edge, and the board against the books' consensus line (`vsBookRows`).
+
 ## NBA: why players beat their projection (`nba_overs.py`)
 
 On the site's boards from the store (`nba-store-top10.mjs` writes `store-parts.csv`, each projection's factors): every big night

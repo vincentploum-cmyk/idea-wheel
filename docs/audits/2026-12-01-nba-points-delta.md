@@ -102,9 +102,48 @@ beta 1 (the full quantile) overshoots (bias +0.3 to +0.6); the bare line at −2
   The bias goes −0.06 → −0.25 (−0.45 at 10–15 projected): the absolute miss is smallest a little under the mean on a skewed
   stat, so the fit leans there. The cocktail before is `COCKTAIL_BEFORE_POINTS_DELTA`.
 
+## Plus-money plays (the same day)
+
+Vincent, after the above: "The objective is to find plays with + odds." `tools/audit/nba_plus_money.py` on the same nights.
+
+**What reaches the board.** Every priced rung of the 39 nights is an over (28,794; not one under price), one book a line
+(`books` 1 throughout). Before Nov 24 the prices are one pick'em product's; from Nov 24 the pull carries sportsbook rungs
+(2,775 of 4,365 priced rungs Nov 24–30) but still overs only. The scheduler's record of the Dec 1 pull lists Betano, Betsafe,
+BetRivers, PrizePicks, DraftKings Pick 6 … with **0 unders each**, while the NFL pull through the same code gets unders (Novig
+1,025, Fliff 234 on its Dec 1 pull). The NBA call asks `sportsbooks=` the five books and gets other books back, the NFL's asks
+none: why PropFinder answers the NBA without unders cannot be read from here (its API needs the account's sign-in).
+
+**Plus-money overs, graded** (junk period-sized points lines out; fit Oct 21 – Nov 10 = A, Nov 11–30 = B):
+
+| | A: n / hit / priced / ROI | B: n / hit / priced / ROI |
+| --- | --- | --- |
+| Every plus-money over | 2,139 / 30.3% / 38.9% / −22% | 2,082 / 30.4% / 39.2% / −24% |
+| Board edge > 3 points | 123 / 43.1% / 41.2% / +6% | 89 / 33.7% / 42.5% / −22% |
+| +100 to +130 and the board's edge > 0 | 110 / 48.2% / 46.9% / +3% | 93 / 41.9% / 47.0% / −11% |
+| +100 to +130 and his projection over the line | 216 / 45.4% / 47.4% / −5% | 207 / 44.4% / 47.6% / −7% |
+| L10 hit rate 70%+ | 174 / 35.1% / 44.0% / −23% | 45 / 48.9% / 45.0% / +7% |
+
+No rule pays on both halves (also tried: the hit rate or the learned chance over the price, L5, each market, starters). The
+hold on plus-money overs is about 9 points (priced 39%, landed 30%). The board's chance at plus money runs too wide: said
+54% → landed 44%, said 13% → landed 20%, so its plus-money "edges" are mostly its own overstatement. The site's plays by edge
+(81,785, all overs or yes) order the returns (the bigger the edge, the better) but no band is positive on both halves; the
+best plus-money band, edge 15+: +8.9% on A, −7.3% on B.
+
+**Against the books' consensus line** (`vsBookRows`, Nov 24–30, 2,803 player-markets): the board's figure and the line are
+equally close to what happened (points 4.64 / 4.64, assists 1.53 / 1.58, threes 1.06 / 1.09); where they disagree by a point
+or more the player lands on the board's side 55–61% (points 2+: 65%), at a consensus chance of 63–66% on that side, so no
+profit at the price. The stored `fairOver` is the vig split only where a book prices both sides, else the over's vigged
+price (`lineConsensus`): with no unders in the pull it averages 61% where overs landed 55%, which makes every under look
+like +17% blind. Those under prices were never offered; the board's own unders add 3 points to blind (noise on 633).
+
+**So**: with overs only and one book a line, the stored prices hold no plus-money play that pays. The plus-money value the
+objective asks for needs (1) under prices and (2) several books on the same line to shop, i.e. the NBA pull answering like the
+NFL's. Nothing changed in the board for this; the points changes above do not touch the best bets' edges, which read the
+board's number before the book's line moves it (`edgeLadders`), except that points no longer take the ceiling read.
+
 ## Next
 
-- The pull still stores one book's overs (`books: 1`, no under price) on Nov 29, after the five-books change of Nov 24: with both
+- **First**: the NBA pull's unders (above). The pull still stores one book's overs (`books: 1`, no under price) on Nov 29, after the five-books change of Nov 24: with both
   sides, `lineCentre` reads PropFinder's no-vig chance with no hold, and beta / share should be fitted again on those nights.
 - PRA through the same read; the minutes read (0.9 high) on its own, for the minutes shown, though the points carry no bias from it.
 - Re-run `nba_points_delta.py` in two weeks on the new cocktail's own nights.
