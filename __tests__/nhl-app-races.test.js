@@ -109,6 +109,8 @@ async function start(hash) {
   jest.spyOn(console, 'error').mockImplementation(() => {});
   const dom = makeDom(hash);
   Object.assign(global, { window: dom.win, document: dom.doc, IS_REACT_ACT_ENVIRONMENT: true });
+  // react-dom reads a global `navigator` as it loads: Node 21+ has one, Node 20 (CI) does not.
+  if (typeof globalThis.navigator === 'undefined') global.navigator = dom.win.navigator;
   return dom;
 }
 

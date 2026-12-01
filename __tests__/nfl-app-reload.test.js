@@ -28,6 +28,8 @@ async function mount({ hash = '', picksDelay = () => 1, picksFail = () => false,
   jest.spyOn(console, 'error').mockImplementation(() => {});
   const { doc, win, container } = makeDom({ hash, pathname: '/nfl' });
   Object.assign(global, { window: win, document: doc, IS_REACT_ACT_ENVIRONMENT: true });
+  // react-dom reads a global `navigator` as it loads: Node 21+ has one, Node 20 (CI) does not.
+  if (typeof globalThis.navigator === 'undefined') global.navigator = win.navigator;
   const calls = [];
   const nth = {};
   global.fetch = async (url) => {

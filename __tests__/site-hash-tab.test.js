@@ -9,6 +9,8 @@ import { makeDom, findAll } from '../test-support/mini-dom';
 test('a hash dropped without a hashchange (the open sport’s header link) opens the default tab at once', async () => {
   const { doc, win, container } = makeDom({ pathname: '/nfl', hash: '' });
   Object.assign(global, { window: win, document: doc, IS_REACT_ACT_ENVIRONMENT: true });
+  // react-dom reads a global `navigator` as it loads: Node 21+ has one, Node 20 (CI) does not.
+  if (typeof globalThis.navigator === 'undefined') global.navigator = win.navigator;
   const React = require('react');
   const { createRoot } = require('react-dom/client');
   const { useHashTab } = require('@/components/site/hash-tab');
