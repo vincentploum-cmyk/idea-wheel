@@ -116,10 +116,11 @@ describe('the NBA shuffle', () => {
     for (let i = 1; i < chances.length; i++) expect(chances[i]).toBeLessThanOrEqual(chances[i - 1]);
     expect(readAt(brown, sh.heights, 26).p).toBe(brown.main.p);
     expect(readAt(brown, sh.heights, 26).hitRate).toBe(brown.main.hitRate);
-    // The stated centre is his rate × the matchup; the ceiling read moves the figure toward his ceiling at the #1 spot (the site's reach 0.3).
+    // The stated centre is his rate × the matchup; points read no ceiling since 2026-12-01 (`reachBy.pts` 0,
+    // docs/audits/2026-12-01-nba-points-delta.md), so at the #1 spot the figure stays on it.
     expect(brown.base).toBeCloseTo(26 * 1.033, 0);
-    expect(brown.exp).toBeCloseTo(brown.base + brown.reach.add, 5);
-    expect(brown.reach.add).toBeGreaterThan(0);
+    expect(brown.reach.add).toBe(0);
+    expect(brown.exp).toBeCloseTo(brown.base, 5);
   });
   test('every row carries his health in one word, with the status and detail beside it; a player out is left off', () => {
     const listed = { ...pf, data: { ...pf.data, players: [

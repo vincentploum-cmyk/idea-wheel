@@ -8,7 +8,7 @@ import { makePropfinder } from '../lib/picks/propfinder';
 // PropFinder's report reader, kept for the day its route answers the API again: the NBA binding reads ESPN's feed since
 // 2026-11-08 (`injuryReport: 'espn'`), so the reader is tested on the binding with PropFinder's report.
 const { fetchInjuries } = makePropfinder({ ...NBA_PF_OPTIONS, injuryReport: 'propfinder' });
-import { buildBoard, statOf, logRates, nbaBoard, COCKTAIL, COCKTAIL_BEFORE_RECIPE, BEST_MARKETS, EDGE_MIN } from '../lib/nba/picks';
+import { buildBoard, statOf, logRates, nbaBoard, COCKTAIL, COCKTAIL_BEFORE_RECIPE, COCKTAIL_BEFORE_POINTS_DELTA, BEST_MARKETS, EDGE_MIN } from '../lib/nba/picks';
 import { FACTOR_MAX } from '../lib/picks/rotations';
 import { VACATED_SHARE } from '../lib/picks/injuries';
 import { dateFromFileName } from '../lib/nba/store';
@@ -829,11 +829,16 @@ describe('NBA ladders', () => {
     // The sheet alone (a pull without a defense table): its rank on the standard spread, #3 of 30 → × 1.078.
     const sheetOnly = buildBoard({ lineBlend: false, date: '2026-10-21', season: 2026, games, sheets, pf, results: {} }).games[0].sides.BOS.players[0].ranges.pts;
     expect(sheetOnly.matchupFrom).toEqual({ pf: null, sheet: 1.078, from: 'sheet' });
-    // The stated centre 28; the sheet's #3 tile is a soft spot, so the ceiling read (the site's reach 0.3, the tile in full) moves the figure toward his ceiling.
+    // The stated centre 28; the sheet's #3 tile is a soft spot. Points read no ceiling since 2026-12-01 (`reachBy.pts` 0,
+    // docs/audits/2026-12-01-nba-points-delta.md): the figure stays on the centre.
     expect(sheetOnly.base).toBe(28);
-    expect(sheetOnly.reach).toMatchObject({ from: 'sheet', where: 0.862 });
-    expect(sheetOnly.exp).toBe(Math.round((28 + sheetOnly.reach.add) * 10) / 10);
-    expect(sheetOnly.reach.add).toBeGreaterThan(0);
+    expect(sheetOnly.reach).toMatchObject({ from: 'sheet', where: 0.862, add: 0 });
+    expect(sheetOnly.exp).toBe(28);
+    // The cocktail before it (reach 0.3, the tile in full) moved the figure toward his ceiling.
+    const reached = nbaBoard(COCKTAIL_BEFORE_POINTS_DELTA).buildBoard({ lineBlend: false, date: '2026-10-21', season: 2026, games, sheets, pf, results: {} }).games[0].sides.BOS.players[0].ranges.pts;
+    expect(reached.reach).toMatchObject({ from: 'sheet', where: 0.862 });
+    expect(reached.reach.add).toBeGreaterThan(0);
+    expect(reached.exp).toBe(Math.round((28 + reached.reach.add) * 10) / 10);
     expect(bos.rows.SF.reb).toEqual({ value: 6, rank: 2, sheet: 28, sheetValue: 6, rankBlend: 15 });   // the tile's #28 of 30 on a two-team spread lands on the bottom value
     expect(bos.sheet).toBe('beside');
     expect(withSheet.games[0].sides.NY.allowed.rows.SF.pts).toEqual({ value: 20, rank: 2 });

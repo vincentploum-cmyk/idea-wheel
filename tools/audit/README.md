@@ -144,6 +144,21 @@ python3 -I tools/audit/nba_top10.py ... --prefix store:.nhl-data/audit/store/sto
 The 2025-26 replay needs that season's logs: `nba-fetch.mjs --from 2025-10-21 --to 2026-04-12 --raw $P --season 2025`
 (without `--no-logs`).
 
+## NBA: the points delta on the site's own boards (`nba-live-fetch.sh`, `nba_points_delta.py`)
+
+Every graded points projection the site made (the scorecard's rungs, three nights a call: the whole season times out at
+Cloudflare), each game's board with the projection's parts (`/api/v1/picks/nba/<game>`: rate, matchup, team, out, lineup, model,
+opportunity, line read, ceiling read; both routes take the sync token), and ESPN's box scores for minutes and overtime. The
+analysis rebuilds the site's chain from the parts (within 0.03 points), re-weights each factor on a grid fitted before Nov 11 and
+read after, tests the line with its price, splits the miss by segment and prints the before / after. Written up in
+`docs/audits/2026-12-01-nba-points-delta.md`.
+
+```bash
+tools/audit/nba-live-fetch.sh 2026-10-21 2026-11-30 .nhl-data/audit/live
+node tools/audit/nba-fetch.mjs --from 2026-10-20 --to 2026-11-30 --raw .nhl-data/audit/nba --season 2027 --no-logs
+python3 -I tools/audit/nba_points_delta.py --live .nhl-data/audit/live --games .nhl-data/audit/nba/games --work .nhl-data/audit/points
+```
+
 ## NBA: why players beat their projection (`nba_overs.py`)
 
 On the site's boards from the store (`nba-store-top10.mjs` writes `store-parts.csv`, each projection's factors): every big night

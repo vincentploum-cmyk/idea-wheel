@@ -363,6 +363,13 @@
   on the store's boards the points line blend read a window / alternate line as the main one on 175 of 2,136 blends; a
   0.6–1.6× guard (`LINE_BLEND.ratio`) took the top ten's points bias from +1.15 to +0.42. Big nights are shooting and rate
   surges (minutes +1.9 of a +14.3-point surplus); the reads that raise their odds before tip are already in the board's chances.
+- The NBA points delta (`docs/audits/2026-12-01-nba-points-delta.md`, `tools/audit/nba-live-fetch.sh` → `nba_points_delta.py`;
+  Vincent, 2026-12-01: "look at all projection of points per player and determine how much the delta was … find levers"): the
+  site's own 5,831 graded points projections of Oct 21 – Nov 30 with their parts (`/api/v1/picks/nba/<game>`) and ESPN's box
+  scores. MAE 4.47, bias −0.06; hindsight season average 4.19, with his real minutes 3.87; misses of 10+ carry 24% of the total,
+  minutes collapses 9%, overtime 5%. Per-player past misses, the matchup / team / out / model / opportunity weights, his windows,
+  recent minutes, a starter split and a median scale read nothing on the later nights. The points line read at any price to
+  −400 with its price, ¾ of the way, and the ceiling read off for points: shipped, 4.468 → 4.430, every window better.
 - This season: PropFinder's "allows a lot" and home / away (`docs/audits/2026-11-25-nhl-home-away-and-allows.md`,
   `tools/predictors/pf_allows.py` on the site's study export + the box scores; `home_away.py` and `allows_verdict.py`
   for last season; Vincent, 2026-11-25: "I only care about this season! And based on the stored propfinder data").

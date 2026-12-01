@@ -526,6 +526,18 @@
   (+12.4 of a +14.3-point surplus): more shots and threes that went in, a rebound / assist surge, overtime twice as often.
   Before tip his recent ceiling and his usage raise the odds, and the board's chances already price both. Not changed: the
   learned model's weight (flat 0.5–0.75), the matchup factor (2025-26 only), no teammate out (the first week).
+- **The points delta, every projection graded** (Vincent, 2026-12-01: "look at all projection of points per player and determine
+  how much the delta was … find levers to reduce the delta"; `docs/audits/2026-12-01-nba-points-delta.md`,
+  `tools/audit/nba-live-fetch.sh` + `tools/audit/nba_points_delta.py` on the site's own boards through the sync token's routes).
+  5,831 points projections of Oct 21 – Nov 30 miss by 4.47 with no bias (−0.06; actual = −0.19 + 1.02 × projection); his
+  season average in hindsight misses by 4.19, so ~0.3 points sit in the centre and the rest is the night. A player's own past
+  miss predicts nothing (no per-player correction). Every factor re-weighted on the stored parts (the chain rebuilt within
+  0.03): matchup, team ceiling, teammates out, the learned model, the opportunity weight, his windows and recent minutes are
+  flat or flip between halves. **Shipped** (`COCKTAIL`; before: `COCKTAIL_BEFORE_POINTS_DELTA`): the points line read at any
+  over price to −400 with its price (`LINE_BLEND_PRICED.by.pts`, board.js `lineCentre`: centre = line + 0.5 · z(p_over − 0.04)
+  · sd, PropFinder's no-vig chance with no hold where both sides are priced), three quarters of the way, `lineRead.centre` on
+  the card's hover; and **no ceiling read on points** (`reachBy: { pts: 0 }`, board.js ladderOf; the other stats keep 0.3).
+  The shipped code on the same nights: 4.468 → 4.430, every ten-night window better, bias −0.25. PRA unchanged.
 - **The outlier nights** (Vincent, 2026-11-07: "we need to start calibrating the nba model … players were projected by us to
   get 4 or 5 rebounds but they actually got 10+"; `docs/audits/2026-11-07-nba-outliers.md`): the rebounds', assists', threes',
   steals' and blocks' rungs read a count's tail (the negative binomial with the ladder's centre and spread: a 4.5-rebound
