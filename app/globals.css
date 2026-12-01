@@ -1758,6 +1758,16 @@ div.nhlx-auto-msg > p { margin: 0; }
 .ir-pl-rule { display: flex; flex-direction: column; gap: 4px; }
 .ir-pl-rule > small { font-size: 13px; color: var(--muted); }
 .ir-pl-rule select.nhlx-input-sm { width: auto; min-width: 84px; }
+.ir-pl-types-rule { flex: 1 1 100%; }
+.ir-pl-types { display: flex; flex-wrap: wrap; gap: 8px; }
+.ir-pl-type { display: flex; flex-direction: column; width: 96px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.ir-pl-type button { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 7px 10px; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ir-pl-type button i { font-style: normal; font-weight: 500; font-size: 13px; color: var(--muted); }
+.ir-pl-type button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.ir-pl-type.is-on { border-color: var(--primary-line); }
+.ir-pl-type.is-on button { color: var(--primary); background: var(--bg-tint); }
+.ir-pl-type.is-on button i { color: var(--body); }
+.ir-pl-type select.nhlx-input { height: 30px; padding: 0 8px; border: 0; border-top: 1px solid var(--line); border-radius: 0; font-size: 13.5px; background: transparent; color: var(--body); }
 .ir-pl-rule .nhlx-tab i { font-style: normal; margin-left: 6px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ir-pl-sum { margin: 16px 0 6px; font-size: 15px; color: var(--body); font-variant-numeric: tabular-nums; }
 .ir-pl-sum b { color: var(--heading); }
@@ -1793,6 +1803,10 @@ div.nhlx-auto-msg > p { margin: 0; }
   .ir-pl-rules { gap: 10px 12px; }
   .ir-pl-rule { flex: 1 1 calc(50% - 6px); }
   .ir-pl-rule:first-child { flex-basis: 100%; }
+  .ir-pl-type { width: calc(25% - 6px); }
+  .ir-pl-type button { padding: 7px 7px; gap: 3px; font-size: 13.5px; white-space: nowrap; }
+  .ir-pl-type button i { font-size: 12px; }
+  .ir-pl-type select.nhlx-input { padding: 0 4px; font-size: 13px; }
   .ir-pl-rule select.nhlx-input-sm { width: 100%; }
   .ir-pl-table td:first-child, .ir-pl-table th:first-child { display: none; }
   .ir-pl-acts { display: flex; flex-direction: column; gap: 6px; }

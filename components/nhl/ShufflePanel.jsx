@@ -155,11 +155,8 @@ export default function ShufflePanel() {
   const fallen = useMemo(() => fallenAt(rows, active, height, floor, from), [rows, active, height, floor, from]);
   const curve = useMemo(() => curveOf(rows, active, floor, from), [rows, active, floor, from]);
   const countAt = (m) => { const h = Math.min(8, Math.max(1, bars[m])); return curveOf(rows, m, floors[m], m === active ? from : readFromOf(picked, bestOf(m))).find((c) => c.height === h)?.n ?? null; };
-  // The parlay builder's legs: each bar's list at its own height and floor, on that bar's read (as its count reads).
-  const pools = useMemo(() => NHL_BARS.map((b) => {
-    const h = Math.min(b.max, Math.max(b.min, bars[b.market]));
-    return { market: b.market, label: b.label, unit: b.unit, height: h, floor: floors[b.market], survivors: survivorsAt(rows, b.market, h, floors[b.market], readFromOf(picked, bestOf(b.market))) };
-  }), [rows, bars, floors, picked, bestOf]);
+  // The parlay builder reads shots and goals on each bar's read (as its count reads); its legs and floors are its own.
+  const parlayFrom = useCallback((m) => readFromOf(picked, bestOf(m)), [picked, bestOf]);
   const rowsById = useMemo(() => new Map(allRows.map((r) => [r.id, r])), [allRows]);
   const fromLabel = readLabel(from);
   // The Matchup column's tabs: the opponents' PropFinder tables as Matchups draws them above the rinks.
@@ -321,7 +318,7 @@ export default function ShufflePanel() {
             </>
           ) : null}
       </div>
-      {data ? <ParlayBuilder date={date} pools={pools} rowsById={rowsById} posNote={pos !== 'All' ? `, the skaters at ${pos} alone` : ''} /> : null}
+      {data ? <ParlayBuilder date={date} rows={rows} fromOf={parlayFrom} rowsById={rowsById} posNote={pos !== 'All' ? `, the skaters at ${pos} alone` : ''} /> : null}
     </section>
   );
 }

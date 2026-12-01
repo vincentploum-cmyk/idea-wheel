@@ -1,5 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
-import { buildParlays, parlayRules, poolOf, parlayKey, sharedPlayers, expectedHits, parlayHit, legHit, parlayText, placedOf, legOf, PARLAY_CAP } from '../lib/nhl-data/parlays-pure';
+import { buildParlays, parlayRules, poolOf, parlayKey, sharedPlayers, expectedHits, parlayHit, legHit, parlayText, placedOf, legOf, PARLAY_CAP, LEG_TYPES, legTypesOf, legRead, legsFor, legLabel } from '../lib/nhl-data/parlays-pure';
+import { pointsOf, withActuals, poissonAtLeast } from '../lib/nhl-data/picks-pure';
 
 // A slate of four games, two skaters a side, a shots leg each and goals legs for a few.
 const GAMES = ['g1', 'g2', 'g3', 'g4'];
@@ -148,5 +149,62 @@ describe('reading and grading', () => {
     expect(parlayHit(p, (id) => (id === 1 ? box[1] : undefined))).toBe(null);
     expect(parlayHit(p, (id) => (id === 1 ? { sog: 1 } : undefined))).toBe(false);
     expect(legHit(p.legs[1], () => null)).toBe(null);   // did not dress
+  });
+});
+
+describe('the leg menu (4+ / 5+ SOG, 2+ G, 1+ / 2+ points)', () => {
+  const rows = [
+    { id: 1, name: 'A', team: 'TOR', opp: 'MTL', game: 10, lamS: 4.2, lamG: 0.6, points: { lam: 1.2, p1: 0.66, p2: 0.31 } },
+    { id: 2, name: 'B', team: 'MTL', opp: 'TOR', game: 10, lamS: 2.1, lamG: 0.2, points: { lam: 0.5, p1: 0.38, p2: 0.09 } },
+    { id: 3, name: 'C', team: 'BOS', opp: 'NYR', game: 11, lamS: 3.3, lamG: 0.45, points: null },
+  ];
+  test('the defaults are the board’s two marks; a stored choice wins, a bad floor falls back', () => {
+    const types = legTypesOf();
+    expect(types.filter((t) => t.on).map((t) => t.key)).toEqual(['sog3', 'g1']);
+    expect(types.map((t) => legLabel(t))).toEqual(['3+ SOG', '4+ SOG', '5+ SOG', '1+ G', '2+ G', '1+ PTS', '2+ PTS']);
+    const mine = legTypesOf({ sog4: { on: true, floor: 0.4 }, g1: { on: false }, pts1: { on: true, floor: 7 } });
+    expect(mine.find((t) => t.key === 'sog4')).toMatchObject({ on: true, floor: 0.4 });
+    expect(mine.find((t) => t.key === 'g1').on).toBe(false);
+    expect(mine.find((t) => t.key === 'pts1')).toMatchObject({ on: true, floor: 0.5 });
+  });
+  test('a leg type reads its height; points read the run’s figures', () => {
+    const t = (key) => LEG_TYPES.find((x) => x.key === key);
+    expect(legRead(rows[0], t('sog5')).p).toBeCloseTo(poissonAtLeast(4.2, 5), 3);
+    expect(legRead(rows[0], t('g2')).p).toBeCloseTo(poissonAtLeast(0.6, 2), 3);
+    expect(legRead(rows[0], t('pts1'))).toMatchObject({ height: 1, p: 0.66 });
+    expect(legRead(rows[0], t('pts2')).p).toBe(0.31);
+    expect(legRead(rows[2], t('pts1'))).toBeNull();   // no run, no points leg
+  });
+  test('the pool holds each switched-on type’s skaters over its floor, and counts the rest', () => {
+    const types = legTypesOf({ sog3: { on: false }, g1: { on: false }, sog4: { on: true, floor: 0.45 }, pts1: { on: true, floor: 0.5 }, pts2: { on: true, floor: 0.3 } });
+    const { legs, counts } = legsFor(rows, types);
+    expect(legs.map((l) => `${l.player}:${l.market}${l.height}`).sort()).toEqual(['1:pts1', '1:pts2', '1:sog4']);
+    expect(counts.sog3).toBeGreaterThanOrEqual(2);   // counted though off
+    expect(counts.pts1).toBe(1);
+    // One leg a skater: his 4+ SOG, 1+ and 2+ points never share a parlay.
+    const out = buildParlays([...legs, ...legsFor(rows, legTypesOf({ sog3: { on: true, floor: 0.3 }, g1: { on: false } })).legs.filter((l) => l.player !== 1)], { size: 2, count: 10, maxUses: 5, maxPerGame: 2 });
+    for (const p of out.built) expect(new Set(p.legs.map((l) => l.player)).size).toBe(2);
+    expect(parlayText({ legs: [legs.find((l) => l.market === 'pts')] })).toMatch(/1\+ PTS|2\+ PTS/);
+  });
+  test('a points leg grades on goals + assists, and stays open without the assists', () => {
+    const leg = { player: 1, market: 'pts', height: 2 };
+    expect(legHit(leg, () => ({ sog: 3, g: 1, pts: 2 }))).toBe(true);
+    expect(legHit(leg, () => ({ sog: 3, g: 1, pts: 1 }))).toBe(false);
+    expect(legHit(leg, () => ({ sog: 3, g: 1 }))).toBe(null);
+  });
+});
+
+describe('the run’s points read', () => {
+  test('its 1+ / 2+ figures, a missing one read off λ points, 2+ never over 1+', () => {
+    expect(pointsOf({ pts: 1.1, p1p: 0.62, p2p: 0.28 })).toEqual({ lam: 1.1, p1: 0.62, p2: 0.28 });
+    expect(pointsOf({ pts: 1.1 }).p1).toBeCloseTo(poissonAtLeast(1.1, 1), 3);
+    expect(pointsOf({ p1p: 0.2, p2p: 0.5 })).toEqual({ lam: null, p1: 0.2, p2: 0.2 });
+    expect(pointsOf({ sog: 3 })).toBeNull();
+    expect(pointsOf(null)).toBeNull();
+  });
+  test('the box score puts points on the row when it has the assists', () => {
+    const [a, b] = withActuals([{ id: 1 }, { id: 2 }], [{ id: 1, sog: 3, g: 1, a: 2 }, { id: 2, sog: 1, g: 0 }]);
+    expect(a.actual).toEqual({ sog: 3, g: 1, pts: 3 });
+    expect(b.actual).toEqual({ sog: 1, g: 0 });
   });
 });

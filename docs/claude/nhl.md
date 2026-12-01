@@ -488,9 +488,14 @@
   score, 1+ / 2+ with a slice of it), so they can reorder near-ties.
   **The parlay builder** under the shuffle (`components/nhl/ParlayBuilder.jsx`, pure in `lib/nhl-data/parlays-pure.js`,
   `__tests__/nhl-parlays.test.js`; Vincent, 2026-12-01: "help me control the number of parlays and avoid duplicates"):
-  the legs are the shuffle's survivors on both bars (each at its own height and floor, on the read the panel would open
-  on for that bar, the position picked applied; a bar's legs can be switched off; a game under way is left out while any
-  game is still to start). `buildParlays` makes them one at a time, each the highest joint chance (the legs' chances
+  the legs come from the builder's own menu (`LEG_TYPES`, Vincent, 2026-12-01: "add 4+ shots, 5+ shots, 2+ goals, 1+
+  and 2+ points": 3+ / 4+ / 5+ SOG, 1+ / 2+ G, 1+ / 2+ PTS, each switched on or off with its own floor, defaults 3+ SOG
+  at 50% and 1+ G at 35% on, kept in the rules' `legs`; `legsFor` / `legRead`): shots and goals on each bar's read as the
+  shuffle has it (calibrated on the board's λ), points on the saved run's own 1+ / 2+ figures as stated (`pointsOf` in
+  `picks-pure.js` off the model row's `pts` / `p1p` / `p2p` → `points` on the candidate and the shuffle row; no run, no
+  points legs; the calibration covers shots and goals only); the position picked applies, the bars and their floors
+  do not; a game under way is left out while any game is still to start. A points leg grades on goals + assists
+  (`withActuals` puts `pts` on the row when the box row has `a`; open otherwise). `buildParlays` makes them one at a time, each the highest joint chance (the legs' chances
   multiplied as if apart, the break-even price beside it) that keeps the rules against the ones before it: one leg a
   skater, `maxPerGame` legs a game, `maxShared` skaters in common between any two parlays (under the size, so never the
   same parlay twice), `maxUses` parlays a skater; branch and bound over the pool likeliest first (`NODE_BUDGET` steps a

@@ -1,11 +1,11 @@
 'use client';
 
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
-import { buildParlays, parlayRules, legOf, legKey, parlayHit, legHit, parlayText, placedOf, expectedHits, PARLAY_CAP, PARLAY_SIZES, PARLAY_DEFAULTS } from '@/lib/nhl-data/parlays-pure';
+import { buildParlays, parlayRules, legKey, parlayHit, legHit, parlayText, placedOf, expectedHits, legTypesOf, legsFor, legLabel, MARKET_UNIT, LEG_FLOORS, PARLAY_CAP, PARLAY_SIZES, PARLAY_DEFAULTS } from '@/lib/nhl-data/parlays-pure';
 
 // The parlay builder under the shuffle (Vincent, 2026-12-01: "help me control the number of parlays and avoid
-// duplicates"). The legs are the shuffle's survivors on both bars, at each bar's height and floor and on the
-// position picked; the rules (how many parlays, legs in each, skaters two parlays may share, parlays a skater may
+// duplicates"). The legs come from its own menu (3+ / 4+ / 5+ SOG, 1+ / 2+ G, 1+ / 2+ points, each with a floor),
+// read on the shuffle's read and the position picked; the menu and the rules (how many parlays, legs in each, skaters two parlays may share, parlays a skater may
 // be in, legs from one game) are kept on the device, and so are the parlays marked placed, per slate date: they
 // count toward the total and the rules, so a rebuild after a bar moves never hands back a ticket already on.
 // lib/nhl-data/parlays-pure.js builds them.
@@ -14,7 +14,7 @@ const RULES_KEY = 'ir:nhl:parlay-rules';
 const PLACED_KEY = (date) => `ir:nhl:parlays:${date}`;
 const pct = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 const pct1 = (v) => (v == null ? '—' : `${(v * 100).toFixed(v < 0.1 ? 1 : 0)}%`);
-const unitOf = (m) => (m === 'sog' ? 'SOG' : 'G');
+const unitOf = (m) => MARKET_UNIT[m] || m;
 
 // localStorage through useSyncExternalStore, as the picks boards keep their value floors (components/picks/value-filters.js):
 // the server render and the first client render agree on the defaults, the stored copy taking over on the client.
@@ -50,22 +50,25 @@ function Leg({ l, hit }) {
 }
 
 /**
- * `pools` [{ market, label, unit, height, floor, survivors }] the shuffle's lists on each bar; `rowsById` every
- * skater on the slate by id (his box score once final grades the legs); `date` the slate's.
+ * `rows` the slate's skaters on the position picked; `fromOf(market)` the shuffle's read for shots and goals; `rowsById`
+ * every skater on the slate by id (his box score once final grades the legs); `date` the slate's.
  */
-export default function ParlayBuilder({ date, pools, rowsById, posNote = '' }) {
+export default function ParlayBuilder({ date, rows, fromOf, rowsById, posNote = '' }) {
   const storedRules = useStored(RULES_KEY, null);
   const rules = useMemo(() => parlayRules({ ...PARLAY_DEFAULTS, ...(storedRules || {}) }), [storedRules]);
-  const markets = useMemo(() => ({ sog: true, g: true, ...(storedRules?.markets || {}) }), [storedRules]);
-  const setRules = (patch) => writeJson(RULES_KEY, { ...rules, markets, ...patch });
+  const types = useMemo(() => legTypesOf(storedRules?.legs), [storedRules]);
+  const legChoices = Object.fromEntries(types.map((t) => [t.key, { on: t.on, floor: t.floor }]));
+  const setRules = (patch) => writeJson(RULES_KEY, { ...rules, legs: legChoices, ...patch });
+  const setLeg = (key, patch) => setRules({ legs: { ...legChoices, [key]: { ...legChoices[key], ...patch } } });
   const placedRaw = useStored(date ? PLACED_KEY(date) : null, []);
   const placedList = useMemo(() => (Array.isArray(placedRaw) ? placedRaw : []), [placedRaw]);
   const [copied, setCopied] = useState('');
   const [now] = useState(() => Date.now());
 
-  // The pool: each bar's survivors as legs, the market switched off left out; a game under way is out once any
-  // game is still to start (a past slate keeps every game, to read back what the rules would have built).
-  const allLegs = useMemo(() => pools.filter((p) => markets[p.market]).flatMap((p) => p.survivors.map((s) => legOf(s, p.market))), [pools, markets]);
+  // The pool: every leg type switched on, the skaters holding its floor; a game under way is out once any game is
+  // still to start (a past slate keeps every game, to read back what the rules would have built).
+  const { legs: allLegs, counts } = useMemo(() => legsFor(rows, types, fromOf), [rows, types, fromOf]);
+  const hasPoints = rows.some((r) => r.points);
   const anyAhead = allLegs.some((l) => !l.start || Date.parse(l.start) > now);
   const legs = useMemo(() => (anyAhead ? allLegs.filter((l) => !l.start || Date.parse(l.start) > now) : allLegs), [allLegs, anyAhead, now]);
   const started = allLegs.length - legs.length;
@@ -93,26 +96,34 @@ export default function ParlayBuilder({ date, pools, rowsById, posNote = '' }) {
   const usesOpts = Array.from({ length: 10 }, (_, i) => i + 1);
   const sharedOpts = Array.from({ length: rules.size }, (_, i) => i);
   const gameOpts = Array.from({ length: rules.size }, (_, i) => i + 1);
-  const poolText = pools.map((p) => `${p.label.toLowerCase()} ${p.height}+ at ${Math.round(p.floor * 100)}%`).join(' and ');
+  const onText = types.filter((t) => t.on).map((t) => `${legLabel(t)} at ${Math.round(t.floor * 100)}%`).join(', ') || 'no leg type on';
 
   return (
     <section className="ir-sh ir-pl" aria-label="Parlays">
       <div className="ir-sh-head">
         <div>
           <h3 className="ir-sh-title">Parlays<small>{shown.length} of {rules.count}{out.placed.length ? ` · ${out.placed.length} placed` : ''} · room for {total} under these rules</small></h3>
-          <p className="nhlx-auto-meta">Built from the skaters in the shuffle’s lists ({poolText}{posNote}): each parlay the likeliest the rules still allow against the ones before it, the legs’ chances multiplied as if apart. Never the same parlay twice; the rules below set how far two may overlap and how often one skater may appear. Mark a parlay placed and it stays, counts toward the total and the rules, and is never built again for this date.</p>
+          <p className="nhlx-auto-meta">Built from the legs picked below ({onText}{posNote}; shots and goals on the shuffle’s read, points on the saved run’s own figures): each parlay the likeliest the rules still allow against the ones before it, the legs’ chances multiplied as if apart. Never the same parlay twice; the rules below set how far two may overlap and how often one skater may appear. Mark a parlay placed and it stays, counts toward the total and the rules, and is never built again for this date.</p>
         </div>
       </div>
 
       <div className="ir-pl-rules">
-        <div className="ir-pl-rule">
-          <small>Legs from</small>
-          <div className="nhlx-tabs nhlx-rk-tabs" role="group" aria-label="Which bars give legs">
-            {pools.map((p) => (
-              <button key={p.market} type="button" aria-pressed={!!markets[p.market]} className={`nhlx-tab${markets[p.market] ? ' is-active' : ''}`} onClick={() => setRules({ markets: { ...markets, [p.market]: !markets[p.market] } })} title={`The ${p.survivors.length} skaters clearing ${p.height}+ ${p.unit} at ${Math.round(p.floor * 100)}% or better; move the bar or the floor above to change them`}>
-                {p.label} {p.height}+ <i>{p.survivors.length}</i>
-              </button>
-            ))}
+        <div className="ir-pl-rule ir-pl-types-rule">
+          <small>Legs from · tap to switch on, the floor under each</small>
+          <div className="ir-pl-types" role="group" aria-label="Which legs go in the pool">
+            {types.map((t) => {
+              const noPts = t.market === 'pts' && !hasPoints;
+              return (
+                <div key={t.key} className={`ir-pl-type${t.on ? ' is-on' : ''}`}>
+                  <button type="button" aria-pressed={t.on} onClick={() => setLeg(t.key, { on: !t.on })} title={noPts ? 'No saved model run for this slate: points need the run’s own figures' : `${counts[t.key] ?? 0} skaters at ${legLabel(t)} with a chance of ${Math.round(t.floor * 100)}% or better${t.market === 'pts' ? ' (the saved run’s figure as stated)' : ''}`}>
+                    {legLabel(t)}<i>{noPts ? '—' : counts[t.key] ?? 0}</i>
+                  </button>
+                  <select className="nhlx-input" value={t.floor} onChange={(e) => setLeg(t.key, { floor: Number(e.target.value) })} aria-label={`Floor for ${legLabel(t)}`}>
+                    {LEG_FLOORS.map((f) => <option key={f} value={f}>{Math.round(f * 100)}%+</option>)}
+                  </select>
+                </div>
+              );
+            })}
           </div>
         </div>
         <Picker label="Parlays" value={rules.count} options={countOpts} onChange={(v) => setRules({ count: v })} title="How many parlays you want for the slate, placed ones included" />
@@ -131,7 +142,7 @@ export default function ParlayBuilder({ date, pools, rowsById, posNote = '' }) {
       </p>
       {short ? (
         <p className="nhlx-auto-meta ir-pl-short">
-          {out.pool < rules.size ? `The pool has ${out.pool} leg${out.pool === 1 ? '' : 's'}, fewer than a parlay needs: lower a bar or a floor above, or switch the other bar’s legs on.` : `The rules leave room for ${total}, not ${rules.count}: allow more shared skaters, more parlays a skater or more legs a game, use fewer legs, or lower a bar or a floor above for a bigger pool.`}
+          {out.pool < rules.size ? `The pool has ${out.pool} leg${out.pool === 1 ? '' : 's'}, fewer than a parlay needs: switch more legs on or lower a floor.` : `The rules leave room for ${total}, not ${rules.count}: allow more shared skaters, more parlays a skater or more legs a game, use fewer legs, or switch more legs on or lower a floor for a bigger pool.`}
         </p>
       ) : null}
       {out.capped ? <p className="nhlx-auto-meta">A search ran long on this pool: the later parlays are the best found, not proven the best.</p> : null}
