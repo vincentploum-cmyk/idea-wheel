@@ -418,7 +418,11 @@
     median main over about −150, lines as low as 0.5 points). `priced()` prefers a sportsbook's line over a pick'em one
     (`isDfsBook`, `dfs: true` when only a pick'em priced it), shops the best over and under, and de-vigs each book's pair into
     `fair` / `hold` / `fairBooks` (the rungs' `noVig`). The pull reports `oddsBooksSent` and `oddsBooksSeen` (per book: items,
-    unders, pick'em), logged by `nba-data.yml`.
+    unders, pick'em), logged by `nba-data.yml`. **Undone 2026-12-01** (Vincent: "make the NBA call match the NFL's"): named,
+    the call came back with other books than the five and no unders from any (the Dec 1 pull), where the NFL's call, naming
+    none, gets them; the NBA players call names no book now (`oddsBooks` off; the games payload and Defensive Matchups keep
+    their lists). The pulls run from the server's scheduler, so the books report is in `/api/site/scheduler`'s `nba-*` runs
+    (`oddsBooksSeen`), not the workflow's log.
   - *Line history.* `lastLines` is read (`row.last`, its shape logged in `fieldsSeen.sample.lastLines`); every prop keeps where
     it opened across the night's pulls and a started game keeps its pre-tip lines (`lib/picks/line-history.js`, the store's
     `lineHistory`); a pull at 6:40 PM ET (`nba-tip` job, `nba-data.yml` 23:40 UTC) gives the close. The scorecard's ladders
@@ -536,6 +540,23 @@
   (+12.4 of a +14.3-point surplus): more shots and threes that went in, a rebound / assist surge, overtime twice as often.
   Before tip his recent ceiling and his usage raise the odds, and the board's chances already price both. Not changed: the
   learned model's weight (flat 0.5–0.75), the matchup factor (2025-26 only), no teammate out (the first week).
+- **The points delta, every projection graded** (Vincent, 2026-12-01: "look at all projection of points per player and determine
+  how much the delta was … find levers to reduce the delta"; `docs/audits/2026-12-01-nba-points-delta.md`,
+  `tools/audit/nba-live-fetch.sh` + `tools/audit/nba_points_delta.py` on the site's own boards through the sync token's routes).
+  5,831 points projections of Oct 21 – Nov 30 miss by 4.47 with no bias (−0.06; actual = −0.19 + 1.02 × projection); his
+  season average in hindsight misses by 4.19, so ~0.3 points sit in the centre and the rest is the night. A player's own past
+  miss predicts nothing (no per-player correction). Every factor re-weighted on the stored parts (the chain rebuilt within
+  0.03): matchup, team ceiling, teammates out, the learned model, the opportunity weight, his windows and recent minutes are
+  flat or flip between halves. **Shipped** (`COCKTAIL`; before: `COCKTAIL_BEFORE_POINTS_DELTA`): the points line read at any
+  over price to −400 with its price (`LINE_BLEND_PRICED.by.pts`, board.js `lineCentre`: centre = line + 0.5 · z(p_over − 0.04)
+  · sd, PropFinder's no-vig chance with no hold where both sides are priced), three quarters of the way, `lineRead.centre` on
+  the card's hover; and **no ceiling read on points** (`reachBy: { pts: 0 }`, board.js ladderOf; the other stats keep 0.3).
+  The shipped code on the same nights: 4.468 → 4.430, every ten-night window better, bias −0.25. PRA unchanged.
+  **Plus-money plays** (Vincent, the same day: "The objective is to find plays with + odds"; `tools/audit/nba_plus_money.py`):
+  every stored NBA price is an over, one book a line (the Dec 1 pull: 0 unders from every book, where the NFL pull gets
+  them); plus-money overs priced 39% land 30%, and no edge, hit-rate, market or projection rule pays on both halves; the
+  stored consensus `fairOver` is the over's vigged price where no under exists, so unders priced off it are fictions. The
+  objective needs the NBA pull to return unders and several books per line first.
 - **The outlier nights** (Vincent, 2026-11-07: "we need to start calibrating the nba model … players were projected by us to
   get 4 or 5 rebounds but they actually got 10+"; `docs/audits/2026-11-07-nba-outliers.md`): the rebounds', assists', threes',
   steals' and blocks' rungs read a count's tail (the negative binomial with the ladder's centre and spread: a 4.5-rebound

@@ -1,6 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import { modelFeatures, predictTrees, modelRead, modelFactor, MODEL_STATS } from '../lib/nba/model';
-import { buildBoard } from '../lib/nba/picks';
+import { buildBoard, nbaBoard, COCKTAIL_BEFORE_POINTS_DELTA } from '../lib/nba/picks';
+import { lineCentre } from '../lib/picks/board';
 import MODEL from '../lib/nba/model-trees.json';
 import ROWS from './fixtures/nba-model-rows.json';
 
@@ -62,7 +63,7 @@ describe('the NBA learned read', () => {
     const parts = ['pts', 'reb', 'ast'].reduce((t, k) => t + b.ranges[k].exp, 0);
     expect(Math.abs(b.ranges.pra.exp - parts)).toBeLessThan(Math.abs(a.ranges.pra.exp - parts) + 0.3);
   });
-  test('the book\'s line: points and PRA move half way to a main line priced near even, nothing else does', () => {
+  test('the book\'s line: points move three quarters of the way to the line read with its price, PRA half way to a line near even, nothing else does', () => {
     const games = [{ id: 'g1', date: '2026-11-02T00:00Z', away: 'BOS', home: 'NY', final: false, state: 'pre' }];
     const mk = (odds) => ({ at: '2026-11-01T14:00:00Z', data: { players: [
       { id: 'p1', name: 'Lead Guard', key: 'lead guard', team: 'BOS', pos: 'PG', games: logs(12, (i) => ({ pts: 22 + (i % 5), reb: 5 })), props: [{ market: 'pts', line: 19.5, odds, underOdds: -110, isMain: true }, { market: 'reb', line: 7.5, odds: -110, underOdds: -110, isMain: true }] },
@@ -71,10 +72,30 @@ describe('the NBA learned read', () => {
     const read = (odds) => buildBoard({ date: '2026-11-01', season: 2026, games, sheets: [], pf: mk(odds), results: {} }).games[0].sides.BOS.players.find((p) => p.key === 'lead guard').ranges;
     const near = read(-115);
     expect(near.pts.lineRead).toMatchObject({ line: 19.5, odds: -115 });
-    expect(Math.abs(near.pts.exp - (near.pts.lineRead.before + 19.5) / 2)).toBeLessThan(0.15);
+    // −115 / −110 de-vigs to a toss-up (PropFinder's no-vig chance, 50.6%): the centre stays on the line.
+    const c = near.pts.lineRead.centre ?? 19.5;
+    expect(Math.abs(c - 19.5)).toBeLessThan(0.2);
+    expect(Math.abs(near.pts.exp - (0.25 * near.pts.lineRead.before + 0.75 * c))).toBeLessThan(0.15);
     expect(near.reb.lineRead).toBeUndefined();
-    // A line priced far from even is no projection.
-    expect(read(-400).pts.lineRead).toBeUndefined();
+    // Since 2026-12-01 a steep over is read too, its price moving the centre over the line (docs/audits/2026-12-01-nba-points-delta.md).
+    const steep = read(-300);
+    expect(steep.pts.lineRead.centre).toBeGreaterThan(19.5);
+    expect(steep.pts.exp).toBeGreaterThan(near.pts.exp);
+    // Past −400 it is no projection; the cocktail before read nothing past −160, and half way to the bare line.
+    expect(read(-450).pts.lineRead).toBeUndefined();
+    const before = (odds) => nbaBoard(COCKTAIL_BEFORE_POINTS_DELTA).buildBoard({ date: '2026-11-01', season: 2026, games, sheets: [], pf: mk(odds), results: {} }).games[0].sides.BOS.players.find((p) => p.key === 'lead guard').ranges;
+    expect(before(-300).pts.lineRead).toBeUndefined();
+    const b0 = before(-115).pts;
+    expect(Math.abs(b0.exp - (b0.lineRead.before + 19.5) / 2)).toBeLessThan(0.15);
+  });
+  test('lineCentre: the line alone without a price spec, moved by the over\'s chance with one', () => {
+    expect(lineCentre({ line: 19.5, odds: -180 })).toBe(19.5);
+    const spec = { beta: 0.5, hold: 0.04 };
+    // −180 → 64.3% − 4% = 60.3% → z 0.261; 19.5 + 0.5 × 0.261 × 8.67 = 20.6.
+    expect(lineCentre({ line: 19.5, odds: -180 }, spec, 8.67)).toBe(20.6);
+    // A no-vig chance from books pricing both sides is read as it is.
+    expect(lineCentre({ line: 19.5, odds: -180, noVig: 0.5 }, spec, 8.67)).toBe(19.5);
+    expect(lineCentre({ line: 19.5, odds: 150 }, spec, 8.67)).toBeLessThan(19.5);
   });
   test('a "main" line far from his own figure is not his game line: under 0.6× or over 1.6× it is not read (2026-11-24)', () => {
     const games = [{ id: 'g1', date: '2026-11-02T00:00Z', away: 'BOS', home: 'NY', final: false, state: 'pre' }];
