@@ -215,6 +215,28 @@ describe('tonight’s picks', () => {
     expect(notes[3].text).toContain('Robertson and Thompson (1+ goal)');
     expect(notes[4].text).toContain('SJS @ STL has no real pick either way: nobody is over 50% for 3+ shots or 35% for a goal, so the rows there are the best available.');
     expect(notes[5].text).toBe("Lineups: beat writers' lines for 6, the roster for 2 of 8 teams, with 1 slot carried from an earlier game. Check scratches before puck drop.");
+    // An exact two-point gap is a near-tie, whatever the floating point makes of 0.56 - 0.54 or 0.5 - 0.48.
+    expect(notes[3].text).toContain('Cozens and Stutzle (3+ shots)');
+    expect(notes[3].text).toContain('D and A (1+ goal)');
+    expect(notes[3].text).not.toContain('B and C');   // seven points apart
+  });
+  test('the environment note: one sentence per opponent, each with its rank; no rank is no environment play', () => {
+    const c = (name, opp, p3, p1g, sog, oppRank) => ({ name, opp, p3, p1g, rates: { sog }, oppRank, under: false });
+    const allowed = { teamCount: 32, teams: {} };
+    const env = (games) => notesFor(games, allowed, null).filter((n) => n.kind === 'env').map((n) => n.text);
+    // Both sides face a top-five defense: each shooter is named with his own opponent.
+    const both = env([{ away: 'DAL', home: 'BUF', shots: [c('Mavrik Bourque', 'BUF', 0.56, 0.2, 2.5, 2), c('Jack Quinn', 'DAL', 0.52, 0.2, 2.4, 4)], goals: [], shotsFallback: false, goalsFallback: false }]);
+    expect(both).toHaveLength(2);
+    expect(both[0]).toMatch(/^Bourque is an environment play: BUF allows the #2 most shots/);
+    expect(both[1]).toMatch(/^Quinn is an environment play: DAL allows the #4 most shots/);
+    // The opponent's first game, no PropFinder table: no rank, no "#null".
+    const none = notesFor([{ away: 'TOR', home: 'MTL', shots: [c('Auston Matthews', 'MTL', 0.56, 0.2, 2.4, null), c('William Nylander', 'MTL', 0.52, 0.2, 2.4, null)], goals: [], shotsFallback: false, goalsFallback: false }], allowed, null);
+    expect(none.filter((n) => n.kind === 'env')).toEqual([]);
+    expect(none.some((n) => n.text.includes('#null'))).toBe(false);
+  });
+  test("the lineups note names Daily Faceoff's lines, the counts adding up to the teams", () => {
+    expect(notesFor([], { teams: {} }, { total: 4, carried: 0, dailyfaceoff: 4 }).at(-1).text).toBe("Lineups: Daily Faceoff's lines for 4 of 4 teams. Check scratches before puck drop.");
+    expect(notesFor([], { teams: {} }, { total: 6, carried: 0, gamedaytweets: 2, lineup: 1, dailyfaceoff: 3 }).at(-1).text).toBe("Lineups: beat writers' lines for 2, NHL.com for 1, Daily Faceoff's lines for 3 of 6 teams. Check scratches before puck drop.");
   });
 });
 

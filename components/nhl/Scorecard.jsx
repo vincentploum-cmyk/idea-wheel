@@ -347,6 +347,17 @@ function toCsv(rows) {
   return [cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\n');
 }
 
+/**
+ * The CSV download of a `rows=1` answer: { name, csv }. Throws what the route said when it failed (its error bodies
+ * are JSON too: a 500's detail, the 401 of an expired session) or when the range graded nothing, so the panel's alert
+ * shows it; an empty file named nhl_scorecard_undefined_undefined.csv was saved instead.
+ */
+export function csvDownloadOf(res, body) {
+  if (!res.ok) throw new Error(body?.detail || body?.error || `Request failed (${res.status})`);
+  if (!body?.rows?.length) throw new Error('No graded rows to export for this range.');
+  return { name: `nhl_scorecard_${body.from}_${body.to}.csv`, csv: toCsv(body.rows) };
+}
+
 export default function Scorecard() {
   const [card, setCard] = useState(null);
   const [err, setErr] = useState('');
@@ -381,11 +392,11 @@ export default function Scorecard() {
     setBusy(true);
     try {
       const res = await fetch(`/api/nhl/data/scorecard${query(range)}${query(range) ? '&' : '?'}rows=1`, { cache: 'no-store' });
-      const body = await res.json();
-      const blob = new Blob([toCsv(body.rows)], { type: 'text/csv' });
+      const { name, csv } = csvDownloadOf(res, await res.json().catch(() => null));
+      const blob = new Blob([csv], { type: 'text/csv' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `nhl_scorecard_${body.from}_${body.to}.csv`;
+      a.download = name;
       a.click();
       URL.revokeObjectURL(a.href);
     } catch (e) {

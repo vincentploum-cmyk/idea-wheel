@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Headshot, TeamLogo } from './media';
 import { usePlayerCard } from './player-card-context';
 import { PfTable, PosBadge, Sel, Tag } from './pf-ui';
-import { DEF_SLOTS } from '@/lib/nhl-data/defense';
+import { DEF_POS, DEF_SLOTS } from '@/lib/nhl-data/defense';
 
 // The team page's game log, as PropFinder's "RW vs TOR": every skater-game against the
 // team, filtered by line slot (LW1 … RW4, D1 … D3), venue and result, with the shots or
@@ -22,6 +22,10 @@ const mdy = (iso) => (iso ? `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10
 const seasonOf = (date) => { const y = Number(date.slice(0, 4)); return Number(date.slice(5, 7)) >= 7 ? y : y - 1; };
 const seasonLabel = (y) => `${y}-${String(y + 1).slice(2)}`;
 const PAGE = 60;
+
+/** The Slot filter: '' all, 'box' the rows without a line, a position (LW / C / RW / D) every slot at it, else one
+ *  line slot (LW1 … RW4, D1 … D3). By membership, not length: C1 and D2 are slots too. */
+export const slotMatches = (r, slot) => !slot || (slot === 'box' ? !r.line : DEF_POS.includes(slot) ? r.pos === slot : r.slot === slot);
 
 /** Over / under share of the last N games (distinct games, newest first) for the active stat and line. */
 function window(rows, n, key, line) {
@@ -69,7 +73,7 @@ export default function TeamGameLog({ abbr, compact = false, initial = {}, stat:
   const picked = season === 'all' ? '' : season || (seasons[0] != null ? String(seasons[0]) : '');
   const rows = useMemo(() => (data?.rows || []).filter((r) => (
     (!picked || seasonOf(r.date) === Number(picked))
-    && (!slot || (slot === 'box' ? !r.line : slot.length <= 2 ? r.pos === slot : r.slot === slot))
+    && slotMatches(r, slot)
     && (!venue || r.venue === venue)
     // The player's result is the team's inverse: a loss for him is a win for `abbr`.
     && (!result || (result === 'W' ? r.result === 'L' : r.result === 'W'))
@@ -80,7 +84,7 @@ export default function TeamGameLog({ abbr, compact = false, initial = {}, stat:
   const games = new Set(rows.map((r) => r.gameId)).size;
   const avg = rows.length ? rows.reduce((s, r) => s + r[stat], 0) / rows.length : null;
   const shown = all ? rows : rows.slice(0, PAGE);
-  const who = slot ? (slot === 'box' ? 'Box-score positions' : slot.length <= 2 ? `${slot}s` : slot) : 'Skaters';
+  const who = slot ? (slot === 'box' ? 'Box-score positions' : DEF_POS.includes(slot) ? `${slot}s` : slot) : 'Skaters';
   const title = `${who} vs ${abbr}`;
   const tone = (r) => (r[stat] > line ? 'is-over' : 'is-under');
   const counts = data ? `${games} games, ${rows.length} skater-games${avg != null ? ` · ${num(avg, 2)} ${STATS[stat].label.toLowerCase()} per skater` : ''}` : '';

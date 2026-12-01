@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import SiteHeader from '@/components/nhl/SiteHeader';
 import SignOutButton from '@/components/nhl/SignOutButton';
 import ThemeToggle from '@/components/nhl/ThemeToggle';
@@ -17,6 +17,7 @@ import { NbaGames, NbaStatList, useNbaShuffles } from './NbaGames';
 
 const fmtTime = (iso) => (iso ? new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '');
 const fmtDay = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : '');
+const fmtDate = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 // The NBA page laid out as the NFL's (Vincent, 2026-11-01: "for nba, I need the same layout as nfl with as addition the
 // propfinder tables for each game when clicking on the game"): plain tabs drawn as pills — the games first, each opening
@@ -53,58 +54,75 @@ export default function NbaApp({ email }) {
   const [pull, setPull] = useState({ busy: false, msg: '' });
   const [gameId, setGameId] = useState('');   // the game picked in the head's dropdown ('' = every game; Vincent, 2026-10-31)
 
+  // The loads are numbered and the newest wins (the date box fires a change per valid date typed; the override and the
+  // pulls reload on their own): only its answer is drawn, only it clears `busy`. `on` holds the day on the page and the
+  // day a load in flight asked for, so a pull that ends after the user moved on leaves the page where it is (`still`).
+  const seq = useRef(0);
+  const on = useRef({ shown: '', asked: null });
   // The fetch sets state only in its callbacks, so the first load can run from the effect.
-  const load = useCallback((d) => fetch(`/api/nba/picks${d ? `?date=${d}` : ''}`, { cache: 'no-store' })
-    .then(async (res) => { const j = await res.json(); if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`); return j; })
-    .then((j) => { setBoard(j); setDate(j.date); setGameId((cur) => (cur && (j.games || []).some((g) => g.id === cur) ? cur : '')); })
-    .catch((e) => setErr(`Couldn’t load the slate: ${e.message}`))
-    .finally(() => setBusy(false)), []);
+  const load = useCallback((d) => {
+    const mine = ++seq.current;
+    on.current.asked = d || '';
+    return fetch(`/api/nba/picks${d ? `?date=${d}` : ''}`, { cache: 'no-store' })
+      .then(async (res) => { const j = await res.json(); if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`); return j; })
+      .then((j) => { if (mine !== seq.current) return; on.current.shown = j.date; setBoard(j); setDate(j.date); setGameId((cur) => (cur && (j.games || []).some((g) => g.id === cur) ? cur : '')); })
+      .catch((e) => { if (mine === seq.current) setErr(`Couldn’t load the slate: ${e.message}`); })
+      .finally(() => { if (mine === seq.current) { on.current.asked = null; setBusy(false); } });
+  }, []);
+  const still = useCallback((d) => (on.current.asked ?? on.current.shown) === d, []);
   useEffect(() => { load(''); }, [load]);
   // An injury override set on a card (POST /api/nba/injuries): the board reads the pull through it, so reload the day.
   useEffect(() => {
-    const onMark = (e) => { const d = e.detail?.date || date; if (d) load(d); };
+    const onMark = (e) => { const d = e.detail?.date || date; if (d && still(d)) load(d); };
     window.addEventListener('nba:injury-override', onMark);
     return () => window.removeEventListener('nba:injury-override', onMark);
-  }, [load, date]);
+  }, [load, still, date]);
   const go = (d) => { setBusy(true); setErr(''); load(d); };
+  // A pull's answer names its night when the page has moved on to another.
+  const named = (source, d) => (still(d) ? source : `${source} (${fmtDate(d)})`);
   // The PropFinder pull from the board head (the same call as under Data sources): lines, logs, defenses and depth charts for the night.
   const pullNow = async () => {
+    const pulled = date;
     setPull({ busy: true, msg: '' });
     try {
-      const res = await fetch(`/api/nba/refresh?only=propfinder&date=${date}&force=1`, { method: 'POST', cache: 'no-store' });
+      const res = await fetch(`/api/nba/refresh?only=propfinder&date=${pulled}&force=1`, { method: 'POST', cache: 'no-store' });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`);
       const p = j.propfinder || {};
-      setPull({ busy: false, msg: p.ok ? `PropFinder: ${p.players} players, ${p.withProps} with lines, ${p.defenseTeams} defenses, ${p.depthCharts ?? 0} depth charts.` : `PropFinder: ${p.skipped || p.error || 'not pulled'}` });
-      go(date);
-    } catch (e) { setPull({ busy: false, msg: `PropFinder: ${e.message}` }); }
+      const src = named('PropFinder', pulled);
+      setPull({ busy: false, msg: p.ok ? `${src}: ${p.players} players, ${p.withProps} with lines, ${p.defenseTeams} defenses, ${p.depthCharts ?? 0} depth charts.` : `${src}: ${p.skipped || p.error || 'not pulled'}` });
+      if (still(pulled)) go(pulled);
+    } catch (e) { setPull({ busy: false, msg: `${named('PropFinder', pulled)}: ${e.message}` }); }
   };
   // RotoWire's starting lineups read now (Vincent, 2026-11-13: "a button to pull the rotowire nba lineups"); the scheduled
   // reads come every 10 minutes while the board is open. RotoWire lists tonight alone.
   const [luBusy, setLuBusy] = useState(false);
   const pullLineups = async () => {
+    const pulled = date;
     setLuBusy(true);
     setPull((p) => ({ ...p, msg: '' }));
     let msg;
     try {
-      const res = await fetch(`/api/nba/refresh?only=lineups&date=${date}`, { method: 'POST', cache: 'no-store' });
+      const res = await fetch(`/api/nba/refresh?only=lineups&date=${pulled}`, { method: 'POST', cache: 'no-store' });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`);
       const l = j.lineups || {};
       const read = l.at ? ` (read ${fmtTime(l.at)})` : '';
-      msg = !l.live ? `RotoWire: lineups are read for tonight's games before tip only${l.teams ? `; the last read${read} stays` : ''}.`
-        : l.fetched ? `RotoWire: ${l.teams} teams, ${l.confirmed} lineup${l.confirmed === 1 ? '' : 's'} confirmed.`
-          : `RotoWire: the read failed${l.teams ? `; the last read${read} stays` : ''}.`;
-      if (l.fetched) go(date);
-    } catch (e) { msg = `RotoWire: ${e.message}`; }
+      const src = named('RotoWire', pulled);
+      msg = !l.live ? `${src}: lineups are read for tonight's games before tip only${l.teams ? `; the last read${read} stays` : ''}.`
+        : l.fetched ? `${src}: ${l.teams} teams, ${l.confirmed} lineup${l.confirmed === 1 ? '' : 's'} confirmed.`
+          : `${src}: the read failed${l.teams ? `; the last read${read} stays` : ''}.`;
+      if (l.fetched && still(pulled)) go(pulled);
+    } catch (e) { msg = `${named('RotoWire', pulled)}: ${e.message}`; }
     setLuBusy(false);
     setPull((p) => ({ ...p, msg }));
   };
   const shift = (n) => { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); go(d.toISOString().slice(0, 10)); };
   const pretty = date ? new Date(`${date}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }) : '';
 
-  // The slate's shuffle per stat, read once a night and shared by Games and the stat tabs (the ladders' round marks).
-  const shuffles = useNbaShuffles(board?.games?.length ? date : null);
+  // The slate's shuffle per stat, read again with every load of the board (Reload, the pulls, an injury override) and
+  // shared by Games and the stat tabs (the ladders' round marks).
+  const shuffles = useNbaShuffles(board?.games?.length ? date : null, board);
   const games = board?.games || [];
   const finals = games.filter((g) => g.final).length;
   const src = board?.sources;
@@ -134,11 +152,19 @@ export default function NbaApp({ email }) {
         <button type="button" className="nhlx-btn nhlx-btn-ghost nhlx-btn-sm nhlx-btn-icon" disabled={busy || !date} onClick={() => shift(-1)} aria-label="Previous day">‹</button>
         <input type="date" className="nhlx-input nhlx-input-sm" value={date} onChange={(e) => e.target.value && go(e.target.value)} aria-label="Slate date" />
         <button type="button" className="nhlx-btn nhlx-btn-ghost nhlx-btn-sm nhlx-btn-icon" disabled={busy || !date} onClick={() => shift(1)} aria-label="Next day">›</button>
-        <button type="button" className="nhlx-btn nhlx-btn-ghost nhlx-btn-sm" disabled={busy || !date} onClick={() => go(date)}>{busy ? 'Loading…' : 'Reload'}</button>
+        {/* Reload stays open after a failed first load (no date yet): go('') asks for today's slate again. */}
+        <button type="button" className="nhlx-btn nhlx-btn-ghost nhlx-btn-sm" disabled={busy || (!date && !err)} onClick={() => go(date)}>{busy ? 'Loading…' : 'Reload'}</button>
         <button type="button" className="nhlx-btn nhlx-btn-ghost nhlx-btn-sm" disabled={luBusy || busy || !date} onClick={pullLineups} title="Read RotoWire's starting lineups now (expected until confirmed; the board reads them every 10 minutes before tip)">{luBusy ? 'Pulling…' : 'Pull lineups'}</button>
         <button type="button" className="nhlx-btn nhlx-btn-sm" disabled={pull.busy || busy || !date} onClick={pullNow} title="Pull tonight's lines, logs, defense tables and depth charts from PropFinder now (the scheduled run does it at 9:47 AM and 5:23 PM ET)">{pull.busy ? 'Pulling…' : 'Pull PropFinder'}</button>
       </div>
     </div>
+  );
+  // Under the head on every tab that draws it: the last pull's answer and the slate's load error.
+  const notes = () => (
+    <>
+      {pull.msg ? <p className="nhlx-auto-msg">{pull.msg}</p> : null}
+      {err ? <div className="nhlx-alert">{err}</div> : null}
+    </>
   );
 
   return (
@@ -151,8 +177,7 @@ export default function NbaApp({ email }) {
           <div className="nhlx-wrap">
             <section className="nhlx-pk" aria-label="Games">
               {head()}
-              {pull.msg ? <p className="nhlx-auto-msg">{pull.msg}</p> : null}
-              {err ? <div className="nhlx-alert">{err}</div> : null}
+              {notes()}
               {board ? <NbaGames board={board} shuffles={shuffles} /> : !err ? <div className="nhlx-empty">Loading the slate…</div> : null}
             </section>
           </div>
@@ -163,8 +188,7 @@ export default function NbaApp({ email }) {
             <div className="nhlx-wrap">
               <section className="nhlx-pk" aria-label={TABS.find(([k]) => k === key)[1]}>
                 {head()}
-                {pull.msg ? <p className="nhlx-auto-msg">{pull.msg}</p> : null}
-                {err ? <div className="nhlx-alert">{err}</div> : null}
+                {notes()}
                 {mounted(key) ? (board ? <NbaStatList board={board} shuffles={shuffles} market={key} /> : !err ? <div className="nhlx-empty">Loading the slate…</div> : null) : null}
               </section>
             </div>
@@ -175,7 +199,7 @@ export default function NbaApp({ email }) {
           <div className="nhlx-wrap">
             <section className="nhlx-pk" aria-label="Big games">
               {head({ games: true })}
-              {err ? <div className="nhlx-alert">{err}</div> : null}
+              {notes()}
               {mounted('big') ? (board ? <NbaBigGames board={board} game={gameId || null} /> : !err ? <div className="nhlx-empty">Loading the slate…</div> : null) : null}
             </section>
           </div>
@@ -185,7 +209,7 @@ export default function NbaApp({ email }) {
           <div className="nhlx-wrap">
             <section className="nhlx-pk" aria-label="Teammates out">
               {head({ games: true })}
-              {err ? <div className="nhlx-alert">{err}</div> : null}
+              {notes()}
               {mounted('out') ? (board ? <NbaOutBoosts board={board} game={gameId || null} /> : !err ? <div className="nhlx-empty">Loading the slate…</div> : null) : null}
             </section>
           </div>
@@ -195,7 +219,8 @@ export default function NbaApp({ email }) {
           <div className="nhlx-wrap">
             <section className="nhlx-pk" aria-label="First basket">
               {head()}
-              {mounted('firstbasket') && date ? <NbaFirstBasket date={date} /> : null}
+              {notes()}
+              {mounted('firstbasket') && date ? <NbaFirstBasket date={date} stamp={board} /> : null}
             </section>
           </div>
         </section>
@@ -213,9 +238,8 @@ export default function NbaApp({ email }) {
           <div className="nhlx-wrap">
             <section className="nhlx-pk" aria-label="Data sources">
               {head()}
-              {pull.msg ? <p className="nhlx-auto-msg">{pull.msg}</p> : null}
-              {err ? <div className="nhlx-alert">{err}</div> : null}
-              {date ? <NbaSources date={date} onChange={() => go(date)} /> : null}
+              {notes()}
+              {date ? <NbaSources date={date} stamp={board} onChange={() => { if (still(date)) go(date); }} /> : null}
             </section>
           </div>
         </section>

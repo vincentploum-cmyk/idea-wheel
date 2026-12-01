@@ -2,9 +2,13 @@
 
 - Data: `lib/nfl/*`. `week.js` (ESPN's calendar stored at `nfl/calendar/<season>.json`, else the
   kickoff rule: the Wednesday before the Thursday after Labor Day starts week 1; weeks run
-  Wednesday to Tuesday; `p1`–`p4` the postseason), `espn.js` (the week's schedule and scores,
+  Wednesday to Tuesday; `p1`–`p4` the postseason; ESPN's windows share the Wednesday, which `weekForDate` gives to the
+  week starting on it, as the rule does: until 2026-11-30 every Wednesday resolved to the finished week), `espn.js` (the week's schedule and scores,
   `parseSummary` for a finished game's box score: passing / rushing / receiving lines, return
-  TDs, the first scorer from the scoring plays), `teams.js` (ESPN abbreviations; every other
+  TDs, the first scorer from the scoring plays; a touchdown is a play whose `scoringType` or `type` is TD (a fumble
+  recovered in the end zone comes as type SFOP); `retTd` = the larger of the defensive block's and the return blocks'
+  touchdowns, never their sum; `fetchWeek` asks with `dates=<season>`, which ESPN honours, unlike `year=`; a game that
+  comes back without odds once played keeps the stored line, `lib/nfl/store.js`), `teams.js` (ESPN abbreviations; every other
   spelling maps through `teamAbbrFromText`), `markets.js` (the markets in four groups:
   touchdowns, passing, rushing, receiving; `marketFromText` reads any spelling), `odds.js`.
 - The two cheat sheets Vincent uploads by hand: `cheatsheet.js` (`parseCheatSheet`: CSV / TSV /
@@ -13,7 +17,8 @@
   sheet or file named after a market supplies it; hit rates as 7/10, 70% or 0.7). They arrive
   through the drop zone under Data sources on `/nfl`, or the Mac folder sync watching
   `~/Desktop/NFL` (`tools/mac-sync/nhl-sync.sh`, same sync token, `POST /api/nfl/sheets`); the
-  week is read from the file name (`wk7`, `week-7`, a date) or is this week. Stored at
+  week is read from the file name (`wk7`, `week-7`, `NFL_2026_W12_detailed`, `props_wk7`, a date; an underscore separates
+  like a dash) or is this week. Stored at
   `nfl/<season>/<wk>/sheets/<id>.json` with `sheets-index.json`; a file with a stored name replaces it.
   The "detailed" sheet (`NFL_<season>_W<week>_detailed.pdf`: one page a game, one team a column, a
   defense snapshot on top and the player tables under it, all pictures) goes through OCR and
@@ -136,7 +141,8 @@
   scores of players that reached these"; `docs/audits/2026-11-01-nfl-big-games.md`, `tools/audit/nfl_big.py`): per stat the
   week's likeliest 100+ / 150+ rushing and receiving and 300+ / 350+ passing games (`BIG`, `bigChance`: σ(a + b · logit of
   the board's chance at the mark + one context) — rushing his team's implied points, receiving his share of the targets
-  over his last five (`tgtShareOf`: each game's targets by side, keyed by the game and the opponent faced, a side under
+  over his last five (`tgtShareOf`: each game's targets by side, keyed by the game and the opponent faced, summed over the pull before the
+  roster filter (`sidePlayers`: a teammate since put on IR kept his targets in those games, as in the fit), a side under
   `SIDE_TGT_MIN` = 20 targets in the pull left out), passing the game total; the only contexts that beat the board on both
   checks, 2024 → 2025 and 2024–25 → 2026; the opponent's defense table and his own past big games added nothing, the
   mined rules did not survive), `big` on every row, `lists.big` by market from `BIG_LIST_MIN` = 5%, the reason beside each
@@ -406,7 +412,13 @@
 - Routes (`authorize()`, admin session or sync token): `GET /api/nfl/picks?season&week&type|date`,
   `GET /api/nfl/shuffle?season&week&type&market`, `GET /api/nfl/scorecard?season&from&to` (or `?date=`: that ET day's games only, `cutToDay`; `rows=1`; session or the sync token),
   `GET|POST|DELETE /api/nfl/sheets`, `POST /api/nfl/refresh?only=schedule|propfinder`
-  (anonymous calls refresh ESPN only, throttled), `GET /api/nfl/status`, `GET /api/site/status`.
+  (anonymous calls refresh ESPN only, throttled, and only what the scheduled jobs send: `date` within today-7 to today+1 ET
+  and `only=schedule`; a signed-out `season` / `week` / `type` is a 400, every caller's `date`, `only` and named week are
+  checked before the job check and the throttle marker), `GET /api/nfl/status`, `GET /api/site/status`. `resolveWeek`
+  validates a named week (type 2 weeks 1-18, type 3 weeks 1-5, season 2000-2100, digits only) and throws with status 400
+  otherwise, which every NFL route answers as a JSON 400 (`weekOrReply`); until 2026-11-30 a signed-out call could
+  overwrite a real week's stored schedule (type 1 filed over the regular week's folder). "Pull injuries" on a played week
+  reads nothing: `injuriesLive` is false once the week's dates are past (`weekPast`) as well as when every game is final.
   `.github/workflows/nfl-data.yml` calls the refresh daily and after the Sunday / Monday /
   Thursday games. UI: `components/nfl/NflApp.jsx` (week picker), `NflBoard.jsx`, `NflSources.jsx`.
 - Tests: `__tests__/nfl-*.test.js` (`fixtures/espn-nfl-summary.json` is a trimmed real summary).

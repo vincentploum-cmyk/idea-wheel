@@ -1,5 +1,11 @@
 # Audits
 
+- **The code review of 2026-11-30** (`docs/audits/2026-11-30-code-review.md`; Vincent: "Do a thorough code review and fix
+  all bugs"): every source file read line by line plus six cross-cutting sweeps, each finding checked by a skeptic, about
+  200 distinct bugs confirmed. The fixes went in test first. Held for Vincent and listed there by id: the confirmed
+  defects in `model-core.js` and the model-mirroring parts of `NhlModel.jsx`, the Patterns refit's search and trees, the
+  NFL touchdown rate's rounding and the NBA tip pairing. That file also lists the one-off steps after the deploy (the
+  goalie rows rebuild, the NBA sheets' re-read, the NFL results refetch).
 - `tools/audit/` (README there): the boards' reads replayed leak-free over the season from public data with
   the site's own functions, and one slate laid out game by game, graded. `npm run audit:nhl -- --date …` replays
   the plain-rate read (`picks-pure.js`: the goals read since 2026-10-27, the shots stand-in) over the NHL API's

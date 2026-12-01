@@ -1,17 +1,23 @@
 import { describe, expect, test, jest, beforeEach } from '@jest/globals';
+import fs from 'node:fs';
+import path from 'node:path';
 import { JOBS, jobById, etInstant, etParts, latestSlot, nextSlot, callsFor, dueOf, slotDoneIn, RETRY_AFTER_MS } from '../lib/schedule-jobs';
 
 // The scheduler's state lives in the store; an in-memory stand-in. With `mockLag.reads` set, the
 // reads right after a write hand back the copy from before it, as Supabase Storage did on 2026-10-30.
 const mockFiles = new Map();
 const mockLag = { reads: 0, prev: new Map(), left: new Map() };
+// The next `reads` downloads / `writes` uploads fail, as the store does once its own retries are spent.
+const mockFail = { reads: 0, writes: 0 };
 jest.mock('../lib/nhl-store', () => ({
   readJson: async (path) => {
+    if (mockFail.reads > 0) { mockFail.reads -= 1; throw new Error(`storage read failed for ${path}: fetch failed`); }
     const left = mockLag.left.get(path) || 0;
     if (left > 0) { mockLag.left.set(path, left - 1); const old = mockLag.prev.get(path); return old == null ? null : JSON.parse(old); }
     return mockFiles.has(path) ? JSON.parse(mockFiles.get(path)) : null;
   },
   writeJson: async (path, value) => {
+    if (mockFail.writes > 0) { mockFail.writes -= 1; throw new Error('upload failed'); }
     if (mockLag.reads) { mockLag.prev.set(path, mockFiles.get(path) ?? null); mockLag.left.set(path, mockLag.reads); }
     mockFiles.set(path, JSON.stringify(value));
   },
@@ -72,10 +78,56 @@ describe('the jobs’ clock, in Eastern time', () => {
     expect(slotDoneIn({ jobs: { 'nba-morning': { ...state.jobs['nba-morning'], ok: false } } }, 'nba-morning', iso('2026-10-29T19:12:00Z'))).toBeNull();
     expect(slotDoneIn(state, 'no-such-job', iso('2026-10-29T19:12:00Z'))).toBeNull();
   });
+  test('the backstop steps aside for a slot the server is running now, not for a claim left by a killed process', () => {
+    const claim = { jobs: { 'nba-tip': { slot: '2026-11-30T23:40:00.000Z', date: '2026-11-30', ok: false, running: true, attempts: 1, startedAt: '2026-11-30T23:40:20.000Z' } } };
+    expect(slotDoneIn(claim, 'nba-tip', iso('2026-11-30T23:42:00Z'))).toMatchObject({ running: true, date: '2026-11-30' });
+    expect(slotDoneIn(claim, 'nba-tip', iso('2026-12-01T00:05:00Z'))).toBeNull();          // 25 minutes on: the run died
+    expect(slotDoneIn(claim, 'nba-tip', iso('2026-12-01T23:41:00Z'))).toBeNull();          // the next day's slot
+    // A run that failed is not running: the backstop goes on.
+    expect(slotDoneIn({ jobs: { 'nba-tip': { ...claim.jobs['nba-tip'], running: undefined, finishedAt: '2026-11-30T23:41:00.000Z' } } }, 'nba-tip', iso('2026-11-30T23:42:00Z'))).toBeNull();
+  });
+});
+
+// The backstop's crons are UTC and the slots Eastern, so a job has a cron for each hour its looks can fall on, and
+// each names the hours after the slot it lands in EDT and in EST (`-` = the other season's, the run stops at once).
+// Until 2026-11-30 there was one cron a job, written in EDT: in EST it fired an hour before the slot and was skipped
+// on yesterday's record.
+describe('the backstop workflows’ crons', () => {
+  const arms = [];
+  for (const file of ['nhl-data.yml', 'nfl-data.yml', 'nba-data.yml']) {
+    const text = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', file), 'utf8');
+    const crons = [...text.matchAll(/^\s*- cron: '([^']+)'/gm)].map((m) => m[1]);
+    const mapped = [...text.matchAll(/'([^']+)'\) JOB=([a-z-]+); EDT=([\d-]); EST=([\d-]) ;;/g)].map((m) => ({ file, cron: m[1], job: m[2], after: [m[3], m[4]] }));
+    test(`${file}: every cron names its job, and every job’s cron is scheduled`, () => {
+      expect(mapped.map((a) => a.cron).sort()).toEqual([...crons].sort());
+      expect(new Set(crons).size).toBe(crons.length);
+      expect(mapped.every((a) => a.after.some((h) => h === '0' || h === '1'))).toBe(true);
+    });
+    arms.push(...mapped);
+  }
+  /** The instant a cron fires on a UTC date, or null on a weekday it does not name. */
+  const fires = (cron, date) => {
+    const [mm, hh, , , dow] = cron.split(' ');
+    const at = new Date(`${date}T${hh.padStart(2, '0')}:${mm.padStart(2, '0')}:00Z`);
+    return dow === '*' || dow.split(',').map(Number).includes(at.getUTCDay()) ? at : null;
+  };
+  // Two Mondays (the NFL's late run is Mon / Tue / Fri): one in EDT, one in EST.
+  test.each([['2026-07-13', 0], ['2026-12-14', 1]])('on %s every job is looked at on its slot and an hour after, never before', (date, est) => {
+    for (const j of JOBS) {
+      const looks = arms.filter((a) => a.job === j.id).map((a) => ({ after: a.after[est], at: fires(a.cron, date) })).filter((a) => a.at && a.after !== '-');
+      expect([j.id, looks.map((a) => a.after).sort()]).toEqual([j.id, j.id === 'nba-tip' ? ['0'] : ['0', '1']]);   // the tip pull's second look would land after the tips
+      for (const a of looks) {
+        const slot = latestSlot(j, a.at);
+        expect([j.id, a.after, a.at.toISOString()]).toEqual([j.id, a.after, new Date(slot.at.getTime() + Number(a.after) * 3600 * 1000).toISOString()]);
+        // The late runs refresh `date -d yesterday`: the look must fall on the slot's own ET day.
+        expect(etParts(a.at).date).toBe(slot.date);
+      }
+    }
+  });
 });
 
 describe('the runner', () => {
-  beforeEach(() => { mockFiles.clear(); mockLag.reads = 0; mockLag.prev.clear(); mockLag.left.clear(); jest.useRealTimers(); });
+  beforeEach(() => { mockFiles.clear(); mockLag.reads = 0; mockLag.prev.clear(); mockLag.left.clear(); mockFail.reads = 0; mockFail.writes = 0; jest.useRealTimers(); });
   const quiet = { log: () => {}, error: () => {} };
 
   test('runs a due job’s calls in order with the token, records it, and does not run it twice', async () => {
@@ -111,6 +163,87 @@ describe('the runner', () => {
     expect(rec.ok).toBe(false);
     expect(rec.calls.at(-1)).toMatchObject({ status: 500, ok: false, reply: 'boom' });
     expect(await scheduledSlotDone('nba-morning', iso('2026-10-29T19:12:00Z'))).toBeNull();
+  }, 15000);
+
+  const reply = (body) => ({ ok: true, status: 200, text: async () => JSON.stringify(body) });
+  test('a pull that failed inside a 200 marks the run failed: tried again, and the backstop does not skip', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] }).setSystemTime(iso('2026-10-29T13:48:00Z'));
+    const seen = [];
+    global.fetch = jest.fn(async (url) => { seen.push(url.replace('http://x', '')); return reply(url.includes('/api/nfl/refresh') && url.includes('only=propfinder') ? { ok: true, week: 9, propfinder: { ok: false, error: 'PropFinder login failed: 503' } } : {}); });
+    const { tick, scheduledSlotDone } = freshScheduler();
+    await tick({ base: 'http://x', token: 'tok', log: quiet, now: () => new Date() });
+    const rec = JSON.parse(mockFiles.get(STATE_PATH)).jobs['nfl-morning'];
+    expect(rec).toMatchObject({ ok: false, attempts: 1 });
+    expect(rec.calls.at(-1)).toMatchObject({ status: 200, pull: { ok: false, error: 'PropFinder login failed: 503' } });
+    expect(await scheduledSlotDone('nfl-morning', iso('2026-10-29T15:00:00Z'))).toBeNull();
+    expect(await scheduledSlotDone('nba-morning', iso('2026-10-29T15:00:00Z'))).toMatchObject({ ok: true });
+    jest.setSystemTime(iso('2026-10-29T14:04:00Z'));
+    seen.length = 0;
+    await tick({ base: 'http://x', token: 'tok', log: quiet, now: () => new Date() });
+    expect(seen).toEqual(['/api/nfl/refresh?date=2026-10-29&only=schedule', '/api/nfl/refresh?date=2026-10-29&only=propfinder']);
+    expect(JSON.parse(mockFiles.get(STATE_PATH)).jobs['nfl-morning'].attempts).toBe(2);
+  }, 15000);
+
+  test('a pull that was skipped is a run done, and so is one the daily refresh pulled again itself', async () => {
+    global.fetch = jest.fn(async (url) => {
+      if (url.includes('/api/nfl/refresh') && url.includes('only=propfinder')) return reply({ ok: true, propfinder: { ok: false, skipped: 'no games in the slate' } });
+      if (url.includes('/api/nhl/data/refresh')) return reply(url.includes('only=propfinder') ? { ok: true, result: { ok: false, error: 'x' } } : { ok: true, result: { propfinder: { ok: true } } });
+      return reply({});
+    });
+    const { tick } = freshScheduler();
+    await tick({ base: 'http://x', token: 'tok', log: quiet, now: () => iso('2026-10-29T13:48:00Z') });
+    const jobs = JSON.parse(mockFiles.get(STATE_PATH)).jobs;
+    expect(jobs['nfl-morning'].ok).toBe(true);
+    expect(jobs['nhl-morning'].ok).toBe(true);
+    expect(jobs['nhl-morning'].calls.map((c) => c.pull)).toEqual([{ ok: false, error: 'x' }, { ok: true }]);
+  }, 15000);
+
+  test('the NHL daily refresh whose own pull failed too is a run failed', async () => {
+    global.fetch = jest.fn(async (url) => reply(url.includes('/api/nhl/data/refresh') ? (url.includes('only=propfinder') ? { ok: true, result: { ok: false, error: 'x' } } : { ok: true, result: { propfinder: { ok: false, error: 'y' } } }) : {}));
+    const { tick } = freshScheduler();
+    await tick({ base: 'http://x', token: 'tok', log: quiet, now: () => iso('2026-10-29T13:48:00Z') });
+    expect(JSON.parse(mockFiles.get(STATE_PATH)).jobs['nhl-morning'].ok).toBe(false);
+  }, 15000);
+
+  test('a state that could not be read skips the minute: nothing runs again and nothing is written over', async () => {
+    global.fetch = jest.fn(async () => reply({}));
+    await freshScheduler().tick({ base: 'http://x', token: 'tok', log: quiet, now: () => iso('2026-11-30T14:48:00Z') });
+    expect(global.fetch).toHaveBeenCalledTimes(7);
+    // A deploy: a new process, which knows nothing of its own. Its first read of the state fails.
+    const next = freshScheduler();
+    const errors = [];
+    mockFail.reads = 1;
+    await next.tick({ base: 'http://x', token: 'tok', log: { log: () => {}, error: (...a) => errors.push(a.join(' ')) }, now: () => iso('2026-11-30T16:00:00Z') });
+    expect(global.fetch).toHaveBeenCalledTimes(7);
+    expect(errors.join(' ')).toMatch(/tick failed/);
+    expect(Object.keys(JSON.parse(mockFiles.get(STATE_PATH)).jobs).sort()).toEqual(['nba-morning', 'nfl-morning', 'nhl-morning']);
+    // The backstop cannot tell either, so it runs.
+    mockFail.reads = 1;
+    expect(await next.scheduledSlotDone('nba-morning', iso('2026-11-30T16:00:00Z'))).toBeNull();
+    // The minute after, the read answers and nothing is due.
+    await next.tick({ base: 'http://x', token: 'tok', log: quiet, now: () => iso('2026-11-30T16:01:00Z') });
+    expect(global.fetch).toHaveBeenCalledTimes(7);
+  }, 15000);
+
+  test('a claim that could not be stored does not cost the slot its run', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] }).setSystemTime(iso('2026-11-30T23:40:10Z'));
+    const seen = [];
+    global.fetch = jest.fn(async (url) => { seen.push(url.replace('http://x', '')); return reply({}); });
+    const { tick, scheduledSlotDone } = freshScheduler();
+    const errors = [];
+    mockFail.writes = 1;
+    await tick({ base: 'http://x', token: 'tok', log: { log: () => {}, error: (...a) => errors.push(a.join(' ')) }, now: () => new Date() });
+    expect(seen).toEqual(['/api/nba/refresh?date=2026-11-30&only=schedule', '/api/nba/refresh?date=2026-11-30&only=propfinder']);
+    expect(errors.join(' ')).toMatch(/nba-tip.*not stored/);
+    expect(await scheduledSlotDone('nba-tip', iso('2026-11-30T23:45:00Z'))).toMatchObject({ ok: true });
+    // Nor does a record that could not be stored keep the jobs after it from running, or run the slot again.
+    mockFail.writes = 2;
+    const again = freshScheduler();
+    seen.length = 0;
+    mockFiles.clear();
+    await again.tick({ base: 'http://x', token: 'tok', log: quiet, now: () => new Date() });
+    await again.tick({ base: 'http://x', token: 'tok', log: quiet, now: () => new Date() });
+    expect(seen).toHaveLength(2);
   }, 15000);
 
   test('a store that hands back the copy from before a write neither delays a job nor wipes the one before it (2026-10-30)', async () => {

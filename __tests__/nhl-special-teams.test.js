@@ -41,8 +41,8 @@ describe('special teams: the read', () => {
     expect(mtl.ppFor.expected).toBeCloseTo(L * Math.pow(mtl.ppFor.own.ratio, ST.elasticity.drawn) * Math.pow(mtl.ppFor.oppGives.ratio, ST.elasticity.opponentGives), 2);
     expect(mtl.ppFor.delta).toBeCloseTo(mtl.ppFor.expected - mtl.ppFor.usual, 2);
     // MTL's kills tonight are DAL's power plays.
-    expect(mtl.ppAgainst.expected).toBeCloseTo(dal.ppFor.expected, 1);
-    expect(dal.ppAgainst.expected).toBeCloseTo(mtl.ppFor.expected, 1);
+    expect(mtl.ppAgainst.expected).toBe(dal.ppFor.expected);
+    expect(dal.ppAgainst.expected).toBe(mtl.ppFor.expected);
     // The opponent's kill: DAL kills 86.7% against the league's ~79%, leaking less than the league.
     expect(mtl.kill.pk).toBe(86.7); expect(mtl.kill.leak).toBeLessThan(1); expect(mtl.kill.w).toBeCloseTo(mtl.kill.kills / (mtl.kill.kills + ST.K_KILL), 3);
     expect(dal.kill.pk).toBe(75.6); expect(dal.kill.leak).toBeGreaterThan(1);
@@ -61,6 +61,27 @@ describe('special teams: the read', () => {
     expect(mtl.text).toContain('the side\'s total untouched');
     expect(specialTeamsRead(null, 'MTL', 'DAL')).toBeNull();
     expect(specialTeamsRead({ boards: { offense: { all: { ytd: {} } }, defense: { all: { ytd: {} } } } }, 'MTL', 'DAL')).toBeNull();
+  });
+  test('the kills take the fit the other way round: the opponent’s drawn rate at the drawn elasticity, the side’s own given rate at the opponent-gives one', () => {
+    // BBB draws 4.6 power plays a game (the league 3.2) and gives the league's; AAA is the league on both.
+    const lg = JSON.parse(JSON.stringify(spz));
+    lg.boards.offense.all.ytd.ppo.teams.T0 = { gp: 13, value: 4.6, rank: 1 };
+    lg.boards.defense.all.ytd.ppoa.teams.T1 = { gp: 13, value: 4.4, rank: 22 };
+    lg.boards.defense.all.ytd.pkPct.teams.T0 = { gp: 13, value: 79, rank: 31 };
+    const a = specialTeamsRead(lg, 'T1', 'T0'); const b = specialTeamsRead(lg, 'T0', 'T1');
+    const L = a.ppAgainst.league;
+    expect(a.ppAgainst.oppDraws.ratio).toBeGreaterThan(1.2); expect(a.ppAgainst.own.ratio).toBeGreaterThan(1.2);
+    expect(a.ppAgainst.usual).toBeCloseTo(L * Math.pow(a.ppAgainst.own.ratio, ST.elasticity.opponentGives), 2);
+    expect(a.ppAgainst.expected).toBeCloseTo(L * Math.pow(a.ppAgainst.oppDraws.ratio, ST.elasticity.drawn) * Math.pow(a.ppAgainst.own.ratio, ST.elasticity.opponentGives), 2);
+    // The opponent's part of the kills is the opponent's part of its own power plays' forecast, at the same elasticity.
+    expect(a.ppAgainst.expected / a.ppAgainst.usual).toBeCloseTo(Math.pow(a.ppAgainst.oppDraws.ratio, ST.elasticity.drawn), 2);
+    expect(a.ppAgainst.expected).toBe(b.ppFor.expected); expect(b.ppAgainst.expected).toBe(a.ppFor.expected);
+    expect(a.shift.shots).toBeCloseTo(a.ppFor.delta * ST.worth.shotsPerPP + a.ppAgainst.delta * ST.worth.shotsPerPK, 2);
+    // The ranks read as ordinals: 22nd, 31st, never "22th".
+    expect(b.text).toContain('T1 gives 4.4 (22nd of 32)');
+    expect(a.text).toContain('(31st of 32 softest)');
+    expect(b.text).toContain('it draws 4.6 a game (1st of 32)');
+    expect(`${a.text} ${b.text}`).not.toMatch(/(?<!1)[123]th of/);
   });
   test('the shift is moved to the power-play units and taken off everyone evenly: the side’s sum does not change; a team factor adds on top by weight', () => {
     const skaters = [

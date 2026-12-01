@@ -19,8 +19,16 @@ let gdtAt = {};
 if (respPath && fs.existsSync(respPath)) {
   try { gdtAt = JSON.parse(fs.readFileSync(respPath, 'utf8'))?.result?.gdtAt || {}; } catch { gdtAt = {}; }
 }
-const res = await fetch(`https://api-web.nhle.com/v1/schedule/${date}`, { headers: { 'User-Agent': 'Mozilla/5.0 (nhl-model; +https://ideareels.io)' } });
-const week = res.ok ? await res.json() : null;
-const games = ((week?.gameWeek || []).find((w) => w.date === date)?.games || []).filter((g) => g.gameType === 2 || g.gameType === 3);
-const r = nextHop(games.map((g) => ({ id: g.id, startTimeUTC: g.startTimeUTC, away: g.awayTeam?.abbrev, home: g.homeTeam?.abbrev, state: g.gameState || null })), Date.now(), Number(hopsArg) || 0, gdtAt, { settled, settleHop });
+// Three tries: a schedule that cannot be read is null (a retry hop), never "no games", which would end the chain.
+let week = null;
+for (let i = 0; i < 3 && !week; i++) {
+  if (i) await new Promise((done) => setTimeout(done, 5000));
+  try {
+    const res = await fetch(`https://api-web.nhle.com/v1/schedule/${date}`, { headers: { 'User-Agent': 'Mozilla/5.0 (nhl-model; +https://ideareels.io)' }, signal: AbortSignal.timeout(15000) });
+    if (res.ok) week = await res.json();
+  } catch { week = null; }
+}
+const games = week && ((week.gameWeek || []).find((w) => w.date === date)?.games || []).filter((g) => g.gameType === 2 || g.gameType === 3)
+  .map((g) => ({ id: g.id, startTimeUTC: g.startTimeUTC, away: g.awayTeam?.abbrev, home: g.homeTeam?.abbrev, state: g.gameState || null }));
+const r = nextHop(games, Date.now(), Number(hopsArg) || 0, gdtAt, { settled, settleHop });
 console.log(r.hop ? `sleep=${r.sleepSec} hops=${r.hopsLeft} settle=${r.settle ? 1 : 0} settled=${r.settled.join(',')} why=${r.why}` : `none: ${r.reason} settled=${r.settled.join(',')}`);

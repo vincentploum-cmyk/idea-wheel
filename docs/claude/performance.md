@@ -49,4 +49,7 @@ rows per side, thirty-two times a night). Now (3 s cold, 0 ms after):
 - Tests: `__tests__/memo.test.js` (the helpers, the tables off one aggregate),
   `__tests__/nhl-slate-memo.test.js` (the builders through the bucket mock, the blob budget, the NBA
   board). When adding a builder a page waits on, wrap it the same way and name its inputs.
-
+- `fetchSchedule`'s 10-minute memo answers `quick` readers only; a full read always goes upstream (ingestGames decides from
+  the game states). `gradeRange`'s memo drops expired and old-revision ranges on every write and holds at most four. Run
+  manifests have their own cache in `lib/nhl-store.js` (`manifestCache`), so a season's scorecard reading them by the
+  hundred keeps the data files in the JSON cache. (Review fixes, 2026-11-30.)

@@ -69,11 +69,14 @@ med, mu, sd, std, lr, gb = fit(tr) if ck else fit(fit_mask)
 
 # ---- the JSON the site scores ----
 r6 = lambda v: float(f'{float(v):.6g}')
+# scikit-learn writes inf for "every present value left, a missing one right"; JSON has no Infinity (the site's
+# JSON.parse throws on it), and every finite figure is under 1e300, so the split reads the same.
+thr = lambda v: min(float(v), 1e300)
 trees = []
 for it in gb._predictors:
     nodes = it[0].nodes
     # [feature, threshold, missing goes left (1/0), left, right] for a split; [leaf value] for a leaf
-    trees.append([[r6(n['value'])] if n['is_leaf'] else [int(n['feature_idx']), float(n['num_threshold']), int(n['missing_go_to_left']), int(n['left']), int(n['right'])]
+    trees.append([[r6(n['value'])] if n['is_leaf'] else [int(n['feature_idx']), thr(n['num_threshold']), int(n['missing_go_to_left']), int(n['left']), int(n['right'])]
                   for n in nodes])
 baseline = float(np.ravel(gb._baseline_prediction)[0])
 model = {
@@ -145,7 +148,7 @@ if 'fixture' in opt:
     json.dump({'note': f"Skater-games of {model['builtThrough']} with scikit-learn's own chance from the shipped 3+ SOG fit "
                f"(tools/predictors/patterns_model.py through {model['builtThrough']}). Regenerate with every refit (--fixture).", 'rows': fx},
               open(opt['fixture'], 'w'))
-json.dump(model, open(opt['out'], 'w'), separators=(',', ':'))
+json.dump(model, open(opt['out'], 'w'), separators=(',', ':'), allow_nan=False)  # a non-finite figure fails here, not on the site
 text = '\n'.join(out)
 if 'report' in opt:
     open(opt['report'], 'w').write(text + '\n')

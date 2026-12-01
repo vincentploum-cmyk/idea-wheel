@@ -240,7 +240,10 @@ config and keeps its own markets, teams, feeds and slate key:
   OUT / OFS / SUSP or 0%, or a confirmed five (every name matched to the team's pull) leaves out a player who started 8 of his
   last 10 this season: Doncic was not on ESPN's report on 2026-11-08 and the board read Reaves 19.4 (26.0 now).
   `__tests__/nba-star-out.test.js`.
-  `withoutSplit: false` drops the without-teammate split from the rate, the rungs and the shuffle; `teamCeiling: false` keeps
+  `withoutSplit: false` drops the without-teammate split from the rate, the rungs and the shuffle (and the plays: until
+  2026-11-30 buildBoard read a stale `CK.without` key, so both sites' plays were still blended toward the split; the split is
+  still read beside the play with weight 0, for the NBA's w/o edge, and no "Without-teammate reads" note is written; the
+  calibration fitted before then carried the blended chances, so relearn it); `teamCeiling: false` keeps
   the expected total and scales nothing. **The ceiling's sum leaves out the roster players without a game this season** once the
   team has three (2026-11-05; Vincent, of DEN at half its figures — Jokic 6.9 rebounds, Gordon 3.1, Murray 2.6: PropFinder's
   roster since 2026-11-02 brought two-way, G League and long-injured players at last season's minutes, the sum ran to twice the
@@ -405,7 +408,8 @@ config and keeps its own markets, teams, feeds and slate key:
   fit) and `ladderOf(…, { anchor })` (`rungAnchor`; a rung with odds, else `cal`); the shuffle passes the same. An
   anchored rung carries `anchored: true`, the board's own chance beside it (`own`: its calibration alone; `edgeRows` reads
   that one, both sides, since 2026-11-24: an anchor that learned no weight on the board prints the price and never
-  disagrees with it), and **no under read** on the ladder: `evUnder` null, since
+  disagrees with it), and **no under read** on the ladder: `evUnder` null (the ladder view's under, `ladderValue`, reads the
+  board's own chance `1 - own` as `edgeRows` does, never the complement of the anchored one; its `fair` is the under's), since
   the complement hands the over's learned margin to the under, a side no graded night checks (the first board test showed a
   +0.2-point under "edge" at -110 / -110). `board.calibration.anchored` = the keys printed through it. Replayed on the five
   nights (each night left out in turn, the real `fitAnchor` per market): Brier 0.2469 as stated, 0.2381 the price, 0.2329
@@ -417,7 +421,13 @@ config and keeps its own markets, teams, feeds and slate key:
   NFL / NBA game-row field names have not been seen yet, so every stat is read through the
   sport's `FIELDS` spellings, prop lines through `playerProps`, and the pull records
   `fieldsSeen.unread`, shown under Data sources after the first pull. Fix the spellings there
-  once a real pull shows them; never guess silently. `defenseAllowed` per position (the
+  once a real pull shows them; never guess silently. A pull whose every players call is refused throws (the store
+  records ok: false and keeps the last pull); an answer with no players (an unpriced slate) is still a pull.
+  The cheat-sheet parser (`cheatsheet.js`) takes the whole word leading a cell as the side ("Under 245.5"); a yes / no
+  market's line is the Line cell or `defaultLine`, never a digit of its name ("1st TD", "2+ TDs"; `lineFromText`); a bare
+  window header ("Last 5", "L10 %") is a hit-rate column; a PDF page with its own header under a title reads under it
+  (`partsOf`). `sameCalibration` ignores `reliability.at`; the shuffle reads the pull through the board's lineup outs, then
+  the box scores; v1 rows judge `fails` / `marginal` at the request's floors; `bySlate` sorts the NFL's postseason after `w18`. `defenseAllowed` per position (the
   positions the Opponent rows carry), ranks 1 = most allowed, this season's rows as published (last
   season's only before a team's first game, `held`). **A stat a team row leaves out is 0 when other rows of
   the pull carry it** (PropFinder drops a zero: on 2026-10-30 WSH, LAL and HOU had allowed no blocks to PGs
@@ -560,7 +570,8 @@ config and keeps its own markets, teams, feeds and slate key:
   "Out" for their last game who may go tonight), not out — the injury as detail, the expected return and the comment;
   a player not listed is in. Stored per slate at `nba/<date>/injuries-espn.json` by the store's `ensureInjuries` (with
   `boardFor`'s refresh and `POST /api/nba/refresh?only=schedule`, read again every `INJURIES_FRESH_MS` = 20 min while the
-  slate is today or later with a game to play, `cfg.injuriesLive`; a past slate keeps its copy) and merged by `pfFor`
+  slate is today or later with a game to play, `cfg.injuriesLive`; a past slate keeps its copy, forced or not: `ensureInjuries` never fetches for a slate that is not live, and judges on the
+  stored schedule when none is passed) and merged by `pfFor`
   (`applyEspnInjuries` in `injuries.js`, before the overrides: the hand beats the feed, the box score beats both): the
   newer word wins — PropFinder's listing stands only when dated after ESPN's entry (or after the feed, for a player ESPN
   does not list) or when it says the same health class; `injuryFrom: 'espn'`, `injuryEspn` { status, raw, fantasy,

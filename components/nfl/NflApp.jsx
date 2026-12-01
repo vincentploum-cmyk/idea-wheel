@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SiteHeader from '@/components/nhl/SiteHeader';
 import SignOutButton from '@/components/nhl/SignOutButton';
 import ThemeToggle from '@/components/nhl/ThemeToggle';
@@ -37,6 +37,7 @@ const TABS = [
 ];
 const LIST_TABS = [['matchups', null], ['tds', 'td'], ['passing', 'passing'], ['receiving', 'receiving'], ['rushing', 'rushing'], ['te', 'te'], ['big', 'big']];
 const TAB_KEYS = TABS.map(([key]) => key);
+const keyOf = (w) => (w ? `${w.season}|${w.week}|${w.type}` : '');
 
 /**
  * The NFL page, six hash tabs over one week picker: Games (the week's games, each opening on its TDs, pass, receiving and
@@ -50,24 +51,35 @@ export default function NflApp({ email }) {
   const [busy, setBusy] = useState(false);
   const [inj, setInj] = useState({ busy: false, msg: '', changes: null });
 
+  // As the NBA page (components/nba/NbaApp.jsx): the loads are numbered and the newest wins (the injuries pull and Data
+  // sources reload on their own), only its answer is drawn, only it clears `busy`. `on` holds the week on the page and
+  // the week a load in flight asked for, so a pull that ends after the user moved on leaves the page where it is (`still`).
+  const seq = useRef(0);
+  const on = useRef({ shown: '', asked: null });
   // The fetch sets state only in its callbacks, so the first load can run from the effect.
   const load = useCallback((w) => {
+    const mine = ++seq.current;
+    on.current.asked = keyOf(w);
     const q = w ? `?season=${w.season}&week=${w.week}&type=${w.type}` : '';
     return fetch(`/api/nfl/picks${q}`, { cache: 'no-store' })
       .then(async (res) => { const j = await res.json(); if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`); return j; })
-      .then((j) => { setBoard(j); setWk({ season: j.season, week: j.week, type: j.type }); })
-      .catch((e) => setErr(`Couldn’t load the week: ${e.message}`))
-      .finally(() => setBusy(false));
+      .then((j) => { if (mine !== seq.current) return; on.current.shown = keyOf(j); setBoard(j); setWk({ season: j.season, week: j.week, type: j.type }); })
+      .catch((e) => { if (mine === seq.current) setErr(`Couldn’t load the week: ${e.message}`); })
+      .finally(() => { if (mine === seq.current) { on.current.asked = null; setBusy(false); } });
   }, []);
+  const still = useCallback((w) => (on.current.asked ?? on.current.shown) === keyOf(w), []);
   useEffect(() => { load(null); }, [load]);
   const go = (w) => { setBusy(true); setErr(''); load(w); };
   // ESPN's injury feed read now (it is read every 20 minutes on its own while the week has a game to play): the board's
   // projections follow it (the out off the lists, their teammates' without splits and vacated lifts in), then the week
-  // reloads and the head says who changed status and which projections moved.
+  // reloads and the head says who changed status and which projections moved. Its answer names its week when the page
+  // has moved on to another, and then reloads nothing.
   const pullInjuries = async () => {
+    const pulled = wk;
+    const src = (what) => (still(pulled) ? what : `${what} (${weekLabel(pulled)})`);
     setInj({ busy: true, msg: '', changes: null });
     try {
-      const res = await fetch(`/api/nfl/refresh?only=injuries&season=${wk.season}&week=${wk.week}&type=${wk.type}`, { method: 'POST', cache: 'no-store' });
+      const res = await fetch(`/api/nfl/refresh?only=injuries&season=${pulled.season}&week=${pulled.week}&type=${pulled.type}`, { method: 'POST', cache: 'no-store' });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`);
       const c = j.changes?.counts || {};
@@ -75,9 +87,9 @@ export default function NflApp({ email }) {
       const what = c.status || c.moved
         ? [c.out ? `${c.out} now out` : null, c.dtd ? `${c.dtd} now questionable / doubtful` : null, c.back ? `${c.back} back in` : null, `${c.moved} projection${c.moved === 1 ? '' : 's'} moved`].filter(Boolean).join(' · ')
         : 'no change to the board';
-      setInj({ busy: false, msg: `ESPN injuries ${read}: ${what}.`, changes: c.status || c.moved ? j.changes : null });
-      go(wk);
-    } catch (e) { setInj({ busy: false, msg: `Injuries: ${e.message}`, changes: null }); }
+      setInj({ busy: false, msg: `${src('ESPN injuries')} ${read}: ${what}.`, changes: c.status || c.moved ? j.changes : null });
+      if (still(pulled)) go(pulled);
+    } catch (e) { setInj({ busy: false, msg: `${src('Injuries')}: ${e.message}`, changes: null }); }
   };
 
   // The head's player search (Vincent, 2026-11-01: "I should be able to search on players for both nba and nfl"): the week's
@@ -104,7 +116,8 @@ export default function NflApp({ email }) {
         <span className="ir-nfl-weekpick">{wk ? weekLabel(wk) : ''}</span>
         <button type="button" className="nhlx-btn nhlx-btn-ghost nhlx-btn-sm nhlx-btn-icon" disabled={busy || !wk} onClick={() => go(shiftWeek(wk, 1))} aria-label="Next week">›</button>
         <button type="button" className="nhlx-btn nhlx-btn-sm" disabled={inj.busy || busy || !wk} onClick={pullInjuries} title="Read ESPN's injury report now and rebuild the projections on it (it is read every 20 minutes on its own while the week has a game to play)">{inj.busy ? 'Pulling…' : 'Pull injuries'}</button>
-        <button type="button" className="nhlx-btn nhlx-btn-ghost nhlx-btn-sm" disabled={busy || !wk} onClick={() => go(wk)}>{busy ? 'Loading…' : 'Reload'}</button>
+        {/* Open without a week too: after a failed first load it asks for this week again. */}
+        <button type="button" className="nhlx-btn nhlx-btn-ghost nhlx-btn-sm" disabled={busy} onClick={() => go(wk)}>{busy ? 'Loading…' : 'Reload'}</button>
       </div>
     </div>
   );
@@ -161,7 +174,7 @@ export default function NflApp({ email }) {
               {head()}
               {injNote()}
               {err ? <div className="nhlx-alert">{err}</div> : null}
-              {wk ? <NflSources wk={wk} onChange={() => go(wk)} /> : null}
+              {wk ? <NflSources wk={wk} stamp={board} onChange={() => go(wk)} /> : null}
             </section>
           </div>
         </section>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Headshot, TeamLogo, rankClass } from './media';
 import { usePlayerCard } from './PlayerCard';
 import { SlateDateContext } from './player-card-context';
@@ -88,11 +88,18 @@ export default function FirstGoalPanel() {
   const [record, setRecord] = useState(null);
   const [recordErr, setRecordErr] = useState('');
 
-  const load = useCallback((d) => fetch(`/api/nhl/data/firstgoal${d ? `?date=${d}` : ''}`, { cache: 'no-store' })
-    .then(async (res) => { const j = await res.json(); if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`); return j; })
-    .then((j) => { setBoard(j); setDate(j.date); setErr(''); })
-    .catch((e) => setErr(`Couldn’t load the first-goal board: ${e.message}`))
-    .finally(() => setBusy(false)), []);
+  // Every load takes a number and only the newest one writes (as MatchupsPanel): the date field stays live while a
+  // load runs (typing a day fires a change per digit), so an earlier, slower answer must not land over a later pick,
+  // nor release the arrows while the newest is still out.
+  const seq = useRef(0);
+  const load = useCallback((d) => {
+    const n = ++seq.current;
+    return fetch(`/api/nhl/data/firstgoal${d ? `?date=${d}` : ''}`, { cache: 'no-store' })
+      .then(async (res) => { const j = await res.json(); if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`); return j; })
+      .then((j) => { if (n !== seq.current) return; setBoard(j); setDate(j.date); setErr(''); })
+      .catch((e) => { if (n === seq.current) setErr(`Couldn’t load the first-goal board: ${e.message}`); })
+      .finally(() => { if (n === seq.current) setBusy(false); });
+  }, []);
   useEffect(() => { load(''); }, [load]);
   // The season's record of this list (lib/nhl-data/firstgoal-results.js), read when its view is opened.
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { authorize } from '@/lib/nhl-data/util';
-import { resolveWeek, listSheets, ingestCheatSheet, rereadSheet, deleteSheet } from '@/lib/nfl/store';
+import { weekOrReply, listSheets, ingestCheatSheet, rereadSheet, deleteSheet } from '@/lib/nfl/store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -7,15 +7,15 @@ export const maxDuration = 120;
 
 const MAX_BYTES = 15 * 1024 * 1024;
 
-async function weekOf(url) {
-  return resolveWeek({ season: url.searchParams.get('season'), week: url.searchParams.get('week'), type: url.searchParams.get('type') });
-}
+// { wk } or { reply }: a 400 when the query names no real week.
+const weekOf = (url) => weekOrReply({ season: url.searchParams.get('season'), week: url.searchParams.get('week'), type: url.searchParams.get('type') });
 
 // The week's cheat sheets.
 export async function GET(request) {
   const auth = await authorize(request);
   if (!auth.ok) return auth.response;
-  const wk = await weekOf(new URL(request.url));
+  const { wk, reply } = await weekOf(new URL(request.url));
+  if (reply) return reply;
   return Response.json({ week: wk, sheets: await listSheets(wk) }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
@@ -31,7 +31,8 @@ export async function POST(request) {
   const reread = url.searchParams.get('reread');
   if (reread) {
     if (!/^[\w-]+$/.test(reread)) return Response.json({ error: 'bad id' }, { status: 400 });
-    const wk = await weekOf(url);
+    const { wk, reply } = await weekOf(url);
+    if (reply) return reply;
     const entry = await rereadSheet(wk, reread, { full: url.searchParams.get('full') === '1' });
     if (!entry) return Response.json({ error: 'no such sheet' }, { status: 404 });
     return Response.json({ ok: !entry.error, week: wk, sheet: entry }, { status: entry.error ? 409 : 200 });
@@ -64,7 +65,8 @@ export async function DELETE(request) {
   const url = new URL(request.url);
   const id = url.searchParams.get('id');
   if (!id || !/^[\w-]+$/.test(id)) return Response.json({ error: 'bad id' }, { status: 400 });
-  const wk = await weekOf(url);
+  const { wk, reply } = await weekOf(url);
+  if (reply) return reply;
   const removed = await deleteSheet(wk, id);
   return Response.json({ ok: removed, id, week: wk }, { status: removed ? 200 : 404 });
 }

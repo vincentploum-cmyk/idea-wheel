@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Headshot, TeamLogo, rankClass } from './media';
 import { usePlayerCard, FormChip } from './PlayerCard';
 import { SlateDateContext } from './player-card-context';
@@ -253,18 +253,25 @@ export default function MatchupsPanel() {
   // Shots opens every table on its last 10 games, Goals on its last 15 (defaultDefenseTab): a switch drops the tabs pressed before.
   const pickMetric = (k) => { setMetric(k); setPfKeys({}); };
 
-  const load = useCallback((d) => fetch(`/api/nhl/data/slate${d ? `?date=${d}` : ''}`, { cache: 'no-store' })
-    .then(async (res) => {
-      const j = await res.json();
-      if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`);
-      return j;
-    })
-    .then((j) => { setSlate(j); setDate(j.date); setErr(''); setGameId(''); })
-    .catch((e) => setErr(`Couldn’t load the slate: ${e.message}`))
-    .finally(() => setBusy(false)), []);
+  // Every slate load and every "Refresh lines" takes a number; only the newest one writes. The date field stays
+  // live while a load runs (typing a day fires a change per digit), so an earlier, slower answer must not land
+  // over a later pick, and a refresh's poll stops once another date (or another refresh) was asked for.
+  const seq = useRef(0);
+  const load = useCallback((d) => {
+    const n = ++seq.current;
+    return fetch(`/api/nhl/data/slate${d ? `?date=${d}` : ''}`, { cache: 'no-store' })
+      .then(async (res) => {
+        const j = await res.json();
+        if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`);
+        return j;
+      })
+      .then((j) => { if (n !== seq.current) return; setSlate(j); setDate(j.date); setErr(''); setGameId(''); })
+      .catch((e) => { if (n === seq.current) setErr(`Couldn’t load the slate: ${e.message}`); })
+      .finally(() => { if (n === seq.current) setBusy(false); });
+  }, []);
   useEffect(() => { load(''); }, [load]);
-  // Picking another date from the controls.
-  const pickDate = (d) => { setBusy(true); setErr(''); load(d); };
+  // Picking another date from the controls (a refresh's message belongs to the date it was pressed on).
+  const pickDate = (d) => { setBusy(true); setErr(''); setLineMsg(''); load(d); };
 
   // The newest GameDayTweets page delivery on the slate (every side's snapshot carries when its
   // team's page was fetched), so the header can say how fresh the beat writers' lines are.
@@ -279,16 +286,21 @@ export default function MatchupsPanel() {
   // the beat writers' delivery. Polled when the request outlives the gateway.
   const slateMark = (s) => JSON.stringify([s?.modelRun?.createdAt || null, ...(s?.games || []).flatMap((g) => g.sides.map((x) => [x.sourceMeta?.capturedAt || null, x.sourceMeta?.gdtFetchedAt || null]))]);
   const refreshLines = async () => {
+    const my = ++seq.current;
+    const left = () => seq.current !== my;
     setBusy(true);
     setLineMsg('Reading GameDayTweets and NHL.com lineups…');
     const markBefore = slateMark(slate);
     // Watch the slate until a capture, a delivery or a run changes it (up to six minutes).
     const waitForChange = async (intro) => {
+      if (left()) return;
       setLineMsg(`${intro} Waiting for the slate to change…`);
       setBusy(false);
       for (let i = 0; i < 18; i++) {
         await new Promise((ok) => setTimeout(ok, 20000));
+        if (left()) return;
         const fresh = await fetch(`/api/nhl/data/slate?date=${date}`, { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+        if (left()) return;
         if (fresh && slateMark(fresh) !== markBefore) {
           setSlate(fresh);
           const run = fresh.modelRun?.createdAt && fresh.modelRun.createdAt !== slate?.modelRun?.createdAt ? ` · model run saved ${etTime(fresh.modelRun.createdAt)} ET (${fresh.modelRun.players} players)` : '';
@@ -316,9 +328,10 @@ export default function MatchupsPanel() {
         : d?.skipped ? ` GitHub run not started: ${d.skipped}.` : d?.error ? ` GitHub run not started: ${d.error}.` : '';
       await waitForChange(`Reading NHL.com's lineups and running the model on the server.${dispatch}`);
     } catch (e) {
-      setLineMsg(`Couldn’t update the lines: ${e.message}`);
+      if (!left()) setLineMsg(`Couldn’t update the lines: ${e.message}`);
     } finally {
-      setBusy(false);
+      // A refresh left behind does not release the controls under the newer load.
+      if (!left()) setBusy(false);
     }
   };
 

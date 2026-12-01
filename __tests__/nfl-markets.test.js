@@ -51,6 +51,10 @@ describe('NFL teams', () => {
   test('matchup cells give the venue', () => {
     expect(parseMatchup('DAL @ PHI')).toEqual({ away: 'DAL', home: 'PHI' });
     expect(parseMatchup('PHI vs DAL')).toEqual({ away: 'DAL', home: 'PHI' });
+    // A full name with "v" or "at" inside it (Vegas, Seattle) is no separator; "@" needs no spaces.
+    expect(parseMatchup('Las Vegas Raiders @ Kansas City Chiefs')).toEqual({ away: 'LV', home: 'KC' });
+    expect(parseMatchup('Seattle Seahawks @ Los Angeles Rams')).toEqual({ away: 'SEA', home: 'LAR' });
+    expect(parseMatchup('LV@KC')).toEqual({ away: 'LV', home: 'KC' });
     expect(parseMatchup('@ PHI', 'DAL')).toEqual({ away: 'DAL', home: 'PHI' });
     expect(parseMatchup('vs DAL', 'PHI')).toEqual({ away: 'DAL', home: 'PHI' });
     expect(parseMatchup('PHI', 'DAL')).toBeNull();

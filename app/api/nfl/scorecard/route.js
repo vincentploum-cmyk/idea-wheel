@@ -34,6 +34,7 @@ export async function GET(request) {
     return Response.json({ season, ...report }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (err) {
     console.error('[nfl] scorecard failed:', err);
+    if (err?.status === 400) return Response.json({ error: err.message }, { status: 400 });   // no real date (resolveWeek)
     return Response.json({ error: 'scorecard_failed', detail: err.message }, { status: 500 });
   }
 }

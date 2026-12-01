@@ -29,4 +29,13 @@ describe('the card\'s attempts outline', () => {
     const html = renderToStaticMarkup(React.createElement(Bars, { games: [{ date: '2026-11-01', opp: 'BKN', tpm: 2 }], market: 'tpm', line: 1.5, unit: '3PM', showAtt: true }));
     expect(html).not.toContain('nhlx-hist-total');
   });
+
+  // PropFinder's `gameDate` is UTC: a 7 pm ET tip is the next day's 00:00Z. The pull keeps the ET night as `day`
+  // (etDayOf, 2026-11-24); a row from an older pull has `date` alone.
+  test('each bar is dated by its ET night, the UTC date only on an older pull', () => {
+    const html = renderToStaticMarkup(React.createElement(Bars, { games: [{ date: '2026-11-25', day: '2026-11-24', opp: 'BOS', home: false, pts: 27 }, { date: '2026-11-01', opp: 'BKN', home: true, pts: 10 }], market: 'pts', line: 20.5, unit: 'PTS' }));
+    expect(html).toContain('11/24/26');
+    expect(html).not.toContain('11/25/26');
+    expect(html).toContain('11/1/26');
+  });
 });

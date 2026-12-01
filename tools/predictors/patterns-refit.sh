@@ -8,7 +8,9 @@
 #   tools/predictors/patterns-refit.sh [through YYYY-MM-DD] [work dir]
 #
 # Fails (writing nothing it has not already written; the workflow then commits nothing) when the games come back
-# fewer than the shipped rules were built on, or the model's frozen check falls under MIN_CHECK of its 50%+ calls.
+# fewer than this season's shipped rules were built on (rules mined on an earlier season do not count: a new season
+# starts its own), or the model's frozen check falls under MIN_CHECK of its 50%+ calls. With no regular-season game
+# between the season's start and `through` (July to the opener) it says so and stops clean.
 # Needs node 18+ and python3 with numpy, pandas and scikit-learn.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -24,6 +26,8 @@ mkdir -p "$work/games"
 for f in "$work"/games/*.json; do [ -e "$f" ] || continue; b=$(basename "$f" .json); [[ "$b" < "$from" || "$b" > "$through" ]] && rm -f "$f"; done
 for k in 0 1 2; do rm -f "$work/games/$(date -d "$through -$k day" +%F).json"; done
 node tools/predictors/fetch.mjs "$from" "$through" "$work/games" | tail -3
+games=$(python3 -I -c "import glob, json, sys; print(sum(len(json.load(open(f))['games']) for f in glob.glob(sys.argv[1] + '/*.json')))" "$work/games")
+if [ "$games" -eq 0 ]; then echo "no regular-season game between $from and $through: nothing to refit"; exit 0; fi
 node tools/predictors/faceoffs.mjs "$work/games" "$work/faceoffs.json"
 rm -rf "$work/games-pos"
 python3 -I tools/predictors/relabel.py "$work/games" "$work/faceoffs.json" "$work/games-pos"
@@ -38,7 +42,7 @@ split = c[c >= c.iloc[-1] / 2].index[0]
 print(split, c[c.index < split].index[-1], int(c.iloc[-1]))
 PY
 )
-shipped=$(python3 -I -c "import json; print(json.load(open('lib/nhl-data/patterns-rules.json')).get('rows', 0))")
+shipped=$(python3 -I -c "import json, sys; r = json.load(open('lib/nhl-data/patterns-rules.json')); print(r.get('rows', 0) if (r.get('fit') or [''])[0] >= sys.argv[1] else 0)" "$from")
 echo "through $through: $rows skater-games (shipped rules: $shipped); rules searched to $fitlast, checked from $split"
 if [ "$rows" -lt "$shipped" ]; then echo "::error::fewer skater-games ($rows) than the shipped rules were built on ($shipped): a fetch came back short"; exit 1; fi
 

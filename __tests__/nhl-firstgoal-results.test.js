@@ -154,6 +154,32 @@ describe('the season record', () => {
     expect((await firstGoalResults({ backfill: 0, today: TODAY })).built).toBe(0);
   });
 
+  test('a night graded before its late games were stored is graded again once they are', async () => {
+    // 00:41 ET: the 12th's late game (…113) is still on, so the games file and the rows hold the first game alone.
+    const snap = snapshot('2026-11-12', 2026020112);
+    snap.games = { ...snap.games, ...snapshot('2026-11-12', 2026020113).games };
+    mockStored.set(positionsPath('2026-11-12'), snap);
+    const night = (k) => mockStored.get(firstGoalResultsPath(k));
+    await firstGoalResults({ today: '2026-11-13' });
+    expect(night('2026-11-12').slateGames).toBe(1);
+    // 09:17 ET: the late game is ingested.
+    mockStored.set(gamesPath('2026-11-12'), { date: '2026-11-12', games: [gameRecord('2026-11-12', 2026020112, 2), gameRecord('2026-11-12', 2026020113, 12)] });
+    const file = mockStored.get(rowsPath('20262027'));
+    mockStored.set(rowsPath('20262027'), { ...file, updatedAt: 'late', rows: [...file.rows, ...gameRows('2026-11-12', 2026020113, 12)] });
+    const again = await firstGoalResults({ today: '2026-11-13' });
+    expect(again.built).toBe(1);
+    expect(night('2026-11-12').slateGames).toBe(2);
+    expect(again.log.filter((e) => e.date === '2026-11-12')).toHaveLength(2);
+    expect((await firstGoalResults({ today: '2026-11-13' })).built).toBe(0);   // whole now: read, not built again
+  });
+
+  test('a short night stays in the record until its regrade lands', async () => {
+    mockStored.set(firstGoalResultsPath('2026-11-12'), { version: FIRST_RESULTS_VERSION, date: '2026-11-12', slateGames: 0, withRun: 0, skipped: [], games: [{ date: '2026-11-12', game: 'PHI @ NJD', id: 1, cands: [] }] });
+    const res = await firstGoalResults({ backfill: 0, today: TODAY });
+    expect(res).toMatchObject({ built: 0, missing: 4 });   // the 6th, 8th, 10th and 11th; the 12th stands as stored
+    expect(res.log.map((e) => e.date)).toEqual(['2026-11-12']);
+  });
+
   test('a night that fails is named in errors and does not stop the others', async () => {
     const { firstGoal, ...unstamped } = gameRecord('2026-11-12', 2026020112, 2);
     mockStored.set(gamesPath('2026-11-12'), { games: [unstamped] });

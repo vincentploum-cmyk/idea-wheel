@@ -150,4 +150,40 @@ describe('NFL picks: the board', () => {
     expect(b.plays).toBe(0);
     expect(b.notes).toEqual([expect.stringMatching(/No plays yet in BUF @ KC, DAL @ PHI/), expect.stringMatching(/No data yet for this slate/)]);
   });
+  test('a side player reads his own team’s pulled player, not a namesake from another team listed first', () => {
+    const log = (i, extra) => ({ date: `2026-10-${String(19 - i * 7).padStart(2, '0')}`, season: 2026, type: 'REG', opp: 'NYG', passYds: 0, passTd: 0, rushYds: 0, rushAtt: 0, recYds: 0, rec: 0, tgt: 0, rushTd: 0, recTd: 0, retTd: 0, ...extra });
+    // Michael Carter (a Bills running back) and Michael Carter II (an Eagles cornerback) share the key 'michael carter'.
+    const carter = { id: 'c1', name: 'Michael Carter', key: 'michael carter', team: 'BUF', pos: 'RB', games: [0, 1, 2].map((i) => log(i, { rushYds: 80 + i * 5, rushAtt: 18, recYds: 20, rec: 3, tgt: 4 })), props: [{ market: 'rush_yds', line: 62.5, odds: -110, underOdds: -110 }] };
+    const carter2 = { id: 'c2', name: 'Michael Carter II', key: 'michael carter', team: 'PHI', pos: 'CB', games: [0, 1, 2].map((i) => log(i, { tkl: 4 + i, tklAst: 5 + i, defTkl: 4 + i })), props: [] };
+    const saquon = { id: 'c3', name: 'Saquon Barkley', key: 'saquon barkley', team: 'PHI', pos: 'RB', games: [0, 1, 2].map((i) => log(i, { rushYds: 105 + i * 5, rushAtt: 21, recYds: 15, rec: 2, tgt: 3 })), props: [{ market: 'rush_yds', line: 95.5, odds: -110, underOdds: -110 }] };
+    const totals = Object.fromEntries(['BUF', 'KC', 'DAL', 'PHI'].map((t) => [t, { for: t === 'PHI' ? { rushYds: 146 } : {}, against: {} }]));
+    const phi = (players) => buildBoard({ season: 2026, week: 7, games: GAMES, sheets: [], pf: { at: '2026-10-21T13:00:00Z', data: { players, defense: { teams: {}, ranks: {}, count: 32, totals } } }, results: {} }).games.find((x) => x.id === 'g2').sides.PHI;
+    const namesakeFirst = phi([carter, carter2, saquon]);
+    const cb = namesakeFirst.players.find((p) => p.key === 'michael carter');
+    // His own tackle logs, not the Bills back's rushing: no rushing range, and nothing borrowed into the Eagles' rushing sum.
+    expect(cb.ranges?.rush_yds).toBeUndefined();
+    expect(namesakeFirst.scale?.rushYds).toBeUndefined();
+    expect(namesakeFirst).toEqual(phi([carter2, carter, saquon]));
+  });
+});
+
+describe('NFL picks: `withoutSplit: false` (the site’s cocktail)', () => {
+  // Higgins: 90 yards in the three games Chase missed, 40 in the five with him; over 59.5 at -110.
+  const g = (i, recYds) => ({ gameId: `g${i}`, date: `2026-10-${String(26 - i * 2).padStart(2, '0')}`, season: 2026, type: 'REG', opp: 'PIT', recYds, rec: 5, tgt: 8, rushYds: 0, rushTd: 0, recTd: 0, retTd: 0 });
+  const higgins = { id: 'h', name: 'Tee Higgins', key: 'tee higgins', team: 'CIN', pos: 'WR', games: Array.from({ length: 8 }, (_, i) => g(i, i < 3 ? 90 : 40)), props: [{ market: 'rec_yds', line: 59.5, odds: -110, underOdds: -110 }] };
+  const chase = { id: 'c', name: 'Ja’Marr Chase', key: 'jamarr chase', team: 'CIN', pos: 'WR', games: Array.from({ length: 8 }, (_, i) => g(i, 80)).slice(3), props: [] };
+  const games = [{ id: 'g9', date: '2026-11-01T18:00Z', away: 'CIN', home: 'BAL' }];
+  const build = (out) => buildBoard({ season: 2026, week: 9, games, sheets: [], results: {}, pf: { at: '2026-10-30T13:00:00Z', data: { players: [higgins, out ? { ...chase, injury: 'Out' } : chase], defense: { teams: {}, ranks: {}, count: 32 }, injuries: { rows: out ? [{ id: 'c', name: chase.name, key: chase.key, team: 'CIN', status: 'Out' }] : [] } } } });
+  const play = (b) => Object.values(b.games[0].tables).flatMap((t) => [...t.rows, ...t.next]).find((x) => x.player === 'Tee Higgins' && x.side === 'over');
+  test('a teammate out moves no read: the chance, the rates and the average are his own', () => {
+    const plain = play(build(false)); const out = play(build(true));
+    expect(plain.without).toBeNull();
+    expect(out).toMatchObject({ p: plain.p, edge: plain.edge, ev: plain.ev, rates: plain.rates, avg: plain.avg });
+    expect(out.rates.season).toBe(0.375);
+    // The split is still read beside the play (who is out, his record without them), with no weight on the read.
+    expect(out.without).toMatchObject({ names: ['Chase'], n: 3, rate: 1, weight: 0, seasonAll: 0.375, all: { hits: 3, n: 3, rate: 1 } });
+    const b = build(true);
+    expect(b.best.map((x) => x.id)).toEqual(build(false).best.map((x) => x.id));
+    expect(b.notes.find((n) => n.startsWith('Without-teammate reads'))).toBeUndefined();
+  });
 });

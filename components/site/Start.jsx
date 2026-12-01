@@ -51,14 +51,14 @@ const PANELS = [
     copy: 'Points, rebounds, assists, threes and the combos: tonight’s best plays per game from PropFinder’s logs, lines and defense tables.',
     sub: () => 'Tonight',
     stats: (s) => [[s.games.length, 'games'], [s.plays, 'plays'], s.graded ? [`${s.hits}/${s.graded}`, 'hit', s.hits * 2 >= s.graded ? 'good' : 'bad'] : [s.finals, 'final'], [s.sheets, s.sheets === 1 ? 'sheet' : 'sheets']],
-    foot: (s) => `${s.propfinder ? 'PropFinder pulled' : 'PropFinder not pulled yet'}${s.nextStart ? ` · first tip ${fmtWhen(s.nextStart)}` : ''}`,
+    foot: (s) => `${s.propfinder ? 'PropFinder pulled' : 'PropFinder not pulled yet'}${s.nextStart ? ` · next tip ${fmtWhen(s.nextStart)}` : ''}`,
   },
   {
     key: 'nhl', code: 'NHL', title: 'NHL picks', logo: nhlLogo, withDay: false,
     copy: 'Model 3.0: tonight’s best shots and goal plays, the matchups by position, what every defense gives up, first-goal candidates and the scorecard.',
     sub: () => 'Tonight',
     stats: (s) => [[s.games.length, 'games'], [`${s.lineups}/${s.games.length || 0}`, 'lineups', s.games.length && s.lineups === s.games.length ? 'good' : ''], [s.finals, 'final']],
-    foot: (s) => `${s.refreshedAt ? `Data refreshed ${fmtWhen(s.refreshedAt, true)}` : 'Data not refreshed today'}${s.nextStart ? ` · first puck ${fmtWhen(s.nextStart)}` : ''}`,
+    foot: (s) => `${s.refreshedAt ? `Data refreshed ${fmtWhen(s.refreshedAt, true)}` : 'Data not refreshed today'}${s.nextStart ? ` · next puck drop ${fmtWhen(s.nextStart)}` : ''}`,
   },
 ];
 

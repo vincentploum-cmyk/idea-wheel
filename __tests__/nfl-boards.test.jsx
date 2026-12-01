@@ -9,7 +9,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { buildBoard } from '../lib/nfl/picks';
-import { bigChance, BIG, BIG_FILL, chanceAtMark, ladderTiers, LADDER_TIERS, markOf, markQuarterbacks, normPlayer, roleOf, spreadOf, impliedPoints, scriptOf, scriptFactor, tdTier, tdCalibrated, RANGE, SCRIPT, TD_PER_POINT, H1_SHARE, LINE_WEIGHT, TD_CAL, PARAMS, PASS, passRead, QB_RUSH, qbRushRead, RESID, RESID_UNSHRUNK, YARDS_SHRINK, TD_ENGINE, tdEngine, rzLooksOf, NFL_OUTLIERS, NFL_OUTLIER_LIST_MIN, nflOutlierMark, nflOutlierChance, TGT_SHARE, tgtShareRead, shareRead, shareText, RESID_POS, RANGE_POS, residFor } from '../lib/nfl/projections';
+import { bigChance, BIG, BIG_FILL, chanceAtMark, ladderTiers, LADDER_TIERS, markOf, markQuarterbacks, normPlayer, roleOf, spreadOf, impliedPoints, scriptOf, scriptFactor, tdTier, tdCalibrated, RANGE, SCRIPT, TD_PER_POINT, H1_SHARE, LINE_WEIGHT, TD_CAL, PARAMS, PASS, passRead, passText, QB_RUSH, qbRushRead, RESID, RESID_UNSHRUNK, YARDS_SHRINK, TD_ENGINE, tdEngine, rzLooksOf, NFL_OUTLIERS, NFL_OUTLIER_LIST_MIN, nflOutlierMark, nflOutlierChance, TGT_SHARE, tgtShareRead, shareRead, shareText, RESID_POS, RANGE_POS, residFor } from '../lib/nfl/projections';
 import { applyRosterStatus, ROSTER_OFF } from '../lib/nfl/roster-status';
 import { reproject, makeBuild, nflBoard, COCKTAIL } from '../lib/nfl/picks';
 import { envFactor } from '../lib/picks/projection';
@@ -151,6 +151,15 @@ describe('NFL projections: the passing read (2026-11-02)', () => {
     expect(passRead(starts, soft).matchup).toBeGreaterThan(1);
     expect(at({ ...soft, gp: 2 })).toBe(at({}));
     expect(at({ ...soft, held: true })).toBe(at({}));
+  });
+  test('the words give the spread back whole: a half-point line reads as ESPN writes it, for both quarterbacks', () => {
+    const text = (spread, team) => passText(passRead(starts, { odds: { spread, total: 47.5 }, team }));
+    expect(text('LAR -2.5', 'LAR')).toContain('favourite by 2.5');
+    expect(text('LAR -2.5', 'SEA')).toContain('underdog by 2.5');
+    expect(text('SEA -6.5', 'LAR')).toContain('underdog by 6.5');
+    expect(text('LAR -7.5', 'LAR')).toContain('favourite by 7.5');
+    expect(text('LAR -3', 'LAR')).toContain('favourite by 3');
+    expect(text('PK', 'LAR')).not.toMatch(/favourite|underdog/);
   });
   test('the board: the starter takes the read, his ladder on its flat spread', () => {
     const b = build();
@@ -303,6 +312,18 @@ describe('NFL board: PropFinder\'s roster status (2026-11-02)', () => {
     const walker = applyRosterStatus(withStatus({ 'Kenneth Walker': 'IR' })).data.players.find((p) => p.name === 'Kenneth Walker');
     expect(walker.injury).toBe('Out');
     expect(Object.keys(ROSTER_OFF)).toEqual(expect.arrayContaining(['IR', 'IRD', 'PUP', 'OFF_ROSTER', 'PRA', 'SUS']));
+  });
+  test('a teammate off the roster keeps his past targets in the side’s: a receiver’s share for the big games does not grow', () => {
+    // A second LAR receiver, 12 targets a game, then on IR with the injury feed silent (the case roster-status.js is for).
+    const adams = player('p8', 'Davante Adams', 'LAR', 'WR', logs((i) => ({ rec: 7, recYds: 80, tgt: 12 })), []);
+    const withAdams = (status) => ({ ...pf, data: { ...pf.data, players: [...pf.data.players, { ...adams, status }] } });
+    const big = (status) => { const b = buildBoard({ season: 2026, week: 9, games: GAMES, sheets: [], pf: withAdams(status), results: {} }); return { rows: Object.values(b.projections.rows), puka: Object.values(b.projections.rows).find((r) => r.player === 'Puka Nacua').big.rec_yds }; };
+    const act = big('ACT');
+    const ir = big('IR');
+    expect(ir.rows.map((r) => r.player)).not.toContain('Davante Adams');
+    expect(act.puka.ctx.tgtShare).toBeGreaterThan(0);
+    expect(ir.puka.ctx.tgtShare).toBe(act.puka.ctx.tgtShare);
+    expect(ir.puka.p[100]).toBe(act.puka.p[100]);
   });
 });
 
@@ -608,6 +629,11 @@ describe('NFL projections: the role word reads an absence at his own position gr
     expect(roleOf({ pos: 'WR', own: { tgt: { lift: 1.1, liftFrom: ['Derrick Henry'] } } }, ['tgt'], posOf)).toEqual([]);
     expect(roleOf({ pos: 'RB', own: { rushAtt: { lift: 3, liftFrom: ['Derrick Henry'] } } }, ['rushAtt'], posOf)).toEqual([expect.objectContaining({ why: expect.stringMatching(/^Henry out/) })]);
   });
+  test('the hover names the man, not his suffix (the injury feed’s display names carry them)', () => {
+    expect(roleOf({ health: 'In', pos: 'RB' }, [], null, ['Kenneth Walker III'])[0].why).toMatch(/^Walker out: his role may grow/);
+    expect(roleOf({ health: 'In', pos: 'WR' }, [], null, ['Marvin Harrison Jr.', 'Michael Pittman Jr.'])[0].why).toMatch(/^Harrison, Pittman out/);
+    expect(roleOf({ health: 'In', own: { tgt: { lift: 1.2, liftFrom: ['Brian Thomas Jr.'] } } }, ['tgt'])[0].why).toMatch(/^Thomas out/);
+  });
 });
 
 describe('NFL projections: the cheat sheet’s defense snapshot', () => {
@@ -668,6 +694,23 @@ describe('NFL projections: the weak spots without a cheat sheet (PropFinder’s 
     expect(s.weak.map((w) => [w.key, w.word, w.rank])).toEqual([['recWR1', 'the WR1', 2], ['recRB', 'passes to the backs', 3], ['recWR3', 'the slot receiver', 9]]);
     expect(s.strong.map((w) => [w.key, w.rank])).toEqual([['recTE', 28], ['rushYds', 25]]);   // the bottom third: ranks 21–30
     expect(pfSpots(null)).toBeNull();
+  });
+  test('with PropFinder’s depth chart (slot letters + depth, WR / 1): the slot’s spot names the man in it, the outside its WR1', () => {
+    // The live shape: depthFromRoster splits fullPosition 'WR1' into the slot 'WR' and depth 1.
+    const depth = { LAR: { WR: [{ name: 'Puka Nacua', key: 'puka nacua', depth: 1 }], TE: [{ name: 'Tyler Higbee', key: 'tyler higbee', depth: 1 }], RB: [{ name: 'Kyren Williams', key: 'kyren williams', depth: 1 }] } };
+    const d = pf.data.defense;
+    const slotted = { ...d, teams: { ...d.teams, SEA: { ...d.teams.SEA, WR1: { recYds: 120 }, WR2: { recYds: 80 } } }, ranks: { ...d.ranks, SEA: { ...d.ranks.SEA, WR1: { recYds: 1 }, WR2: { recYds: 1 } } } };
+    const b2 = buildBoard({ season: 2026, week: 9, games: GAMES, sheets: [], pf: { ...pf, data: { ...pf.data, depth, defense: slotted } }, results: {} });
+    const nacua = Object.values(b2.projections.rows).find((r) => r.player === 'Puka Nacua');
+    expect(nacua).toMatchObject({ slot: 'WR', depth: 1 });
+    const lar = b2.projections.games.find((g) => g.id === 'g1').teams.LAR;
+    const who = (key) => lar.defense.attack.find((w) => w.key === key)?.ids.map((id) => b2.projections.rows[id].player);
+    expect(who('recWR1')).toEqual(['Puka Nacua']);
+    // The cheat sheet's zones on the same chart: the outside reads the WR1.
+    const snapshot = { of: 'SEA', ranks: { passYds: 31, rushYds: 22, rushYpp: 25, short: { l: 22, m: 30, r: 31 }, long: { l: 27, m: 21, r: 26 } }, coverage: { man: 11.1, zone: 88.9, c3: 33.3 }, tiles: 9 };
+    const b3 = buildBoard({ season: 2026, week: 9, games: GAMES, sheets: [{ id: 's1', fileName: 'NFL_2026_W9_detailed.pdf', rows: [], meta: { defense: { LAR: snapshot } } }], pf: { ...pf, data: { ...pf.data, depth } }, results: {} });
+    const lar3 = b3.projections.games.find((g) => g.id === 'g1').teams.LAR;
+    expect(lar3.defense.attack.find((w) => w.key === 'shortR')?.ids.map((id) => b3.projections.rows[id].player)).toContain('Puka Nacua');
   });
 });
 

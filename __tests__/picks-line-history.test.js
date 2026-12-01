@@ -30,6 +30,23 @@ describe('carryForward', () => {
     expect(notYet.pull.data.players).toEqual([]);
   });
 
+  test('a line taken down for a pull keeps where it opened', () => {
+    const now1 = '2026-11-23T14:47:00Z'; const now2 = '2026-11-23T22:23:00Z'; const now3 = '2026-11-23T23:40:00Z';
+    const pts = { market: 'pts', line: 24.5, odds: -110, underOdds: -110 };
+    const reb = { market: 'reb', line: 7.5, odds: -110, underOdds: -110 };
+    const last = [{ key: 'a', team: 'LAL', props: [{ market: 'pts', line: 21.5, odds: -115, underOdds: -105 }, { ...reb, line: 6.5 }] }];
+    const first = carryForward(null, pull(now1, [{ key: 'a', team: 'LAL', props: [pts, reb] }]), { games, now: now1 }).pull;
+    // The market alone is missing from the middle pull, then the player with it.
+    for (const middle of [[{ key: 'a', team: 'LAL', props: [reb] }], []]) {
+      const second = carryForward(first, pull(now2, middle), { games, now: now2 }).pull;
+      const third = carryForward(second, pull(now3, last), { games, now: now3 });
+      const by = Object.fromEntries(third.pull.data.players[0].props.map((r) => [r.market, r]));
+      expect(by.pts.open).toEqual({ line: 24.5, odds: -110, underOdds: -110, at: now1 });
+      expect(by.reb.open).toMatchObject({ line: 7.5, at: now1 });
+      expect(third.carried.opened).toBe(2);
+    }
+  });
+
   test('moveOf: the side’s implied chance now less at the open, or the line’s move', () => {
     const row = { line: 24.5, odds: -130, underOdds: 105, open: { line: 24.5, odds: -110, underOdds: -110 } };
     expect(moveOf(row, 'over', impliedProb).price).toBeCloseTo(0.565 - 0.524, 2);
@@ -37,3 +54,23 @@ describe('carryForward', () => {
     expect(moveOf({ ...row, line: 25.5 }, 'over', impliedProb)).toEqual({ line: 1, price: null });
   });
 });
+
+describe('two players of one name on the slate', () => {
+  test('each keeps his own open line (the key is the name alone, so the team is part of it)', () => {
+    const pull = { at: '2026-11-28T14:00:00Z', data: { players: [
+      { key: 'jalen williams', team: 'OKC', props: [{ market: 'pts', line: 20.5, odds: -110, underOdds: -110 }] },
+      { key: 'jalen williams', team: 'DEN', props: [{ market: 'pts', line: 6.5, odds: -115, underOdds: -105 }] },
+    ] } };
+    const { pull: out, carried } = carryForward(null, pull, { games: [] });
+    expect(out.data.players.map((p) => p.props[0].open.line)).toEqual([20.5, 6.5]);
+    expect(carried.opened).toBe(0);
+    // The next pull: each keeps his own open, not the other's.
+    const next = { at: '2026-11-28T18:00:00Z', data: { players: [
+      { key: 'jalen williams', team: 'DEN', props: [{ market: 'pts', line: 7.5, odds: -110, underOdds: -110 }] },
+      { key: 'jalen williams', team: 'OKC', props: [{ market: 'pts', line: 21.5, odds: -110, underOdds: -110 }] },
+    ] } };
+    const again = carryForward(out, next, { games: [] }).pull;
+    expect(again.data.players.map((p) => [p.team, p.props[0].open.line])).toEqual([['DEN', 6.5], ['OKC', 20.5]]);
+  });
+});
+

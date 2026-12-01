@@ -76,6 +76,22 @@ describe('the first-basket record and the board', () => {
     expect(board).toMatchObject({ date: '2026-10-26', count: 10, recorded: 2, priced: 1, edgeUsed: FIRST_POSSESSION_EDGE });
     expect(board.games[0].candidates[0].p).toBeGreaterThanOrEqual(board.games[0].candidates[1].p);
   });
+  test('the score is the chance × 4 on 0–100: a chance over 25% reads 100', () => {
+    const g = (i) => ({ gameId: `g${i}`, date: `2026-10-${10 + i}`, season: 2026, type: 'REG', min: 32, fga: 12, fgm: 6, pts: 14 });
+    const mk = (name, team, pos) => ({ id: name, name, key: name.toLowerCase(), team, pos, games: [0, 1, 2, 3, 4].map(g), props: [] });
+    const players = [['Star One', 'PG'], ['Two Guard', 'SG'], ['Three Wing', 'SF'], ['Four Forward', 'PF'], ['Five Centre', 'C']].map(([n, pos]) => mk(n, 'MIA', pos))
+      .concat([['Aa Bb', 'PG'], ['Cc Dd', 'SG'], ['Ee Ff', 'SF'], ['Gg Hh', 'PF'], ['Ii Jj', 'C']].map(([n, pos]) => mk(n, 'DAL', pos)));
+    // 8 first baskets in 15 starts: his own rate (53%) in at 15 / 25 lifts him past 25%.
+    const record = { games: 15, players: { 1: { espnId: '1', name: 'Star One', team: 'MIA', starts: 15, fb: 8, fp: 8, firstShots: 0, jumps: 0, jumpsWon: 0 } }, teams: {}, possessionEdge: null };
+    const out = gameCandidates({ id: 'x', date: '2026-11-30T00:00Z', away: 'DAL', home: 'MIA', final: false }, { pfPlayers: players, depth: null, record });
+    const star = out.candidates.find((c) => c.name === 'Star One');
+    expect(star.p).toBeGreaterThan(0.25);
+    expect(star.score).toBe(100);
+    expect(out.candidates[0]).toBe(star);   // still ordered by the chance
+    for (const c of out.candidates) expect(c.score).toBeLessThanOrEqual(100);
+    const other = out.candidates.find((c) => c.name === 'Two Guard');
+    expect(other.score).toBe(Math.round(other.p * 400));
+  });
   test('the pull keeps the book’s first-basket price on a player, never as a market', () => {
     const p = { id: 1, name: 'Davion Mitchell', team: { code: 'MIA' }, positionAbbreviation: 'PG', stats: [], odds: [
       { market: 'First Basket', sportsbook: 'dk', price: 1200 }, { market: 'First Basket Scorer', sportsbook: 'fd', price: 1100 }, { market: 'Team First Basket', sportsbook: 'dk', price: -110 },
@@ -85,5 +101,33 @@ describe('the first-basket record and the board', () => {
     expect(m.firstBasket).toEqual({ odds: 1200, book: 'dk', books: 2 });
     expect(m.props.map((x) => x.market)).toEqual(['pts']);
     expect(mapPlayers([{ ...p, odds: [] }])[0].firstBasket).toBeUndefined();
+  });
+});
+
+// The tab's Whole slate view lists every game's starters together, each row carrying its game's `final`
+// (`gameFinal`): a finished game's rows are graded there as in the By game view.
+describe('the first-basket table', () => {
+  const React = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const { Table } = require('../components/nba/NbaFirstBasket');
+  const cand = (name, hit, gameFinal) => ({
+    key: name.toLowerCase(), name, team: 'MIA', opp: 'DAL', venue: 'H', pos: 'PG', slot: 'PG', source: 'depth', espnId: null, fga: 10, fgPct: 0.5,
+    attShare: 0.2, finish: 1, firstShots: 0, empShare: null, share: 0.2, own: { starts: 0, fb: 0, fp: 0, rate: null, weight: 0 },
+    tip: { p: 0.5, from: 'none', centre: null, jumps: null, team: null }, pTeam: 0.5, modelP: 0.1, p: 0.1, fair: 900, odds: null, book: null, books: 0, implied: null, edge: null, score: 40, hit, gameFinal,
+  });
+  const rows = (html) => html.split('<tr').slice(2);   // the head's row first
+
+  test('the Whole slate grades the rows of a finished game, not those of a game still to finish', () => {
+    const html = renderToStaticMarkup(React.createElement(Table, { list: [cand('Scored First', true, true), cand('Missed', false, true), cand('Still On', null, false)], onOpen: () => {} }));
+    const [a, b, c] = rows(html);
+    expect(a).toContain('is-hit');
+    expect(b).toContain('is-miss');
+    expect(c).not.toMatch(/is-hit|is-miss/);
+  });
+
+  test('the By game view grades on its game’s final', () => {
+    const list = [cand('Scored First', true), cand('Missed', false)];
+    expect(renderToStaticMarkup(React.createElement(Table, { list, onOpen: () => {}, final: true }))).toMatch(/is-hit[\s\S]*is-miss/);
+    expect(renderToStaticMarkup(React.createElement(Table, { list, onOpen: () => {}, final: false }))).not.toMatch(/is-hit|is-miss/);
   });
 });

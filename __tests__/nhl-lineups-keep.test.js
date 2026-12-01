@@ -14,9 +14,13 @@ jest.mock('../lib/nhl-store', () => ({
 }));
 const mockSchedule = [{ id: 2026020220, away: 'EDM', home: 'NYI', startTimeUTC: '2026-10-31T18:00:00Z', state: 'FUT' }];
 let mockPreview = null;
+// A gate holds a read open until the test lets it go (two reads of the same date overlapping).
+let mockPreviewGate = null;
+let mockImageGate = null;
+const mockGate = () => { const g = {}; g.reached = new Promise((r) => { g.hit = r; }); g.wait = new Promise((r) => { g.open = r; }); return g; };
 jest.mock('../lib/nhl-data/api', () => ({
   fetchSchedule: async () => mockSchedule,
-  fetchPreview: async () => mockPreview,
+  fetchPreview: async () => { if (mockPreviewGate) { mockPreviewGate.hit(); await mockPreviewGate.wait; } return mockPreview; },
   fetchBoxscore: async () => null,
   fetchPlayByPlay: async () => null,
   isFinal: () => false,
@@ -24,6 +28,12 @@ jest.mock('../lib/nhl-data/api', () => ({
 jest.mock('../lib/nhl-data/gamedaytweets', () => ({
   ...jest.requireActual('../lib/nhl-data/gamedaytweets'),
   fetchTeamLines: async (abbr) => { throw new Error(`gamedaytweets answered 403 for ${abbr} (cloudflare challenge)`); },
+  // A posted page ('EDM-PAGE') reads as the lines in `mockPageLines`.
+  latestTeamLines: (html, ...rest) => (html === 'EDM-PAGE' ? mockPageLines : jest.requireActual('../lib/nhl-data/gamedaytweets').latestTeamLines(html, ...rest)),
+}));
+let mockPageLines = null;
+jest.mock('../lib/nhl-data/lineup-image', () => ({
+  lineupImageLines: async () => { if (mockImageGate) { mockImageGate.hit(); await mockImageGate.wait; } return { images: {}, log: [] }; },
 }));
 jest.mock('../lib/nhl-data/rosters', () => ({ loadPlayers: async () => ({ players: {} }), updateRosters: async () => null }));
 // Daily Faceoff's pages (the fallback for lines) are not this test's subject: no page is asked for.
@@ -42,8 +52,9 @@ jest.mock('../lib/nhl-data/autorun', () => ({ autoRunModel: async () => ({ ran: 
 jest.mock('../lib/nhl-data/propfinder-api', () => ({ pullPropfinder: async () => null, ensurePropfinderSlate: async () => null, propfinderConfigured: () => false, PF_PULL_META: 'x' }));
 jest.mock('../lib/nhl-data/picks', () => ({ buildPicks: async () => { throw new Error('not in this test'); } }));
 
-const { ingestLineups, keepPreview } = require('../lib/nhl-data/ingest');
-const { previewLineupTeams } = require('../lib/nhl-data/lineups');
+const { ingestLineups, ingestGdtPages, keepPreview } = require('../lib/nhl-data/ingest');
+const { previewLineupTeams, lineupRows } = require('../lib/nhl-data/lineups');
+const { parseLineupRows } = require('../lib/nhl-data/positions');
 const { confirmsSameLines } = require('../lib/nhl-data/gamedaytweets');
 
 const DATE = '2026-10-31';
@@ -52,7 +63,8 @@ const EDM_TWEET = { players: { 'leon draisaitl': { name: 'Leon Draisaitl', id: 8
 const NHL_PREVIEW_MD = '## **OILERS (9-2-2) at ISLANDERS (7-4-2)**\n\n**Oilers projected lineup**\n\nVasily Podkolzin -- Connor McDavid -- Leon Draisaitl\n\n**Islanders projected lineup**\n\nSimon Holmstrom -- Bo Horvat -- Kyle Palmieri\n\n**Status report**';
 const CLUB_PREVIEW_MD = '### **PROJECTED LINEUP**\n\nSimon Holmström – Bo Horvat – Kyle Palmieri\n\nIlya Sorokin';
 
-beforeEach(() => { mockFiles.clear(); mockSnapped.length = 0; mockPreview = null; });
+beforeEach(() => { mockFiles.clear(); mockSnapped.length = 0; mockDfAsked.length = 0; mockPreview = null; mockPreviewGate = null; mockImageGate = null; mockPageLines = null; });
+const CLUB_STORY = { slug: 'game-preview-islanders-vs-oilers-oct-31-2026', updated: '2026-10-31T05:00:00Z', markdown: CLUB_PREVIEW_MD, teams: 0 };
 
 describe('the lineup read keeps what it cannot re-read', () => {
   test('a full read (no window) keeps the posted tweets when its own GameDayTweets reads are refused', async () => {
@@ -75,6 +87,69 @@ describe('the lineup read keeps what it cannot re-read', () => {
     const g = JSON.parse(mockFiles.get(PATH)).games[0];
     expect(g.rows).toEqual(earlier.rows);
     expect(g.reread.rows).toBe(0);
+  });
+
+  test("a club site's preview naming no team is no lineup: both teams go to Daily Faceoff", async () => {
+    mockPreview = CLUB_STORY;   // NHL.com's own story not posted yet (the morning read, WPG @ NYI 2026-11-27)
+    const r = await ingestLineups(DATE);
+    expect(mockDfAsked).toEqual([['EDM', 'NYI']]);
+    expect(r.withLineups).toBe(0);
+    expect(JSON.parse(mockFiles.get(PATH)).games[0].rows).toEqual([]);
+  });
+
+  test("a club site's preview never replaces NHL.com's lineup read earlier", async () => {
+    mockPreview = { slug: 'edmonton-oilers-new-york-islanders-game-preview-october-31-2026', updated: '2026-10-30T17:17:51.35Z', markdown: NHL_PREVIEW_MD };
+    await ingestLineups(DATE);
+    const before = JSON.parse(mockFiles.get(PATH)).games[0];
+    mockPreview = CLUB_STORY;   // NHL.com's story failed to load on the re-read, the club's loaded
+    await ingestLineups(DATE, { settle: true });
+    const g = JSON.parse(mockFiles.get(PATH)).games[0];
+    expect(Object.keys(parseLineupRows(g.rows)).sort()).toEqual(['EDM', 'NYI']);
+    expect(g.linesAt).toEqual(before.linesAt);
+    expect(g.reread.slug).toBe(CLUB_STORY.slug);
+  });
+
+  test('Daily Faceoff is asked per team: for the team the stored rows do not name', async () => {
+    // Rows stored before the club story was read as no lineup name no team: both teams are asked.
+    mockFiles.set(PATH, JSON.stringify({ date: DATE, games: [{ gameId: 2026020220, away: 'EDM', home: 'NYI', slug: CLUB_STORY.slug, rows: lineupRows(CLUB_PREVIEW_MD) }], gdt: {} }));
+    await ingestLineups(DATE);
+    expect(mockDfAsked).toEqual([['EDM', 'NYI']]);
+    // A preview naming the Oilers alone: the Islanders still fall back.
+    mockFiles.clear(); mockDfAsked.length = 0;
+    mockPreview = { slug: 's', updated: '2026-10-31T12:00:00Z', markdown: '**Oilers projected lineup**\n\nVasily Podkolzin -- Connor McDavid -- Leon Draisaitl' };
+    await ingestLineups(DATE);
+    expect(mockDfAsked).toEqual([['NYI']]);
+  });
+
+  test('a page post that lands while a lineup read is fetching survives the read', async () => {
+    mockPageLines = EDM_TWEET;
+    mockPreview = { slug: 'edmonton-oilers-new-york-islanders-game-preview-october-31-2026', updated: '2026-10-30T17:17:51.35Z', markdown: NHL_PREVIEW_MD };
+    mockPreviewGate = mockGate();
+    const read = ingestLineups(DATE);
+    await mockPreviewGate.reached;   // the read has its stored copy and is out fetching
+    await ingestGdtPages(DATE, { EDM: 'EDM-PAGE' });
+    expect(JSON.parse(mockFiles.get(PATH)).gdt.EDM.players).toBeTruthy();
+    mockPreviewGate.open();
+    await read;
+    const stored = JSON.parse(mockFiles.get(PATH));
+    expect(stored.gdt.EDM.players).toEqual(EDM_TWEET.players);   // not the read's 403
+    expect(stored.games[0].rows.length).toBeGreaterThan(0);
+    expect(mockSnapped.filter((l) => l.date === DATE).at(-1).gdt.EDM.players).toBeTruthy();
+  });
+
+  test('a lineup read that completes while a page post reads the graphics keeps its previews', async () => {
+    mockPageLines = EDM_TWEET;
+    mockPreview = { slug: 'edmonton-oilers-new-york-islanders-game-preview-october-31-2026', updated: '2026-10-30T17:17:51.35Z', markdown: NHL_PREVIEW_MD };
+    mockImageGate = mockGate();
+    const post = ingestGdtPages(DATE, { EDM: 'EDM-PAGE' });
+    await mockImageGate.reached;
+    await ingestLineups(DATE);
+    mockImageGate.open();
+    await post;
+    const stored = JSON.parse(mockFiles.get(PATH));
+    expect(stored.games[0].rows.length).toBeGreaterThan(0);
+    expect(stored.gdt.EDM.players).toEqual(EDM_TWEET.players);
+    expect(mockSnapped.filter((l) => l.date === DATE).at(-1).games[0].rows.length).toBeGreaterThan(0);   // (the post also settles the day before)
   });
 
   test("keepPreview: the lines' own times — first seen as they stand, and revised — not the page's moving stamp", () => {

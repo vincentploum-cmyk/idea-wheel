@@ -18,9 +18,13 @@ export async function GET(request) {
   const auth = await authorize(request);
   if (!auth.ok) return auth.response;
   const url = new URL(request.url);
+  // A real date, checked before addDays reads it: an impossible one throws there (toISOString of an Invalid Date).
+  const okDate = (s) => DATE_RE.test(s) && Number.isFinite(Date.parse(`${s}T12:00:00Z`));
+  const bad = () => Response.json({ error: 'bad date range' }, { status: 400 });
   const to = url.searchParams.get('to') || addDays(todayET(), -1);
+  if (!okDate(to)) return bad();
   const from = url.searchParams.get('from') || addDays(to, -13);
-  if (!DATE_RE.test(from) || !DATE_RE.test(to) || from > to) return Response.json({ error: 'bad date range' }, { status: 400 });
+  if (!okDate(from) || from > to) return bad();
   const dates = [];
   for (let d = from; d <= to && dates.length < MAX_DAYS; d = addDays(d, 1)) dates.push(d);
   const out = [];

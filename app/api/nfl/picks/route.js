@@ -5,9 +5,10 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
 
-// The NFL board for a week: ?season=2026&week=7[&type=2|3], or ?date=YYYY-MM-DD, or this week.
+// The NFL board for a week: ?season=2026&week=7[&type=2|3], or ?date=YYYY-MM-DD, or this week. Admin session or the
+// sync token (tools/nfl-projections.mjs).
 export async function GET(request) {
-  const auth = await authorize(request);
+  const auth = await authorize(request, { allowToken: true });
   if (!auth.ok) return auth.response;
   const url = new URL(request.url);
   const date = url.searchParams.get('date');
@@ -18,6 +19,7 @@ export async function GET(request) {
     return Response.json(board, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (err) {
     console.error('[nfl] board failed:', err);
+    if (err?.status === 400) return Response.json({ error: err.message }, { status: 400 });   // a week the query names that is no real week (resolveWeek)
     return Response.json({ error: 'board_failed', detail: err.message }, { status: 500 });
   }
 }

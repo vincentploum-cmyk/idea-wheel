@@ -17,6 +17,17 @@ const GROUP_OF = { C: 'Forwards', LW: 'Forwards', RW: 'Forwards', D: 'Defense', 
 const GROUPS = ['Forwards', 'Defense', 'Goalies'];
 const PAGE = 150;
 
+/** The dates "Update preseason games" walks: September 15 to October 15 (the preseason is over by then) of the
+ *  season's start year, seasons running July to June as `seasonYearOf`, up to today. From January the
+ *  preseason is last autumn's; in July to mid-September nothing yet. */
+export function preseasonDates(now = new Date()) {
+  const y = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
+  const end = Math.min(now.getTime(), Date.UTC(y, 9, 15));
+  const dates = [];
+  for (let d = Date.UTC(y, 8, 15); d <= end; d += 86400000) dates.push(new Date(d).toISOString().slice(0, 10));
+  return dates;
+}
+
 function fmt(iso) {
   if (!iso) return '—';
   return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -287,14 +298,20 @@ function DatabasePanel() {
 
   useEffect(() => { load(); }, [load]);
 
-  // The defense table is only needed once a team is picked; fetch it once.
+  // The defense table and MoneyPuck's team data are only needed once a team is picked; fetch each once. One effect
+  // each: with one shared guard, the defense answer landing first re-ran the effect and dropped MoneyPuck's.
   useEffect(() => {
     if (!team || defense) return;
     let live = true;
     fetch('/api/nhl/data/defense', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (live && j) setDefense(j); }).catch(() => {});
-    fetch('/api/nhl/data/moneypuck', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (live && j) setMp(j); }).catch(() => {});
     return () => { live = false; };
   }, [team, defense]);
+  useEffect(() => {
+    if (!team || mp) return;
+    let live = true;
+    fetch('/api/nhl/data/moneypuck', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (live && j) setMp(j); }).catch(() => {});
+    return () => { live = false; };
+  }, [team, mp]);
 
   const fetchMedia = async () => {
     setBusy(true);
@@ -331,10 +348,7 @@ function DatabasePanel() {
 
   const loadPreseason = async () => {
     setBusy(true);
-    const today = new Date();
-    const start = new Date(Date.UTC(today.getUTCFullYear(), 8, 15)); // Sep 15
-    const dates = [];
-    for (let d = start; d <= today; d = new Date(d.getTime() + 86400000)) dates.push(d.toISOString().slice(0, 10));
+    const dates = preseasonDates();
     let games = 0;
     for (let i = 0; i < dates.length; i++) {
       setMsg(`Loading preseason games… ${dates[i]} (${i + 1}/${dates.length})`);

@@ -16,8 +16,9 @@
   team is named through the roster (the logo is not text: the column's players matched against the
   slate's PropFinder pull, or the nearest night's, `nearSlates` ±3 days; the schedule fills the
   other side), the tiles are read by grid position (five rows PG · SG · SF · PF · C, four columns
-  pts · reb · ast · tpm, `parseTiles`; "d0th" / "qth" = 10th) as what the column's opponent gives
-  up (`meta.oppRanks`), the table's header fixes the columns and each player's name joins the
+  pts · reb · ast · tpm, `parseTiles`; "d0th" / "qth" = 10th) as the column's OWN team's defense
+  (the 2026-10-26 sheet captions the grid "Phoenix Suns's defense allows:"), filed under the other team of the page as what
+  it faces (`meta.oppRanks`: until 2026-11-30 each side read its own defense, and stored sheets need `?reread=`; two columns named for teams that do not play each other are paired by the schedule), the table's header fixes the columns and each player's name joins the
   fragments around his numbers; averages and minutes get their dropped point and colon back
   (`fixAvg`: "38" → 3.8, "1156" → 11.5; `fixMinutes`: "2744" → 27.7). Rows are mentions (market
   null, group `players`, `avg: { min, pts, reb, ast, tpm }`), so the board marks the sheet's
@@ -93,7 +94,7 @@
   third — green "a lot of", amber "an average number of", red "few". The chips: a **Q1** badge on the name line for points,
   rebounds, assists and threes (`Q1Badge`; none for steals and blocks), `p.q1[stat]` from `q1Read(q1Book(results, { through }),
   player, opp)` in `lib/nba/quarter.js`, put on the board by `boardFor` in `lib/nba/store.js` (`withQ1Reads` over the season's
-  stored ESPN results before the slate, `seasonResults`; the book kept while the date and the results (id + `storedAt`) are the same, the decorated board per built board so its identity holds): the opponent's 1st-quarter
+  stored ESPN results before the slate, `seasonResults`; the book kept while the date and the results (id + `storedAt`) are the same, the decorated games per built `board.games`, so their identity holds): the opponent's 1st-quarter
   figure allowed a game ranked among teams with `Q1_MIN_TEAM_GAMES` = 3, plus the player's own 1st quarter a game ranked in
   his ESPN group (guards / forwards / centers) with `Q1_MIN_PLAYER_GAMES` = 5, each by third (+1 / 0 / -1), the sum green at
   +1 or more, amber at 0, red at -1 or less, the read on the hover (the NHL's `periodRead` rule). Results stored before the
@@ -250,7 +251,9 @@
   `{ key, player, team, opp, venue, market }`): the top bar (logo, position, tonight's game, PTS /
   REB / AST a game this season), market tabs with the hit rate for the pressed split, the Over +
   line block with the board's chance, price and sheet check for that line (the line menu lists the
-  book's ladder with its prices, his plays' lines and ±3 around the one shown) and his projection for
+  book's ladder with its prices, his plays' lines and ±3 around the one shown; its "main" is the pull's line, `pricedLines`,
+  whatever a book flagged; the w/o sentence, `withoutText`, says the split is not in the projection and names the w/o
+  edge flag; the "tonight" hover names the recipe's rate × minutes when the board reads one, `ownText`) and his projection for
   tonight — the board's (`board` in the `/api/nba/player` payload: his entry on the slate's board from
   `boardFor`, `envPos`, `scale`, `ranges`, `ladders`, `plays`, so the card shows the same figure, ladder
   rungs and lines whichever view opened it, the shuffle's rows included; `projectFor` on the season
@@ -289,7 +292,10 @@
   lines tonight" (every play the board has on him, click one to draw it).
   Data: `GET /api/nba/player?key&date` → `playerFor` in `lib/picks/store.js` (the slate's PropFinder
   pull: his logs newest first, his props with their ladders, the game, the opponent's rows with ranks,
-  `league` and `windows`); the plays ride in from the opener. Hit rates and splits are
+  `league` and `windows`); the plays ride in from the opener. The pull goes through RotoWire's lineup outs and the box
+  scores as the board's does (a player the lineups rule out is Out on his card, his teammates' cards read without him), and
+  the payload's `board` entry carries the side player's `woSplit`, `out`, `minutes`, `lineup` and `recipe` (until 2026-11-30 the
+  with / without glance vanished as the payload landed). Hit rates and splits are
   computed in the card (`hitRate`, `splitGames`: season = this season's games from his first,
   else his last 82). Usage rate, rebound chances and potential assists (PropFinder's
   player-summary figures) are read per game row as optional `FIELDS` (`usg`, `rebCh`, `potAst`;
@@ -330,12 +336,16 @@
   UTA, `fixtures/espn-nba-summary-por-uta.json`), `nba-propfinder-pull.test.js` (the pull against a stand-in API).
 - **First basket** (`#firstbasket`, `components/nba/NbaFirstBasket.jsx`, `GET /api/nba/firstbasket?date[&backfill=0]`,
   `firstBasketFor` in `lib/nba/store.js`, the model in `lib/nba/firstbasket.js`; Vincent's ask, 2026-10-27, after
-  PropFinder's First Basket page): who scores the first field goal of each game. ESPN's summary carries the plays, so
+  PropFinder's First Basket page): who scores the first field goal of each game (both views grade a finished game's rows;
+  the score is held to 100). ESPN's summary carries the plays, so
   `parseOpening` in `lib/nba/espn.js` stores with every box score an `opening` — the tip (the two jumpers, who gained
   possession, by team), the first basket (scorer, team, 2 or 3), the first points (a free throw counts) and each team's
   first shot (`__tests__/fixtures/espn-nba-summary-plays.json` is DAL at MIA of 2026-10-26, trimmed); results stored
   before it lack it and the tab's load reads a dozen of them again from ESPN each time (`MAX_BACKFILL`, `missing` in
-  the payload says how many remain; a summary without plays is marked `openingMissing`). The season's record
+  the payload says how many remain; a summary without plays is marked `openingMissing`, once, and not rewritten on later loads). The tab's record is the
+  nights before the slate (`r.date < slate.date`), so a finished night's list is never re-ranked with its own first basket;
+  `countedGames` leaves out preseason games and games that will never be final (postponed, cancelled; `parseScoreboard`
+  drops those events), and a stored night with nothing to grade is neither stored nor counted missing. The season's record
   (`firstBasketRecord` over the season's stored results, ten minutes a cache): per player (ESPN id, joined to the pull
   by `normName`) his starts, first baskets, first points, first shots and jump balls won / jumped; per team its tips,
   first baskets scored and conceded; and how often the team with first possession scored first. Each starter (the
@@ -512,7 +522,7 @@
   2026-11-24**: PropFinder's `gameDate` is UTC and the pull kept its date, so an evening ET game carries the next day and the
   flag fired on the team that played two nights ago (2,438 of 2,652 flags). The pull now keeps the ET night as `day`
   (`etDayOf`, `lib/picks/propfinder.js`), the flag reads it (`playedLastNight`, `lib/picks/board.js`; an older pull: a log
-  dated the slate itself, not tonight's opponent), and so does the scorecard's `asOf`. Open, his call: the assists chance
+  dated the slate itself, not tonight's opponent), and so does the scorecard's `asOf`, and the card's per-game bars. Open, his call: the assists chance
   × 0.82 odds on the second night (33 site nights: 369 → 358 misses, those rows 56% → 63%), points / rebounds likewise,
   hiding the thin column, a higher strong floor. `__tests__/nba-games.test.jsx`, `__tests__/played-last-night.test.js`.
 - **The projections graded, and the big nights explained** (Vincent, 2026-11-24: "focus on getting the numbers right in
@@ -582,7 +592,8 @@
   2026-10-31: "create a new view with best cheat sheet matchups per game"): per game the cheat sheet's soft tiles — the
   cells of each side's `allowed` table carrying the sheet's rank (`sheet`, 1 = the opponent gives up the most of 30) for
   points, rebounds, assists or threes at a position, the top `SHEET_SOFT` = 10 — both sides ranked together, the sheet's
-  rank first, then whether PropFinder's season table puts the cell in its soft third too (`agree`), then PropFinder's
+  rank first, then whether PropFinder's season table puts the cell in its soft third too (`agree`; null, as `pfRank`, on a
+  night whose table is the sheet's own tiles, `allowed.from === 'sheet'`), then PropFinder's
   rank; each row with PropFinder's figure, rank and the league's, and the side's active players at that spot (`envPos`,
   the highest projection first, `PER_SPOT` = 3): his projection for the stat, the book's main line with the board's chance,
   the price and the edge, and "best bet" when the play is in `board.best`; a player opens his card. Six rows a game, then

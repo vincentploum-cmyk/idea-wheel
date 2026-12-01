@@ -71,13 +71,16 @@ describe('the board’s reads', () => {
 
 describe('the Model tab’s rows and the rink’s chips print the board’s read', () => {
   const reads = boardReadsOf(payload([skaterRow(cand({ p4: 0.3, p1g: 0.3 }))]));
-  const runRow = { name: 'Connor McDavid', team: 'Oilers', pos: 'C', lambdaS: 3.4, lambdaG: 0.94, p2s: 0.85, p3s: 0.66, p4s: 0.44, p5s: 0.26, p1g: 0.61, p2g: 0.24, p1p: 0.7, gateOpen: true, attackScore: 54 };
+  const runRow = { name: 'Connor McDavid', team: 'Oilers', pos: 'C', lambdaS: 3.4, lambdaG: 0.94, p2s: 0.85, p3s: 0.66, p4s: 0.44, p5s: 0.26, p1g: 0.61, p2g: 0.24, p3g: 0.07, p1p: 0.7, gateOpen: true, attackScore: 54 };
   test('a result row keeps everything the run said and prints the board’s figures, the run’s own under `run`', () => {
     const [row, other] = withBoardRows([runRow, { name: 'Zach Hyman', team: 'EDM', p1g: 0.3 }], reads);
     expect(row).toMatchObject({ name: 'Connor McDavid', team: 'Oilers', pos: 'C', gateOpen: true, attackScore: 54, p1p: 0.7, lambdaS: 3.4, lambdaG: 0.36, p2s: 0.83, p3s: 0.52, p4s: 0.3, p1g: 0.3, board: { calibrated: 'board', source: 'model' } });
     expect(row.p5s).toBe(reads['EDM|connor mcdavid'].p5);
     expect(row.p2g).toBe(reads['EDM|connor mcdavid'].p2g);
-    expect(row.run).toEqual({ lambdaS: 3.4, lambdaG: 0.94, p2s: 0.85, p3s: 0.66, p4s: 0.44, p5s: 0.26, p1g: 0.61, p2g: 0.24 });
+    // 3+ goals is the board's too, off the same λ, never above its 2+ (the run's 0.07 beside the board's 2+ read 3G over 2G).
+    expect(row.p3g).toBe(reads['EDM|connor mcdavid'].p3g);
+    expect(row.p3g).toBeLessThanOrEqual(row.p2g);
+    expect(row.run).toEqual({ lambdaS: 3.4, lambdaG: 0.94, p2s: 0.85, p3s: 0.66, p4s: 0.44, p5s: 0.26, p1g: 0.61, p2g: 0.24, p3g: 0.07 });
     // A skater the board has no read for (not dressed tonight) stays as the run stated him.
     expect(other).toEqual({ name: 'Zach Hyman', team: 'EDM', p1g: 0.3, board: null });
     // Printing twice keeps the run's own figures, not the printed ones.

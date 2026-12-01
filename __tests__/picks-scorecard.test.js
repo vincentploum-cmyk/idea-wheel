@@ -97,6 +97,11 @@ describe('grading a slate', () => {
     expect(summarize([{ key: 'x', label: 'x', games: 2, finals: 0, graded: 0, plays: [], rungs: [] }]).slates).toBe(1);
     expect(summarize([]).all).toMatchObject({ n: 0, said: null, ret: null });
   });
+  test('an edge of exactly 0 (or -0) is no edge; the other bands keep their lower bound', () => {
+    const play = (edge) => ({ market: 'pts', p: 0.6, hit: 1, odds: -150, implied: 0.6, edge, onBoard: true });
+    const report = summarize([{ key: 'x', label: 'x', games: 1, finals: 1, graded: 1, plays: [0, -0, 0.001, 0.03, 0.06, null].map(play), rungs: [] }]);
+    expect(Object.fromEntries(report.edges.map((b) => [b.key, b.all.n]))).toEqual({ e_neg: 2, e0: 1, e3: 1, e6: 1 });
+  });
   test('the w/o edge plays graded against their price', () => {
     // A board play flagged with a without-teammates edge (board.js WO_EDGE) carries it into the record …
     const wb = { games: [{ id: 'g1', final: true, tables: {}, sides: { BOS: { team: 'BOS', opp: 'NY', venue: 'A', players: [{ player: 'Jaylen Brown', key: 'jaylen brown', plays: [

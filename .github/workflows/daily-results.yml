@@ -33,7 +33,9 @@ jobs:
           DATE="${{ github.event.inputs.date }}"; [ -z "$DATE" ] && DATE=$(TZ=America/New_York date -d yesterday +%F)
           echo "DATE=$DATE" >> "$GITHUB_ENV"
           mkdir -p out
-          get() { local c; c=$(curl -sS --max-time 290 -H "Authorization: Bearer $NHL_ACTIONS_TOKEN" -o "out/$1.json" -w '%{http_code}' "$2" || echo 000); echo "$1: $c $(du -h "out/$1.json" 2>/dev/null | cut -f1)"; [ "$c" = 200 ] || head -c 300 "out/$1.json"; }
+          # A sport that cannot be reached must not stop the step (curl writes no file on a connection error, and the
+          # failed `head` used to end it there): the others are still read and the summary says "not fetched".
+          get() { local c; c=$(curl -sS --max-time 290 -H "Authorization: Bearer $NHL_ACTIONS_TOKEN" -o "out/$1.json" -w '%{http_code}' "$2" || true); [ -n "$c" ] || c=000; echo "$1: $c $(du -h "out/$1.json" 2>/dev/null | cut -f1)"; [ "$c" = 200 ] || head -c 300 "out/$1.json" 2>/dev/null || true; }
           get nhl "https://ideareels.io/api/nhl/data/scorecard?from=$DATE&to=$DATE&rows=1"
           get nba "https://ideareels.io/api/nba/scorecard?from=$DATE&to=$DATE&rows=1"
           get nfl "https://ideareels.io/api/nfl/scorecard?date=$DATE&rows=1"

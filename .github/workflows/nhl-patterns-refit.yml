@@ -51,6 +51,8 @@ jobs:
           key: nhl-patterns-games-${{ github.run_id }}
           restore-keys: nhl-patterns-games-
       - name: Refit
+        # `shell: bash` is bash -eo pipefail: without it the step's status was grep's, and a failed refit ran green.
+        shell: bash
         env:
           THROUGH: ${{ github.event.inputs.through }}
         run: tools/predictors/patterns-refit.sh "$THROUGH" 2>&1 | grep -v -E 'Warning|warning|trace-warnings|X\[f'

@@ -1,6 +1,6 @@
 import { authorize } from '@/lib/nhl-data/util';
 import { gzipSync } from 'zlib';
-import { resolveWeek, extraFor, exportWeek, weeksWithData } from '@/lib/nfl/store';
+import { resolveWeek, weekOrReply, extraFor, exportWeek, weeksWithData } from '@/lib/nfl/store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,7 +19,8 @@ export async function GET(request) {
     const season = Number(url.searchParams.get('season')) || (await resolveWeek({})).season;
     return Response.json({ season, weeks: await weeksWithData(season) }, { headers: { 'Cache-Control': 'private, no-store' } });
   }
-  const wk = await resolveWeek({ date: url.searchParams.get('date') || undefined, season: url.searchParams.get('season'), week: url.searchParams.get('week'), type: url.searchParams.get('type') });
+  const { wk, reply } = await weekOrReply({ date: url.searchParams.get('date') || undefined, season: url.searchParams.get('season'), week: url.searchParams.get('week'), type: url.searchParams.get('type') });
+  if (reply) return reply;
   if (url.searchParams.get('export')) {
     const out = await exportWeek(wk);
     if (!out) return Response.json({ week: wk, error: 'empty_week' }, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });

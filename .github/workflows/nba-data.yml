@@ -5,14 +5,27 @@ name: NBA data refresh
 # PropFinder pull for the slate (with the site token), morning and late afternoon.
 # The server runs these jobs on time itself (lib/scheduler.js, lib/schedule-jobs.js: the same calls at the same
 # Eastern times); this workflow is the backstop. A scheduled run names its job from the cron that fired it and
-# passes `job=<id>`, so the site skips a slot the server already ran (GitHub fires schedules hours late: the
+# passes `job=<id>`, so the site skips a slot the server already ran or is running (GitHub fires schedules hours late: the
 # 9:47 AM pull went at 3:12 PM on 2026-10-29). A manual run (workflow_dispatch) always runs.
+# The crons are UTC and the slots Eastern, so each job has three, an hour apart: one lands on the slot in EDT, the
+# next on the slot in EST and an hour after it in EDT, the last an hour after it in EST. The step keeps the two that
+# belong to today's offset and stops on the other. The look on the slot usually finds the server's run in progress
+# and steps aside; the one an hour later runs the job if that run, and its retry, failed. The tip pull has the look
+# on its slot only: an hour later the games have started. (Until 2026-11-30 there was one cron a job, written in
+# EDT, the tip pull's in EST: in EST the others fired an hour early, asked about yesterday's slot and were skipped.)
 on:
   schedule:
-    - cron: '47 13 * * *'   # ~9:47 ET: tonight's schedule, the PropFinder pull
-    - cron: '23 21 * * *'   # ~5:23 PM ET: lines and logs again before tip-off
-    - cron: '40 23 * * *'   # ~6:40 PM ET: the last lines before the 7 PM tips (the close)
-    - cron: '11 6 * * *'    # ~2:11 AM ET: last night's finals and box scores
+    - cron: '47 13 * * *'   # 9:47 ET (EDT): tonight's schedule, the PropFinder pull
+    - cron: '47 14 * * *'   # 9:47 ET (EST), 10:47 (EDT)
+    - cron: '47 15 * * *'   # 10:47 ET (EST)
+    - cron: '23 21 * * *'   # 5:23 PM ET (EDT): lines and logs again before tip-off
+    - cron: '23 22 * * *'   # 5:23 PM ET (EST), 6:23 PM (EDT)
+    - cron: '23 23 * * *'   # 6:23 PM ET (EST)
+    - cron: '40 22 * * *'   # 6:40 PM ET (EDT): the last lines before the 7 PM tips (the close)
+    - cron: '40 23 * * *'   # 6:40 PM ET (EST)
+    - cron: '11 6 * * *'    # 2:11 AM ET (EDT): last night's finals and box scores
+    - cron: '11 7 * * *'    # 2:11 AM ET (EST), 3:11 AM (EDT)
+    - cron: '11 8 * * *'    # 3:11 AM ET (EST)
   workflow_dispatch:
     inputs:
       date:
@@ -39,7 +52,23 @@ jobs:
           WHAT="${{ github.event.inputs.what }}"; [ -z "$WHAT" ] && WHAT=all
           TODAY=$(TZ=America/New_York date +%F); YDAY=$(TZ=America/New_York date -d 'yesterday' +%F)
           # The job from the cron that fired (not the hour it ran: the 2:11 AM slot fired at 8:53 AM on 2026-10-29).
-          JOB=""; case "${{ github.event.schedule }}" in '47 13 * * *') JOB=nba-morning ;; '23 21 * * *') JOB=nba-pregame ;; '40 23 * * *') JOB=nba-tip ;; '11 6 * * *') JOB=nba-overnight ;; esac
+          # EDT / EST: the hours after the job's slot this cron lands on in each (- = the other offset's cron).
+          JOB=""; EDT=0; EST=0
+          case "${{ github.event.schedule }}" in
+            '47 13 * * *') JOB=nba-morning; EDT=0; EST=- ;;
+            '47 14 * * *') JOB=nba-morning; EDT=1; EST=0 ;;
+            '47 15 * * *') JOB=nba-morning; EDT=-; EST=1 ;;
+            '23 21 * * *') JOB=nba-pregame; EDT=0; EST=- ;;
+            '23 22 * * *') JOB=nba-pregame; EDT=1; EST=0 ;;
+            '23 23 * * *') JOB=nba-pregame; EDT=-; EST=1 ;;
+            '40 22 * * *') JOB=nba-tip; EDT=0; EST=- ;;
+            '40 23 * * *') JOB=nba-tip; EDT=-; EST=0 ;;
+            '11 6 * * *') JOB=nba-overnight; EDT=0; EST=- ;;
+            '11 7 * * *') JOB=nba-overnight; EDT=1; EST=0 ;;
+            '11 8 * * *') JOB=nba-overnight; EDT=-; EST=1 ;;
+          esac
+          AFTER=$EDT; if [ "$(TZ=America/New_York date +%z)" = "-0500" ]; then AFTER=$EST; fi
+          if [ "$AFTER" = "-" ]; then echo "$JOB: this cron is the other offset's ($(TZ=America/New_York date '+%H:%M %Z')); nothing to do"; exit 0; fi
           J=""; [ -n "$JOB" ] && J="&job=$JOB"
           # The dates to refresh: the input (one date or a from..to range), else today, else
           # yesterday in the 2 AM slot.

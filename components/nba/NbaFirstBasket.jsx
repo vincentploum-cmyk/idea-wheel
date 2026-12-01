@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { teamLogo } from '@/lib/nba/teams';
 import { headshotUrl } from '@/lib/nba/espn';
 import { NbaPlayerCardProvider, useNbaPlayerCard } from './NbaPlayerCard';
@@ -11,12 +11,14 @@ const pct0 = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 const price = (v) => (v == null ? '—' : v > 0 ? `+${v}` : `${v}`);
 const fmtTime = (iso) => (iso ? new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '');
 
+// A row is graded once its game is final: the By game view passes its game's `final`, the Whole slate view's rows carry theirs (`gameFinal`).
 function Row({ c, rank, onOpen, final }) {
+  const done = final || c.gameFinal;
   const tip = c.tip.from === 'centre' ? `${c.tip.centre} has won ${c.tip.jumps.won} of ${c.tip.jumps.of} jump balls this season` : c.tip.from === 'team' ? `${c.team} has won ${c.tip.team.won} of ${c.tip.team.of} tips this season (no record on its centre)` : 'no tip on record yet: an even jump';
   const teamTitle = `${c.team} scores the first basket ${pct(c.pTeam)}: first possession ${pct0(c.tip.p)} (${tip}), and the team with first possession scores first more often than not`;
   const shareTitle = `His share of ${c.team}’s first basket ${pct(c.share)}: ${c.fga ?? '—'} field-goal attempts a game, ${pct0(c.attShare)} of the five starters’, × ${c.finish} for his finishing (${c.fgPct != null ? pct0(c.fgPct) : '—'} from the field against theirs)${c.empShare != null ? `; he took ${c.firstShots} of the team’s first shots this season (${pct0(c.empShare)}), blended in` : ''}`;
   return (
-    <tr className={`is-click${final && c.hit === true ? ' is-hit' : final && c.hit === false ? ' is-miss' : ''}`} onClick={() => onOpen(c)}>
+    <tr className={`is-click${done && c.hit === true ? ' is-hit' : done && c.hit === false ? ' is-miss' : ''}`} onClick={() => onOpen(c)}>
       <td><b>{rank}</b></td>
       <td>
         <div className="nhlx-db-player">
@@ -28,14 +30,14 @@ function Row({ c, rank, onOpen, final }) {
       <td title={teamTitle}><b>{pct0(c.pTeam)}</b> <small className="nhlx-auto-meta">tip {pct0(c.tip.p)}</small></td>
       <td title={shareTitle}><b>{pct0(c.share)}</b> <small className="nhlx-auto-meta">{c.fga ?? '—'} FGA{c.firstShots ? ` · ${c.firstShots} first shots` : ''}</small></td>
       <td title={c.own.starts ? `${c.own.fb} first basket${c.own.fb === 1 ? '' : 's'} in ${c.own.starts} start${c.own.starts === 1 ? '' : 's'} this season (${c.own.fp} first points), in at weight ${pct0(c.own.weight)}` : 'No starts on record this season'}>{c.own.starts ? <><b>{c.own.fb}</b> / {c.own.starts}</> : <span className="nhlx-auto-meta">—</span>}</td>
-      <td title={`The model alone: ${pct(c.modelP)} before his own record`}><b>{pct(c.p)}</b> <small className="nhlx-auto-meta">{price(c.fair)}</small></td>
+      <td title={`The model alone: ${pct(c.modelP)} before his own record`}><b>{pct(c.p)}</b> <small className="nhlx-auto-meta">{c.fair}</small></td>
       <td className={c.edge != null ? (c.edge > 0 ? 'is-soft' : 'is-tough') : ''} title={c.odds != null ? `${c.book || 'the book'}${c.books > 1 ? ` and ${c.books - 1} more` : ''}: ${price(c.odds)} (implied ${pct(c.implied)})` : 'No first-basket price in the pull'}>{c.odds != null ? <><b>{price(c.odds)}</b> <small className="nhlx-auto-meta">{c.edge > 0 ? '+' : ''}{(c.edge * 100).toFixed(1)}</small></> : <span className="nhlx-auto-meta">—</span>}</td>
       <td><div className="nhlx-fg-score"><div className="nhlx-fg-bar"><i style={{ width: `${Math.min(100, c.score)}%` }} /></div><b>{c.score}</b></div></td>
     </tr>
   );
 }
 
-function Table({ list, onOpen, final = false }) {
+export function Table({ list, onOpen, final = false }) {
   return (
     <div className="nhlx-db-table-wrap">
       <table className="nhlx-db-table nhlx-mu-table nhlx-fg-table">
@@ -56,18 +58,35 @@ function Table({ list, onOpen, final = false }) {
   );
 }
 
-function Board({ date }) {
-  const [board, setBoard] = useState(null);
-  const [err, setErr] = useState('');
+function Board({ date, stamp }) {
+  const [got, setGot] = useState(null);
+  const [failed, setFailed] = useState(null);   // { date, msg }
   const [view, setView] = useState('slate');
   const [record, setRecord] = useState(null);
   const [recordErr, setRecordErr] = useState('');
   const open = useNbaPlayerCard();
-  const load = useCallback((d, backfill = true) => fetch(`/api/nba/firstbasket?date=${d}${backfill ? '' : '&backfill=0'}`, { cache: 'no-store' })
-    .then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.detail || j.error || `${r.status}`); return j; })
-    .then((j) => { setBoard(j); setErr(''); })
-    .catch((e) => setErr(`Couldn’t load the first-basket board: ${e.message}`)), []);
-  useEffect(() => { if (date) load(date); }, [date, load]);
+  // The newest request wins: a slow answer for the night just left (the first read of a session builds the season's
+  // record cold and re-reads stored games) never overwrites the night asked for since.
+  const asked = useRef(0);
+  const load = useCallback((d, backfill = true) => {
+    const mine = ++asked.current;
+    return fetch(`/api/nba/firstbasket?date=${d}${backfill ? '' : '&backfill=0'}`, { cache: 'no-store' })
+      .then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.detail || j.error || `${r.status}`); return j; })
+      .then((j) => { if (mine !== asked.current) return; setGot(j); setFailed(null); })
+      .catch((e) => { if (mine === asked.current) setFailed({ date: d, msg: `Couldn’t load the first-basket board: ${e.message}` }); });
+  }, []);
+  // Read again with every load of the page's board (`stamp`: Reload and the pulls bring the starters, the prices and,
+  // once games end, the openings); the stored games are re-read for their opening plays on a new night only.
+  const last = useRef(null);
+  useEffect(() => {
+    if (!date) return;
+    const fresh = last.current !== date;
+    last.current = date;
+    load(date, fresh);
+  }, [date, stamp, load]);
+  // Only the night asked for is drawn: not the one just left while this one loads, nor after its load failed.
+  const board = got?.date === date ? got : null;
+  const err = failed?.date === date ? failed.msg : '';
   useEffect(() => {
     const onMark = () => { if (date) load(date, false); };
     window.addEventListener('nba:injury-override', onMark);
@@ -103,7 +122,7 @@ function Board({ date }) {
       </p>
       {view === 'record' ? <FirstResults data={record} error={recordErr} unit="night" /> : null}
       {view !== 'record' && board && !board.games.length ? <div className="nhlx-empty">No games on this date.</div> : null}
-      {board && view === 'slate' && top.length ? <Table list={top} onOpen={onOpen} final={false} /> : null}
+      {board && view === 'slate' && top.length ? <Table list={top} onOpen={onOpen} /> : null}
       {board && view === 'games' && board.games.map((g) => (
         <article key={g.id} className="nhlx-mu-game nhlx-fg-game">
           <div className="nhlx-mu-game-head">
@@ -122,6 +141,6 @@ function Board({ date }) {
 }
 
 /** The First basket tab (who scores the first field goal of each game, lib/nba/firstbasket.js), with its own card host. */
-export default function NbaFirstBasket({ date }) {
-  return <NbaPlayerCardProvider date={date}><Board date={date} /></NbaPlayerCardProvider>;
+export default function NbaFirstBasket({ date, stamp = null }) {
+  return <NbaPlayerCardProvider date={date}><Board date={date} stamp={stamp} /></NbaPlayerCardProvider>;
 }

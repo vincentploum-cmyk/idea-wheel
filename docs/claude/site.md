@@ -4,13 +4,17 @@
   (a dark band with the date, then three panels NFL · NBA · NHL from `/api/site/status`: the
   figures first (games, plays, the hit tally, sheets / lineups), the slate's games with logos,
   scores and tallies, the sources line; the NFL / NBA panels read their boards from the stored
-  files, the NHL panel the day's schedule with scores). Links saved before the start
+  files, the NHL panel the day's schedule with scores; each panel's next kickoff / tip / puck drop is the earliest start
+  still ahead, `nextStartOf`, null once the last game has started). Links saved before the start
   screen existed (`/#teams/BUF`, `/#matchups`) are forwarded to `/nhl#…` by `Start`.
 - `app/nhl|nfl|nba/page.js` gate through `lib/gate.js` (`gateSport`: sign-in redirect with
-  `?next=`, then the admin list). The header (`components/nhl/SiteHeader.jsx`) takes `sport`
+  `?next=`, then the admin list; an expired or used magic link lands on `/auth/confirm` with `error` and no code, which says
+  the link cannot sign you in and offers a new one, `/auth/login?error=auth&next=…`, `lib/auth-confirm.js`). The header (`components/nhl/SiteHeader.jsx`) takes `sport`
   for the mark and carries `components/site/SportNav.jsx` (NFL · NBA · NHL, the start screen's order).
 - Every app's tabs are the URL hash (`components/site/hash-tab.js`: `tabOf`, `useHashTab(keys, fallback)`
-  → `[tab, mounted]`, a visited panel stays mounted hidden so it keeps its state; `components/site/TabBar.jsx`
+  → `[tab, mounted]`, a visited panel stays mounted hidden so it keeps its state; the hash is read again after every
+  commit, since a router push to the same path, the header's link to the open sport, fires no `hashchange`; the pages'
+  loads are numbered and only the newest is drawn, NFL and NBA alike; `components/site/TabBar.jsx`
   draws the bar). **The NBA page is laid out as the NFL's** (Vincent, 2026-11-01: "for nba, I need the same layout as nfl
   with as addition the propfinder tables for each game when clicking on the game"; `components/nba/NbaGames.jsx`): pill
   tabs over one date picker (the `head()`, drawn on every panel) — `#matchups` (Games, the default: the night's games as a
@@ -30,7 +34,8 @@
   has a 3PA column beside 3PM, nine columns at most), the opposing
   team's players at that position, then who is out on that team — each player with his projection and the
   strong / lean / thin marks, 70 / 55 / 40% as the Boards tab read them: round marks off the shuffle's payload per stat,
-  `useNbaShuffles` / `tierRows` over `tierBoard`, the book's rungs (`ladderBoard`) until they load, the highest projection
+  `useNbaShuffles` / `tierRows` over `tierBoard`, read again with every load of the board (Reload, the pulls, an injury
+  override; the First basket tab too), the book's rungs (`ladderBoard`) until they load, the highest projection
   first, a name opening the card), `#pts`, `#reb`, `#ast`, `#tpm`, `#pra` (`NbaStatList`: the same list across the night,
   40 rows then "Show all"), `#big` (Big games, below, with the game dropdown), `#out` (Teammates out: who gains with a teammate out tonight, `docs/claude/nba.md`), `#firstbasket` and `#sources` (Data sources).
   The Best plays board, Boards, Cheat sheet and Shuffle tabs are off the page (their components and routes stay; an old
@@ -66,7 +71,8 @@
   lineup" before, the five and who may not play on the hover; nothing once the game is final. Off `board.lineups` (below and in
   `picks-core.md`). `__tests__/nba-lineups.test.jsx`, the mock in `nba-games.test.jsx` (`MOCK_OUT`).
 - **"Pull lineups" in the NBA board head** (Vincent, 2026-11-13: "a button to pull the rotowire nba lineups"): a ghost button
-  before Pull PropFinder (`pullLineups` in `components/nba/NbaApp.jsx`) → `POST /api/nba/refresh?only=lineups&date=` (admin only),
+  before Pull PropFinder (the page's loads are numbered, the newest drawn; a pull that ends after the day was changed
+  names its night and leaves the page where it is; `pullLineups` in `components/nba/NbaApp.jsx`) → `POST /api/nba/refresh?only=lineups&date=` (admin only),
   which reads RotoWire now (`ensureLineups` with `force`) and nothing else, then reloads the board when a read came back. The
   answer lands in the head's message line: "RotoWire: 18 teams, 3 lineups confirmed." RotoWire lists tonight alone, so another
   date or a night whose games have all started reads nothing and says so (`lineupsLive`, now exported from `lib/nba/store.js`).

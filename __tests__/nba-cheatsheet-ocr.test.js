@@ -30,7 +30,7 @@ describe('NBA cheat sheet (OCR)', () => {
     expect(rows).toHaveLength(9);
     expect(rows.find((r) => r.player === 'Cade Cunningham')).toMatchObject({ team: 'DET', pos: 'PG', market: null, line: null, group: 'players', mention: true, avg: { min: 27.7, pts: 19.8, reb: 4.5, ast: 7.7, tpm: 1.6 } });
     expect(rows.find((r) => r.player === 'Duncan Robinson').avg.pts).toBe(11.5);
-    expect(meta.oppRanks.DET.PF).toEqual({ pts: 28, reb: 29, ast: 26, tpm: 6 });
+    expect(meta.oppRanks.BOS.PF).toEqual({ pts: 28, reb: 29, ast: 26, tpm: 6 });   // the Pistons' column: their own defense, what Boston's players face
     expect(warnings).toEqual([]);
     expect(preview.some((l) => /Name POS MIN PTS REB AST 3PM/.test(l))).toBe(true);
     // No roster: names as read, the team unknown and the page flagged.
@@ -75,8 +75,8 @@ describe('NBA cheat sheet (OCR)', () => {
     const brown = plays.find((r) => r.player === 'Jaylen Brown');
     expect(pritchard).toMatchObject({ confirmed: true, pfBacked: true, onSheet: true, sheetFiles: ['nba_20261020.pdf'] });
     expect(brown).toMatchObject({ confirmed: false, pfBacked: true, onSheet: false });
-    // DET gives up the 23rd most points to point guards (BOS's tile), 29th to point guards' … no: the soft spot is by rank third.
-    expect(pritchard.spot).toMatchObject({ rank: 23, teams: 30, soft: false, tough: true });
+    // DET gives up the 27th most points to point guards (the tile in the Pistons' own column).
+    expect(pritchard.spot).toMatchObject({ rank: 27, teams: 30, soft: false, tough: true });
     expect(b.sources.sheets[0].rows).toBe(9);
     // The matchup view's sides: every player with a play, PropFinder's others, and what the opponent gives up.
     const bos = b.games[0].sides.BOS;
@@ -94,9 +94,9 @@ describe('NBA cheat sheet (OCR)', () => {
     expect(prit.own.pra).toMatchObject({ season: 27.9 });
     expect(bos.players.find((p) => p.player === 'Jaylen Brown').own.reb.season).toBe(4);
     expect(bos.allowed).toMatchObject({ from: 'sheet', count: 30 });
-    expect(bos.allowed.rows.PG.pts).toEqual({ value: null, rank: 23, sheet: 23 });
+    expect(bos.allowed.rows.PG.pts).toEqual({ value: null, rank: 27, sheet: 27 });
     expect(bos.allowed.sheet).toBe('same');
-    expect(b.games[0].sides.DET.allowed.rows.PF.tpm.rank).toBe(6);
+    expect(b.games[0].sides.DET.allowed.rows.PF.tpm.rank).toBe(2);   // Boston's column
     // A mention alone is not a play.
     expect(plays.find((r) => r.player === 'Neemias Queta')).toBeUndefined();
   });

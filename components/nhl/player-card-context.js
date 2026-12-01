@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext } from 'react';
 
 // The player card's opener, in its own module so the card can draw components (the game
-// log) that themselves open a card: const open = usePlayerCard(); open({ id, opp, venue }).
+// log) that themselves open a card: const open = usePlayerCard(); open({ id, opp, venue, pos, line, date }).
 export const PlayerCardContext = createContext(() => {});
 // The slate date a panel shows (Matchups, Best bets, 1st goal): every open() from inside it
 // carries the date, so the card can read that night's lineup slot from the position snapshot

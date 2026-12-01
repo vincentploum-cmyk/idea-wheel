@@ -586,6 +586,102 @@ describe('NBA board', () => {
     expect(s.without.edge).toBeUndefined();
     expect(s.woEdge).toBe(false);
   });
+  test('`withoutSplit: false` (the site’s cocktail): a teammate out moves no play’s chance; the w/o edge still reads', () => {
+    const site = nbaBoard().buildBoard;
+    expect(COCKTAIL.withoutSplit).toBe(false);
+    const brownLogs = logs.map((g, i) => ({ ...log(g.date, i < 3 ? 34 : 20, 6, 4), gameId: `g${i}`, min: 35 }));
+    const tatumLogs = logs.map((g, i) => ({ ...g, gameId: `g${i}`, min: 34 })).filter((_, i) => i >= 3);
+    const pfOf = (out) => ({ at: pf.at, data: { ...pf.data, players: [
+      { id: 'p1', name: 'Jayson Tatum', key: 'jayson tatum', team: 'BOS', pos: 'SF', games: tatumLogs, props: [], ...(out ? { injury: 'Out' } : {}) },
+      { id: 'p2', name: 'Jaylen Brown', key: 'jaylen brown', team: 'BOS', pos: 'SG', games: brownLogs, props: [{ market: 'pts', line: 24.5, odds: -110, underOdds: -110 }] },
+    ], injuries: { source: 'v2', rows: out ? [{ id: 'p1', name: 'Jayson Tatum', key: 'jayson tatum', team: 'BOS', pos: 'SF', status: 'Out', detail: null, date: null }] : [] } } });
+    const find = (b, side = 'over') => Object.values(b.games[0].tables).flatMap((t) => [...t.rows, ...t.next]).find((x) => x.player === 'Jaylen Brown' && x.side === side);
+    const args = { date: '2026-10-21', season: 2026, games, sheets: [], results: {} };
+    const plain = find(site({ ...args, pf: pfOf(false) })); const b = site({ ...args, pf: pfOf(true) }); const out = find(b);
+    expect(plain.without).toBeNull();
+    expect(out).toMatchObject({ p: plain.p, edge: plain.edge, ev: plain.ev, rates: { l5: 0.6, season: 0.375 }, avg: plain.avg });
+    expect(out.without).toMatchObject({ names: ['Tatum'], n: 3, rate: 1, weight: 0, seasonAll: 0.375, avgAll: 25.3, all: { hits: 3, n: 3, rate: 1 } });
+    expect(b.notes.find((n) => n.startsWith('Without-teammate reads'))).toBeUndefined();
+    // The flag is no change to the chance: 16 of 16 without him against 52.4% still flags the play.
+    const day = (i) => (i < 8 ? `2026-10-${String(20 - i).padStart(2, '0')}` : `2026-03-${String(30 - i).padStart(2, '0')}`);
+    const long = pfOf(true);
+    long.data.players[0].games = Array.from({ length: 30 }, (_, i) => ({ ...log(day(i), 25, 8, 4), season: i < 8 ? 2026 : 2025, gameId: `g${i}`, min: 34 })).filter((_, i) => i >= 16);
+    long.data.players[1].games = Array.from({ length: 30 }, (_, i) => ({ ...log(day(i), i < 16 ? 34 : 20, 6, 4), season: i < 8 ? 2026 : 2025, gameId: `g${i}`, min: 35 }));
+    const flagged = find(site({ ...args, pf: long }));
+    expect(flagged.woEdge).toBe(true);
+    expect(flagged.without.edge).toMatchObject({ rate: 1, n: 16, with: { hits: 0, n: 14 } });
+  });
+  test('the w/o edge’s record with them is his games for this team: a former club’s games are no games with tonight’s absentees', () => {
+    const buildBoard = nbaBoard({ ...COCKTAIL_BEFORE_RECIPE, pull: null }).buildBoard;
+    // Bane: 30 games for Orlando this season, 30 points in each (17 without Banchero, 13 with him); 40 for Memphis before, 10 points.
+    const orl = (i) => `2026-10-${String(30 - i).padStart(2, '0')}`; const mem = (i) => `2026-0${1 + Math.floor(i / 20)}-${String(28 - (i % 20)).padStart(2, '0')}`;
+    const baneLogs = [...Array.from({ length: 30 }, (_, i) => ({ ...log(orl(i), 30, 4, 4), gameId: `o${i}`, min: 34 })), ...Array.from({ length: 40 }, (_, i) => ({ ...log(mem(i), 10, 4, 4), season: 2025, gameId: `m${i}`, min: 30 }))];
+    const paoLogs = Array.from({ length: 30 }, (_, i) => ({ ...log(orl(i), 25, 8, 4), gameId: `o${i}`, min: 34 })).filter((_, i) => i >= 17);
+    const g2 = [{ ...games[0], away: 'ORL' }];
+    const pfBane = { at: pf.at, data: { ...pf.data, players: [
+      { id: 'p1', name: 'Paolo Banchero', key: 'paolo banchero', team: 'ORL', pos: 'PF', games: paoLogs, props: [], injury: 'Out' },
+      { id: 'p2', name: 'Desmond Bane', key: 'desmond bane', team: 'ORL', pos: 'SG', games: baneLogs, props: [{ market: 'pts', line: 24.5, odds: -110, underOdds: -110 }] },
+    ], injuries: { source: 'v2', rows: [{ id: 'p1', name: 'Paolo Banchero', key: 'paolo banchero', team: 'ORL', pos: 'PF', status: 'Out', detail: null, date: null }] } } };
+    const over = Object.values(buildBoard({ date: '2026-10-31', season: 2026, games: g2, sheets: [], pf: pfBane, results: {} }).games[0].tables).flatMap((t) => [...t.rows, ...t.next]).find((x) => x.player === 'Desmond Bane' && x.side === 'over');
+    expect(over.without.all).toEqual({ hits: 17, n: 17, rate: 1 });
+    expect(over.without.with).toEqual({ hits: 13, n: 13, rate: 1 });   // not 13 of 53
+    expect(over.without.edge).toBeUndefined();
+    expect(over.woEdge).toBe(false);
+  });
+  test('the notes: a player’s likeliest play in the without-teammate read, and no "+-" under Best prices', () => {
+    const buildBoard = nbaBoard({ ...COCKTAIL_BEFORE_RECIPE, pull: null }).buildBoard;
+    const brownLogs = logs.map((g, i) => ({ ...log(g.date, i < 3 ? 34 : 20, 6, 4), gameId: `g${i}`, min: 35 }));
+    const tatumLogs = logs.map((g, i) => ({ ...g, gameId: `g${i}`, min: 34 })).filter((_, i) => i >= 3);
+    const pfOf = (props) => ({ at: pf.at, data: { ...pf.data, players: [
+      { id: 'p1', name: 'Jayson Tatum', key: 'jayson tatum', team: 'BOS', pos: 'SF', games: tatumLogs, props: [], injury: 'Out' },
+      { id: 'p2', name: 'Jaylen Brown', key: 'jaylen brown', team: 'BOS', pos: 'SG', games: brownLogs, props },
+    ], injuries: { source: 'v2', rows: [{ id: 'p1', name: 'Jayson Tatum', key: 'jayson tatum', team: 'BOS', pos: 'SF', status: 'Out', detail: null, date: null }] } } });
+    const args = { date: '2026-10-21', season: 2026, games, sheets: [], results: {} };
+    // A second, lower-chance line (rebounds 8.5: he has 6 a game) beside the points line.
+    const two = buildBoard({ ...args, pf: pfOf([{ market: 'pts', line: 24.5, odds: -110, underOdds: -110 }, { market: 'reb', line: 8.5, odds: -110, underOdds: -110 }]) });
+    expect(two.notes.find((n) => n.startsWith('Without-teammate reads'))).toContain('Jaylen Brown w/o Tatum (3 games: 100% over 24.5 Points, 34 a game)');
+    // One play over the floor, priced past its chance (-250): a negative edge is no best price.
+    const dear = buildBoard({ ...args, pf: pfOf([{ market: 'pts', line: 24.5, odds: -250, underOdds: 200 }]) });
+    const play = Object.values(dear.games[0].tables).flatMap((t) => [...t.rows, ...t.next]).find((x) => x.player === 'Jaylen Brown' && x.side === 'over');
+    expect(play.p).toBeGreaterThanOrEqual(play.floor);
+    expect(play.edge).toBeLessThan(0);
+    expect(dear.notes.join(' ')).not.toContain('+-');
+    expect(dear.notes.find((n) => n.startsWith('Best prices'))).toBeUndefined();
+  });
+  test('an edge row: the stated chance beside the printed one, his last five and the soft spot; the build’s arguments stay off the board', () => {
+    const live = [{ id: 'g1', date: '2026-10-21T23:30Z', away: 'BOS', home: 'NY', final: false, state: 'pre' }];
+    const rlogs = [[30, 8], [25, 11], [33, 9], [28, 12], [19, 10], [31, 9], [27, 10], [35, 11]].map(([p, r], i) => ({ ...log(`2026-10-${String(20 - i).padStart(2, '0')}`, p, r, 5), min: 34 }));
+    const pfReb = { at: pf.at, data: { players: [{ id: 'p1', name: 'Jayson Tatum', key: 'jayson tatum', team: 'BOS', pos: 'SF', games: rlogs, props: [{ market: 'reb', line: 6.5, odds: -110, underOdds: -110 }] }], defense: { count: 4, teams: { NY: { SF: { reb: 9 } } }, ranks: { NY: { SF: { reb: 1 } } } } } };
+    const anchor = { a: -0.2, wBook: 1, wModel: 0, n: 3000, hits: 1400, check: { from: '2026-10-18', n: 500, stated: 0.26, anchored: 0.24 }, use: true };
+    const stated = { a: -0.4, b: 0.6, n: 2000, hits: 900, check: { from: '2026-10-18', n: 500, stated: 0.25, calibrated: 0.24 }, use: true };
+    const cal = (anchored) => ({ at: '2026-10-21T10:00:00Z', from: '2026-10-08', to: '2026-10-20', nights: 12, plays: 4000, rungs: 30000, reads: { plays: { reb: stated }, rungs: { reb: stated }, ...(anchored ? { anchor: { plays: { reb: anchor }, rungs: { reb: anchor } } } : {}) } });
+    const read = (calibration) => {
+      const b = buildBoard({ date: '2026-10-21', season: 2026, games: live, sheets: [], pf: pfReb, results: {}, calibration, model: { trees: [] }, lineBlend: false });
+      return { b, rung: b.games[0].sides.BOS.players[0].ladders.reb.find((r) => r.main), row: b.best.find((r) => r.market === 'reb'), pick: b.games[0].sides.BOS.picks[0] };
+    };
+    // No calibration: nothing was restated, so no stated chance rides beside the printed one.
+    const none = read(null);
+    expect(none.rung.raw).toBeUndefined();
+    expect(none.row).toMatchObject({ p: none.rung.p, raw: null });
+    expect(none.pick.raw).toBeNull();
+    // A calibration: the row prints the calibrated chance, `raw` is the chance as stated.
+    const calibrated = read(cal(false));
+    expect(calibrated.rung.raw).toBe(none.rung.p);
+    expect(calibrated.row).toMatchObject({ p: calibrated.rung.p, raw: none.rung.p });
+    // The book anchor: the row prints the board's own chance (the edge's), `raw` the stated one, never the anchored.
+    const anchoredRead = read(cal(true));
+    expect(anchoredRead.rung).toMatchObject({ anchored: true, raw: none.rung.p });
+    expect(anchoredRead.row).toMatchObject({ p: anchoredRead.rung.own, raw: none.rung.p });
+    expect(anchoredRead.pick.raw).toBe(none.rung.p);
+    // His last five and the opponent's place at his spot, as the table's play carries them.
+    expect(none.row.rates).toEqual({ l5: 1, l5N: 5 });
+    expect(none.row.spot).toMatchObject({ rank: 1, count: 4, soft: true });
+    expect(none.pick).toMatchObject({ rates: { l5: 1, l5N: 5 }, spot: { rank: 1, soft: true } });
+    // The model's trees and the replay's switch are arguments of the build, not the board's to send.
+    expect(none.b.model).toBeUndefined();
+    expect('lineBlend' in none.b).toBe(false);
+    expect(none.b.date).toBe('2026-10-21');
+  });
   test('tables per group from the logs and the sheet, graded', () => {
     expect(statOf({ pts: 10, reb: 11, ast: 12 }, 'pra')).toBe(33);
     const r = logRates(logs, { market: 'pts', line: 27.5, side: 'over', season: 2026, opp: 'NY' });
@@ -665,6 +761,17 @@ describe('NBA board', () => {
     const sheetSteep = [{ id: 's2', fileName: 'alt.csv', at: '2026-10-21T12:00:00Z', rows: [{ player: 'Jayson Tatum', team: 'BOS', pos: 'SF', market: 'pts', group: 'points', line: 4.5, side: 'over', odds: -10421, hit: { l10: 1 }, avg: {} }] }];
     expect(buildBoard({ date: '2026-10-21', season: 2026, games, sheets: sheetSteep, pf: null, results }).games[0].tables.points.rows).toEqual([]);
   });
+  test('a side player’s points average is the full game’s, whatever his first-quarter line’s place in the pull', () => {
+    const q1Logs = logs.map((g) => ({ ...g, q1Pts: 7 }));
+    const side = (props) => buildBoard({ date: '2026-10-21', season: 2026, games, sheets: [], pf: { at: pf.at, data: { ...pf.data, players: [{ ...pf.data.players[0], games: q1Logs, props }] } }, results: {} }).games[0].sides.BOS.players.find((p) => p.player === 'Jayson Tatum');
+    const q1 = { market: 'q1_pts', line: 6.5, odds: -110, underOdds: -110 };
+    const pts = { market: 'pts', line: 27.5, odds: -110, underOdds: -110 };
+    for (const props of [[q1, pts], [pts, q1], [q1]]) {
+      const p = side(props);
+      expect(p.avg.pts).toBe(p.own.pts.season);
+      expect(p.avg.pts).toBeCloseTo(28.5, 1);
+    }
+  });
 });
 
 describe('NBA projection', () => {
@@ -718,6 +825,12 @@ describe('NBA ladders', () => {
     expect(soft[1].proj).toBeCloseTo(29.1, 1);
     expect(soft[1].p).toBeGreaterThan(l[1].p);
     expect(soft[1].env).toBe(1.12);
+    // Where the line opened and its previous line ride on the main rung when the book lists a ladder of 3+ rungs too.
+    const open = { line: 24.5, odds: -110, underOdds: -110, at: '2026-11-28T14:00:00Z' };
+    const moved = ladderOf(logs, { market: 'pts', season: 2026, prop: { ...prop, open, last: { line: 24.5, odds: null } } });
+    expect(moved[1]).toMatchObject({ main: true, open, last: { line: 24.5, odds: null } });
+    expect(moved[0].open).toBeUndefined();
+    expect(moved[2].open).toBeUndefined();
   });
   test('a prop without a ladder climbs by the market’s step around the main line; no prop, around his average', () => {
     const l = ladderOf(logs, { market: 'pts', season: 2026, prop: { market: 'pts', line: 25.5, odds: -110, underOdds: -110, books: 2, isMain: true } });

@@ -14,6 +14,10 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 const PUBLIC_MIN_GAP_MS = 15 * 60 * 1000;
+const lastPublic = new Map(); // throttle marker → ms of the last anonymous call let through (one entry per mode)
+// The modes `only` may name. It also names the anonymous throttle's marker file, so anything else is refused
+// before it reaches a store path.
+const MODES = new Set(['games', 'lineups', 'settle', 'restamp', 'firstgoals', 'propfinder', 'shotpropz', 'goalies']);
 
 // Called by the scheduled GitHub workflow (no secret: it only pulls public NHL
 // data, so anonymous calls are allowed but throttled) and by the admin UI.
@@ -21,22 +25,35 @@ async function handle(request) {
   const url = new URL(request.url);
   const auth = await authorize(request, { allowToken: true });
   const date = url.searchParams.get('date') || todayET();
-  const only = url.searchParams.get('only'); // games | lineups (&due=<minutes>: only games starting within that window) | settle (a played date: previews' last update + re-stamp) | restamp (stored games follow the snapshot) | firstgoals (stored games get their first goal, shots by period and power-play shots) | propfinder | shotpropz (the team boards) | goalies (the season's goalie rows from the stored games, &season=) | (default) daily
+  const only = url.searchParams.get('only') || null; // games | lineups (&due=<minutes>: only games starting within that window) | settle (a played date: previews' last update + re-stamp) | restamp (stored games follow the snapshot) | firstgoals (stored games get their first goal, shots by period and power-play shots) | propfinder | shotpropz (the team boards) | goalies (the season's goalie rows from the stored games, &season=) | (default) daily
   if (!DATE_RE.test(date)) return Response.json({ error: 'bad date' }, { status: 400 });
+  if (only && !MODES.has(only)) return Response.json({ error: 'bad only' }, { status: 400 });
   // The GitHub workflow is the backstop for the server's own clock (lib/scheduler.js): a scheduled run names its
   // job and steps aside when the server already ran that slot (GitHub fires its schedules hours late).
   const job = url.searchParams.get('job');
-  if (job) { const done = await scheduledSlotDone(job); if (done) return Response.json({ ok: true, skipped: `the server's scheduler ran ${job} for ${done.date} at ${done.finishedAt}` }, { headers: { 'Cache-Control': 'no-store' } }); }
+  if (job) { const done = await scheduledSlotDone(job); if (done) return Response.json({ ok: true, skipped: done.running ? `the server's scheduler is running ${job} for ${done.date} since ${done.startedAt}` : `the server's scheduler ran ${job} for ${done.date} at ${done.finishedAt}` }, { headers: { 'Cache-Control': 'no-store' } }); }
 
   if (!auth.ok) {
     // One anonymous call per 15 minutes per mode, so the schedule can run the PropFinder
     // pull and the daily refresh back to back (each is its own request and memory peak).
     const marker = `data/meta/public-refresh${only ? `-${only}` : ''}.json`;
-    const last = await readJson(marker);
-    if (last?.at && Date.now() - Date.parse(last.at) < PUBLIC_MIN_GAP_MS) {
-      return Response.json({ skipped: true, reason: 'throttled', lastRun: last.at }, { status: 429 });
+    // The slot is taken here, before the first await: a burst of calls all read the same stored marker (one shared
+    // download) and every one of them passed. The stored marker below is what a restart remembers.
+    const mem = lastPublic.get(marker) || 0;
+    if (Date.now() - mem < PUBLIC_MIN_GAP_MS) return Response.json({ skipped: true, reason: 'throttled', lastRun: new Date(mem).toISOString() }, { status: 429 });
+    lastPublic.set(marker, Date.now());
+    try {
+      const last = await readJson(marker);
+      if (last?.at && Date.now() - Date.parse(last.at) < PUBLIC_MIN_GAP_MS) {
+        lastPublic.set(marker, Date.parse(last.at));
+        return Response.json({ skipped: true, reason: 'throttled', lastRun: last.at }, { status: 429 });
+      }
+      await writeJson(marker, { at: new Date().toISOString() });
+    } catch (err) {
+      // The store could not be read or written (it throws on an outage now): nothing ran, so the slot is given back.
+      lastPublic.delete(marker);
+      return Response.json({ ok: false, error: `the throttle could not be checked: ${err.message}` }, { status: 503 });
     }
-    await writeJson(marker, { at: new Date().toISOString() });
   }
 
   try {

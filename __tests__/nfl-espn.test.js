@@ -37,3 +37,38 @@ describe('ESPN NFL feeds', () => {
     expect(s.games[0]).toMatchObject({ away: 'DAL', home: 'WSH', final: true, awayScore: 24, homeScore: 21 });
   });
 });
+
+// Box-score and scoring-play shapes ESPN sends for defensive and return scores (2026 weeks 1 and 12).
+const boxBlock = (name, keys, athletes) => ({ name, keys, athletes: athletes.map(([id, displayName, stats]) => ({ athlete: { id, displayName }, stats })) });
+const summaryOf = (blocks, scoringPlays) => ({
+  header: { id: '9', competitions: [{ status: { type: { completed: true, state: 'post' } }, competitors: [{ homeAway: 'home', team: { abbreviation: 'PIT' }, score: '14' }, { homeAway: 'away', team: { abbreviation: 'DEN' }, score: '0' }] }] },
+  boxscore: { players: [{ team: { abbreviation: 'PIT' }, statistics: blocks }] },
+  scoringPlays,
+});
+
+describe('ESPN NFL summaries: defensive and return touchdowns', () => {
+  test('the first touchdown counts when the play’s own type is not TD (a fumble recovered in the end zone)', () => {
+    const g = parseSummary(summaryOf([
+      boxBlock('defensive', ['totalTackles', 'soloTackles', 'sacks', 'defensiveTouchdowns'], [['1', 'T.J. Watt', ['4', '3', '1', '1']]]),
+      boxBlock('receiving', ['receptions', 'receivingYards', 'receivingTouchdowns'], [['2', 'DK Metcalf', ['5', '80', '1']]]),
+    ], [
+      { type: { abbreviation: 'SFOP' }, scoringType: { abbreviation: 'TD' }, text: 'T.J. Watt Fumble Recovery in End Zone (Chris Boswell Kick)', team: { abbreviation: 'PIT' }, period: { number: 1 } },
+      { type: { abbreviation: 'TD' }, scoringType: { abbreviation: 'TD' }, text: 'DK Metcalf 22 Yd pass from Mason Rudolph (Chris Boswell Kick)', team: { abbreviation: 'PIT' }, period: { number: 1 } },
+    ]));
+    expect(g.firstTd).toEqual({ name: 'T.J. Watt', team: 'PIT' });
+    const of = (name) => g.players.find((p) => p.name === name);
+    expect(of('T.J. Watt')).toMatchObject({ firstTd: 1, retTd: 1, td: 1 });
+    expect(of('DK Metcalf')).toMatchObject({ firstTd: 0, q1RecTd: 1, td: 1 });
+  });
+
+  test('one return touchdown is one: the defensive block repeats the interception and kick-return blocks', () => {
+    const g = parseSummary(summaryOf([
+      boxBlock('defensive', ['totalTackles', 'soloTackles', 'sacks', 'defensiveTouchdowns'], [['1', 'Jalen Ramsey', ['3', '2', '0', '1']], ['2', 'Myles Price', ['0', '0', '0', '1']], ['4', 'Kenny Moore II', ['2', '2', '0', '1']]]),
+      boxBlock('interceptions', ['interceptions', 'interceptionYards', 'interceptionTouchdowns'], [['1', 'Jalen Ramsey', ['1', '36', '1']]]),
+      boxBlock('kickReturns', ['kickReturns', 'kickReturnYards', 'kickReturnTouchdowns'], [['2', 'Myles Price', ['2', '120', '1']]]),
+      boxBlock('puntReturns', ['puntReturns', 'puntReturnYards', 'puntReturnTouchdowns'], [['3', 'Xavier Gipson', ['1', '70', '1']]]),
+    ], []));
+    for (const name of ['Jalen Ramsey', 'Myles Price', 'Xavier Gipson', 'Kenny Moore II']) expect(g.players.find((p) => p.name === name)).toMatchObject({ retTd: 1, td: 1 });
+    expect(g.players[0]).not.toHaveProperty('defTd');
+  });
+});

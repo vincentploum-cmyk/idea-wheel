@@ -43,6 +43,12 @@ describe('the edge over the book', () => {
     // Half the study in the shots: the λ moves.
     expect(bookRecord(row, prop, cal, { w: 0.5, wG: 1 }).sog.p).toBeCloseTo(calibratedChance(cal.reads.board, 'sog', 3.2, 3), 3);
     expect(bookRecord(row, null, cal)).toBeNull();
+    // A run stored before its λ was re-read (rawLamS, what it stated): its own figure at a mark it gave no chance for
+    // (o1.5) is the Poisson tail of that λ, not of the re-read one the board's chance uses.
+    const o15 = { sog: { line: 1.5, odds: -300 }, goal: null };
+    const old = bookRecord({ ...row, lamS: 2.6, rawLamS: 3.4 }, o15, null, { w: 0, wG: 1 });
+    expect(old.sog.mark).toBe(2);
+    expect(old.sog.raw).toBeCloseTo(1 - Math.exp(-3.4) * (1 + 3.4), 3);
   });
   test('edgeReport: every priced play graded against the book, by edge, by the book’s ask and up the chance, with the reliable step', () => {
     // 60 shots plays: 30 with an edge that land 70% at -120 (asked 54.5%), 30 without that land 40% at -150; 30 goal plays at +150 landing 30%.
