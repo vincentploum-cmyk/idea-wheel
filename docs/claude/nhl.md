@@ -477,6 +477,20 @@
   shuffle listed him fourth), and the panel's head says when `NHL_PICKS_STUDY_WEIGHT` blends the study into the λ;
   only the Top 5 boards, the rinks' strips and the scorecard's replay keep `boardPlays`' rule (4+ / 5+ with the attack
   score, 1+ / 2+ with a slice of it), so they can reorder near-ties.
+  **The parlay builder** under the shuffle (`components/nhl/ParlayBuilder.jsx`, pure in `lib/nhl-data/parlays-pure.js`,
+  `__tests__/nhl-parlays.test.js`; Vincent, 2026-12-01: "help me control the number of parlays and avoid duplicates"):
+  the legs are the shuffle's survivors on both bars (each at its own height and floor, on the read the panel would open
+  on for that bar, the position picked applied; a bar's legs can be switched off; a game under way is left out while any
+  game is still to start). `buildParlays` makes them one at a time, each the highest joint chance (the legs' chances
+  multiplied as if apart, the break-even price beside it) that keeps the rules against the ones before it: one leg a
+  skater, `maxPerGame` legs a game, `maxShared` skaters in common between any two parlays (under the size, so never the
+  same parlay twice), `maxUses` parlays a skater; branch and bound over the pool likeliest first (`NODE_BUDGET` steps a
+  parlay, `capped` said on the panel when hit). Greedy and deterministic, so building N is the first N of building 50
+  (`PARLAY_CAP`): one run gives the parlays and `room`, how many the rules allow, which the head prints ("room for 17").
+  The rules are kept on the device (`ir:nhl:parlay-rules`, defaults 5 parlays of 3, up to 1 shared, 2 a skater, 1 a game);
+  **Place** keeps a parlay per date (`ir:nhl:parlays:<date>`): placed parlays count toward the total, the uses and the
+  overlap, and are never built again, so moving a bar rebuilds the rest around them. Expected to land = Σ joint chances;
+  legs and parlays grade off the box scores once final; Copy / Copy all give the slip as text. No number on the board moves.
 - **Special teams and the predicted score** (`lib/nhl-data/special-teams.js`, `score.js`, `scores-store.js`; Vincent,
   2026-10-31: "if a team allows a lot of penalties, the other team gets a lot of extra minutes on the ice … I bet it has an
   impact on shots / goals prediction", and "a predicted score based on all the data available, that way I can test whether

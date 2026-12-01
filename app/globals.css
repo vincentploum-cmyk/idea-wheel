@@ -1753,6 +1753,33 @@ div.nhlx-auto-msg > p { margin: 0; }
 .ir-sh-fell span { padding: 2px 9px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; color: var(--muted); white-space: nowrap; }
 .ir-sh-fell span b { color: var(--bad-fg); font-weight: 600; margin-left: 5px; }
 .ir-sh-fell span i { font-style: normal; color: var(--muted); }
+/* The parlay builder under the shuffle (components/nhl/ParlayBuilder.jsx) */
+.ir-pl-rules { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 18px; margin-top: 14px; }
+.ir-pl-rule { display: flex; flex-direction: column; gap: 4px; }
+.ir-pl-rule > small { font-size: 13px; color: var(--muted); }
+.ir-pl-rule select.nhlx-input-sm { width: auto; min-width: 84px; }
+.ir-pl-rule .nhlx-tab i { font-style: normal; margin-left: 6px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ir-pl-sum { margin: 16px 0 6px; font-size: 15px; color: var(--body); font-variant-numeric: tabular-nums; }
+.ir-pl-sum b { color: var(--heading); }
+.ir-pl-hit { color: var(--ok-fg); }
+.ir-pl-miss { color: var(--bad-fg); }
+.ir-pl-short { margin: 4px 0 8px; color: var(--warn-fg); }
+.ir-pl-table td { vertical-align: middle; }
+.ir-pl-legs { display: flex; flex-wrap: wrap; gap: 6px; }
+.ir-pl-leg { padding: 2px 9px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ir-pl-leg b { color: var(--heading); font-weight: 600; }
+.ir-pl-leg i { font-style: normal; margin-left: 4px; color: var(--body); }
+.ir-pl-leg.is-hit { border-color: var(--ok-line); background: var(--ok-bg); }
+.ir-pl-leg.is-hit b, .ir-pl-leg.is-hit i { color: var(--ok-fg); }
+.ir-pl-leg.is-miss { border-color: var(--bad-line); }
+.ir-pl-leg.is-miss b { color: var(--bad-fg); }
+.ir-pl-table tr.is-hit td.is-lead b { color: var(--ok-fg); }
+.ir-pl-table tr.is-miss td.is-lead b { color: var(--muted); }
+.ir-pl-acts { white-space: nowrap; text-align: right; }
+.ir-pl-acts .nhlx-btn + .nhlx-btn { margin-left: 6px; }
+.ir-pl-acts .nhlx-btn.is-on { color: var(--primary); border-color: var(--primary-line); }
+.ir-pl-uses { color: var(--heading) !important; }
+.ir-pl-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 @media (max-width: 991px) {
   .ir-sh-grid { grid-template-columns: minmax(0, 1fr); }
   .ir-sh-curve { margin-top: 24px; }
@@ -1763,6 +1790,16 @@ div.nhlx-auto-msg > p { margin: 0; }
   .ir-sh-bar-count { grid-column: 2 / -1; text-align: left; font-size: 13px; }
   .ir-sh-bar-val b { font-size: 18px; }
   .ir-sh-step i, .ir-sh-step span { font-size: 11px; }
+  .ir-pl-rules { gap: 10px 12px; }
+  .ir-pl-rule { flex: 1 1 calc(50% - 6px); }
+  .ir-pl-rule:first-child { flex-basis: 100%; }
+  .ir-pl-rule select.nhlx-input-sm { width: 100%; }
+  .ir-pl-table td:first-child, .ir-pl-table th:first-child { display: none; }
+  .ir-pl-acts { display: flex; flex-direction: column; gap: 6px; }
+  .ir-pl-acts .nhlx-btn { height: 34px; padding: 0 10px; font-size: 14px; }
+  .ir-pl-acts .nhlx-btn + .nhlx-btn { margin-left: 0; }
+  .ir-pl-table th, .ir-pl-table td { padding-left: 6px; padding-right: 6px; }
+  .ir-pl-leg { white-space: normal; font-size: 13.5px; }
 }
 
 /* ── The picks scorecard (components/picks/Scorecard.jsx) ── */

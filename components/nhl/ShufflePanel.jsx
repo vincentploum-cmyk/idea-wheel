@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Headshot } from './media';
 import { usePlayerCard } from './PlayerCard';
 import { Flags } from './flags';
+import ParlayBuilder from './ParlayBuilder';
 import { LEAGUE_POS } from '@/lib/nhl-data/picks-pure';
 import { NHL_BARS, READ_FROM, HEIGHTS, POSITIONS, atPosition, survivorsAt, fallenAt, curveOf, bestReadFrom, readFromOf, BEST_MIN, matchupTabs, matchupTabOf, matchupOf } from '@/lib/nhl-data/shuffle-pure';
 import { shareText, verdictText } from '@/lib/nhl-data/board-weights-pure';
@@ -144,6 +145,13 @@ export default function ShufflePanel() {
   const survivors = useMemo(() => survivorsAt(rows, active, height, floor, from), [rows, active, height, floor, from]);
   const fallen = useMemo(() => fallenAt(rows, active, height, floor, from), [rows, active, height, floor, from]);
   const curve = useMemo(() => curveOf(rows, active, floor, from), [rows, active, floor, from]);
+  // The parlay builder's legs: each bar's list at its own height and floor, on the read the panel would open on for that bar.
+  const pools = useMemo(() => NHL_BARS.map((b) => {
+    const bBest = card?.predictors ? bestReadFrom(card.predictors, b.market) : stored?.bars?.[b.market] || null;
+    const h = Math.min(b.max, Math.max(b.min, bars[b.market]));
+    return { market: b.market, label: b.label, unit: b.unit, height: h, floor: floors[b.market], survivors: survivorsAt(rows, b.market, h, floors[b.market], readFromOf(picked, bBest)) };
+  }), [rows, bars, floors, picked, card, stored]);
+  const rowsById = useMemo(() => new Map(allRows.map((r) => [r.id, r])), [allRows]);
   const countAt = (m) => { const h = Math.min(8, Math.max(1, bars[m])); return curveOf(rows, m, floors[m], from).find((c) => c.height === h)?.n ?? null; };
   const fromLabel = readLabel(from);
   // The Matchup column's tabs: the opponents' PropFinder tables as Matchups draws them above the rinks.
@@ -305,6 +313,7 @@ export default function ShufflePanel() {
             </>
           ) : null}
       </div>
+      {data ? <ParlayBuilder date={date} pools={pools} rowsById={rowsById} posNote={pos !== 'All' ? `, the skaters at ${pos} alone` : ''} /> : null}
     </section>
   );
 }
