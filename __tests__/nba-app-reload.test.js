@@ -115,24 +115,25 @@ async function mount({ hash = '', picksDelay = () => 1, picksFail = () => false,
 
 describe('the NBA page head', () => {
   test('of two loads in flight the newer wins, and the slower one does not clear Loading…', async () => {
-    const t = await mount({ picksDelay: (d) => (d === '2026-12-05' ? 100 : 5) });
+    // Wide margins (hundreds of ms): under a loaded full run the renders themselves take tens of ms.
+    const t = await mount({ picksDelay: (d) => (d === '2026-12-05' ? 800 : 5) });
     await t.wait(50);
     await t.pick('2026-12-05'); await t.wait(2);
-    await t.pick('2026-12-06'); await t.wait(30);
+    await t.pick('2026-12-06'); await t.wait(250);
     expect(t.head()).toBe('Sunday, December 6');
-    await t.wait(150);   // Dec 5 answers now
+    await t.wait(800);   // Dec 5 answers now
     expect(t.head()).toBe('Sunday, December 6');
     expect(t.disabled('Reload')).toBe(false);
   });
 
   test('a superseded load that answers first is not drawn and does not end Loading…', async () => {
-    const t = await mount({ picksDelay: (d) => ({ '2026-12-05': 20, '2026-12-06': 100 }[d] || 1) });
+    const t = await mount({ picksDelay: (d) => ({ '2026-12-05': 20, '2026-12-06': 900 }[d] || 1) });
     await t.wait(50);
     await t.pick('2026-12-05');
-    await t.pick('2026-12-06'); await t.wait(50);   // Dec 5 has answered, the newest (Dec 6) has not
+    await t.pick('2026-12-06'); await t.wait(250);   // Dec 5 has answered, the newest (Dec 6) has not
     expect(t.head()).toBe('Monday, November 30');
     expect(t.btn('Loading…')).toBeTruthy();
-    await t.wait(100);
+    await t.wait(900);
     expect(t.head()).toBe('Sunday, December 6');
     expect(t.btn('Reload')).toBeTruthy();
   });
