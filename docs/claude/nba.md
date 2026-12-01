@@ -408,7 +408,11 @@
     median main over about −150, lines as low as 0.5 points). `priced()` prefers a sportsbook's line over a pick'em one
     (`isDfsBook`, `dfs: true` when only a pick'em priced it), shops the best over and under, and de-vigs each book's pair into
     `fair` / `hold` / `fairBooks` (the rungs' `noVig`). The pull reports `oddsBooksSent` and `oddsBooksSeen` (per book: items,
-    unders, pick'em), logged by `nba-data.yml`.
+    unders, pick'em), logged by `nba-data.yml`. **Undone 2026-12-01** (Vincent: "make the NBA call match the NFL's"): named,
+    the call came back with other books than the five and no unders from any (the Dec 1 pull), where the NFL's call, naming
+    none, gets them; the NBA players call names no book now (`oddsBooks` off; the games payload and Defensive Matchups keep
+    their lists). The pulls run from the server's scheduler, so the books report is in `/api/site/scheduler`'s `nba-*` runs
+    (`oddsBooksSeen`), not the workflow's log.
   - *Line history.* `lastLines` is read (`row.last`, its shape logged in `fieldsSeen.sample.lastLines`); every prop keeps where
     it opened across the night's pulls and a started game keeps its pre-tip lines (`lib/picks/line-history.js`, the store's
     `lineHistory`); a pull at 6:40 PM ET (`nba-tip` job, `nba-data.yml` 23:40 UTC) gives the close. The scorecard's ladders
