@@ -162,6 +162,18 @@ python3 -I tools/audit/nba_points_delta.py --live .nhl-data/audit/live --games .
 `nba_plus_money.py` (same inputs, `--live` / `--work`): every priced rung by price band, the plus-money overs by edge and by
 rule on both halves of the nights, the site's plays by edge, and the board against the books' consensus line (`vsBookRows`).
 
+## NBA: rebounds, assists and threes rungs (`nba_count_shape.py`)
+
+The scorecard's graded rungs for the three markets and each board's ladder (its spread and the tail's weight) from the same
+live pull: rebuilds the stated chance, grids the tail's share and the spread × below / × above the centre on the nights before
+Nov 11 and scores the rest (Brier, log loss, landed / stated / new by the line's distance from the centre, the plus-money priced
+rungs). Written up in `docs/audits/2026-12-02-nba-reb-ast-tpm-calibration.md`.
+
+```bash
+tools/audit/nba-live-fetch.sh 2026-10-21 2026-12-01 .nhl-data/audit/live
+python3 -I tools/audit/nba_count_shape.py --live .nhl-data/audit/live
+```
+
 ## NBA: why players beat their projection (`nba_overs.py`)
 
 On the site's boards from the store (`nba-store-top10.mjs` writes `store-parts.csv`, each projection's factors): every big night

@@ -35,6 +35,16 @@ const attOf = (g, key) => { const v = g?.[key]; return v == null || v === '' || 
 const SEASON_MIN = 1;    // the season split is this season's from his first game; last season's (his last 82) stands in until then
 const num = (v, d = 1) => (v == null ? '—' : Number(v).toFixed(d));
 const pct = (r) => (r == null ? '—' : `${Math.round(r * 100)}%`);
+/**
+ * A rung's hover: its chance as the board mixed it (board.js ladderOf: `wModel` his distribution, the rest how often he cleared
+ * it), the spread the tail read at (× the rung's `shape` either side of the centre: rebounds, assists and threes since 2026-12-02).
+ */
+function rungMix(r) {
+  const k = r.shape ? (r.line < r.proj ? r.shape.below ?? 1 : r.shape.above ?? 1) : 1;
+  const dist = `his distribution over it (${pct(r.model)}: ${num(r.proj)} ± ${num(r.sd * k)}${k !== 1 ? ` (his spread ${num(r.sd)} × ${k})` : ''}${r.env != null ? `, matchup × ${r.env}` : ''})`;
+  const w = r.wModel ?? 0.5;
+  return w >= 1 ? `${dist}; how often he cleared it beside it, not in it` : `${pct(w)} ${dist} + ${pct(1 - w)} how often he cleared it`;
+}
 const mdy = (iso) => (iso ? `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}/${iso.slice(2, 4)}` : '');
 
 /** League rank (1 = most permissive) → 'soft' | 'mid' | 'tough' | 'none'. */
@@ -425,7 +435,7 @@ function Card({ req, date, onClose }) {
                 {(() => { const vals = new Map(ladderValue(bp.ladders[market], 'over').map((v) => [v.line, v])); return bp.ladders[market].map((r) => {
                   const tone = r.p >= 0.55 ? 'soft' : r.p < 0.35 ? 'tough' : 'mid';
                   const v = vals.get(r.line);
-                  return <button key={r.line} type="button" className={`ir-ladder-rung is-${tone}${r.main ? ' is-main' : ''}${r.line === line ? ' is-active' : ''}${v?.best ? ' is-best' : ''}${v?.ev != null ? (v.ev > 0 ? ' is-value' : ' is-novalue') : ''}`} onClick={() => setLines({ ...lines, [market]: r.line })} title={`o${r.line}: ${pct(r.p)} tonight = ½ his distribution over it (${pct(r.model)}: ${num(r.proj)} ± ${num(r.sd)}${r.env != null ? `, matchup × ${r.env}` : ''}) + ½ how often he cleared it (${pct(r.emp)}: L5 ${pct(r.rates.l5)} · L10 ${pct(r.rates.l10)} · season ${pct(r.rates.season)}, ${r.rates.n} games)${r.odds != null ? ` · ${fmtOdds(r.odds)} · EV ${fmtEv(v?.ev)} a unit${v?.best ? ' · the best value on the ladder' : ''}` : ` · break-even ${r.fair}`}${r.main ? ' · the book’s main line' : ''}${asStated(r.raw)}`}><b>o{r.line}</b><i>{pct(r.p)}</i><small>{r.odds != null ? fmtOdds(r.odds) : r.fair}</small>{v?.ev != null ? <em>{fmtEv(v.ev)}</em> : null}</button>;
+                  return <button key={r.line} type="button" className={`ir-ladder-rung is-${tone}${r.main ? ' is-main' : ''}${r.line === line ? ' is-active' : ''}${v?.best ? ' is-best' : ''}${v?.ev != null ? (v.ev > 0 ? ' is-value' : ' is-novalue') : ''}`} onClick={() => setLines({ ...lines, [market]: r.line })} title={`o${r.line}: ${pct(r.p)} tonight = ${rungMix(r)} (${pct(r.emp)}: L5 ${pct(r.rates.l5)} · L10 ${pct(r.rates.l10)} · season ${pct(r.rates.season)}, ${r.rates.n} games)${r.odds != null ? ` · ${fmtOdds(r.odds)} · EV ${fmtEv(v?.ev)} a unit${v?.best ? ' · the best value on the ladder' : ''}` : ` · break-even ${r.fair}`}${r.main ? ' · the book’s main line' : ''}${asStated(r.raw)}`}><b>o{r.line}</b><i>{pct(r.p)}</i><small>{r.odds != null ? fmtOdds(r.odds) : r.fair}</small>{v?.ev != null ? <em>{fmtEv(v.ev)}</em> : null}</button>;
                 }); })()}
               </div>
             ) : null}
