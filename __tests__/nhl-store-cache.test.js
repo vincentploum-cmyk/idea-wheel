@@ -232,6 +232,31 @@ describe('run storage caches', () => {
     later.mockRestore();
   });
 
+  test('a big (gzipped) file is not kept parsed after it is written: the next reader downloads it once', async () => {
+    // (The fake bucket keeps text, so the gzipped bytes are not read back here: what matters is that no parsed copy stays.)
+    const big = { players: Array.from({ length: 50 }, (_, i) => ({ id: i, logs: [1, 2, 3] })) };
+    await nhlStore.writeJson('nba/2026-12-02/propfinder.json', big, { gzip: true });
+    expect(calls.upload).toBeGreaterThan(0);
+    expect(nhlStore.jsonCacheStats().paths).not.toContain('nba/2026-12-02/propfinder.json');
+    // A small (plain) file is still kept as written.
+    await nhlStore.writeJson('data/meta/small.json', { a: 1 });
+    reset();
+    expect(await nhlStore.readJson('data/meta/small.json')).toEqual({ a: 1 });
+    expect(calls.download).toBe(0);
+  });
+
+  test('expired entries are swept out of the JSON cache, not kept until a thousand newer ones push them out', async () => {
+    files.set('data/old.json', '{"old":true}');
+    await nhlStore.readJson('data/old.json');
+    expect(nhlStore.jsonCacheStats().entries).toBeGreaterThan(0);
+    const later = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 11 * 60 * 1000);
+    files.set('data/new.json', '{"new":true}');
+    await nhlStore.readJson('data/new.json');   // a remember sweeps the expired
+    expect(nhlStore.jsonCacheStats().paths).not.toContain('data/old.json');
+    expect(nhlStore.jsonCacheStats().paths).toContain('data/new.json');
+    later.mockRestore();
+  });
+
   test('the JSON cache keeps recently used entries over long-unused ones', async () => {
     for (let i = 0; i < 1000; i++) files.set(`data/fill/${i}.json`, '{}');
     files.set('data/hot.json', '{"hot":true}');

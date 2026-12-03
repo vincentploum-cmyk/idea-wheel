@@ -52,6 +52,8 @@ const propsOf = (node) => node[Object.keys(node).find((x) => x.startsWith('__rea
 const findAll = (root, test) => { const out = []; const walk = (n) => { for (const c of n.childNodes) { if (c.nodeType === 1 && test(c)) out.push(c); walk(c); } }; walk(root); return out; };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Polls the page until `ok()` holds or the deadline passes (the assertion after it then says what was on screen).
+const until = async (t, ok, ms = 3000) => { for (const end = Date.now() + ms; Date.now() < end && !ok();) await t.wait(20); };
 const TODAY = '2026-11-30';
 const boardOf = (date) => ({ date, season: 2026, sources: { sheets: [], propfinder: null, results: 0 }, games: [{ id: `g-${date}`, away: 'LAL', home: 'DEN', date: `${date}T23:00:00Z`, final: false, state: 'pre', odds: null, sides: { LAL: { team: 'LAL', opp: 'DEN', venue: 'A', players: [], out: [] }, DEN: { team: 'DEN', opp: 'LAL', venue: 'H', players: [], out: [] } } }] });
 const fbBoardOf = (date) => ({ date, games: [], count: Number(date.slice(8)), recorded: 0, priced: 0, missing: 0 });
@@ -121,10 +123,13 @@ describe('the NBA page head', () => {
     const t = await mount({ picksDelay: (d) => (d === '2026-12-05' ? 800 : 5) });
     await t.wait(50);
     await t.pick('2026-12-05'); await t.wait(2);
-    await t.pick('2026-12-06'); await t.wait(250);
+    await t.pick('2026-12-06');
+    // Waited for, not timed: on a busy runner the renders alone can take longer than a fixed sleep.
+    await until(t, () => t.head() === 'Sunday, December 6');
     expect(t.head()).toBe('Sunday, December 6');
-    await t.wait(800);   // Dec 5 answers now
+    await t.wait(900);   // Dec 5 answers now
     expect(t.head()).toBe('Sunday, December 6');
+    await until(t, () => !t.disabled('Reload'));
     expect(t.disabled('Reload')).toBe(false);
   });
 
@@ -135,7 +140,7 @@ describe('the NBA page head', () => {
     await t.pick('2026-12-06'); await t.wait(250);   // Dec 5 has answered, the newest (Dec 6) has not
     expect(t.head()).toBe('Monday, November 30');
     expect(t.btn('Loading…')).toBeTruthy();
-    await t.wait(900);
+    await until(t, () => t.head() === 'Sunday, December 6', 4000);
     expect(t.head()).toBe('Sunday, December 6');
     expect(t.btn('Reload')).toBeTruthy();
   });
