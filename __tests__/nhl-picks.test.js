@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { studyWeight, studyWeightGoals, blendRates, project, TEAM_SHOTS_FIT, fromModel, blendProjection, formOf, isSoftThird, FORM, poissonAtLeast, fairOdds, shotsAllowed, positionAllowed, isBackToBack, pickGame, notesFor, seasonYearOf, SHOTS_FLOOR, LEAGUE_POS, withActuals, hitOf } from '../lib/nhl-data/picks';
+import { studyWeight, studyWeightGoals, blendRates, project, TEAM_SHOTS_FIT, GOALS_FIT, LEAGUE_PP_SOG, fromModel, blendProjection, formOf, isSoftThird, FORM, poissonAtLeast, fairOdds, shotsAllowed, positionAllowed, isBackToBack, pickGame, notesFor, seasonYearOf, SHOTS_FLOOR, LEAGUE_POS, withActuals, hitOf } from '../lib/nhl-data/picks';
 
 const game = (sog, icf = sog * 1.8, g = 0.3, iscf = 1.5, toi = 17) => ({ sog, icf, g, iscf, toi });
 
@@ -30,7 +30,7 @@ describe('tonight’s picks', () => {
   });
   test('the projection is a multiplicative Poisson rate and the tails follow it', () => {
     const r = blendRates(Array.from({ length: 82 }, () => game(3.4, 6.5, 0.45, 2.3, 19)), Array.from({ length: 82 }, () => game(3.4, 6.5, 0.45, 2.3, 19)));
-    const soft = { sog: 1.95, g: 0.26 }; const tough = { sog: 1.45, g: 0.17 };
+    const soft = { sog: 1.95, g: 0.26, iscfRatio: 1.2 }; const tough = { sog: 1.45, g: 0.17, iscfRatio: 0.8 };
     const p = project(r, { home: false, oppPos: soft, pos: 'C' });
     expect(p.lamS).toBeGreaterThan(3.1);
     expect(p.lamS).toBeLessThan(3.7);
@@ -51,16 +51,41 @@ describe('tonight’s picks', () => {
     const star = blendRates([], Array.from({ length: 80 }, () => game(4.4, 8, 0.66, 3.6, 21)));
     expect(project(star, { home: false, oppPos: LEAGUE_POS.C, pos: 'C' }).lamS).toBeLessThan(4.6);
     expect(project(star, { home: false, oppPos: LEAGUE_POS.C, pos: 'C' }).lamS).toBeGreaterThan(3.8);
-    expect(project(star, { home: false, oppPos: LEAGUE_POS.C, pos: 'C' }).p1g).toBeGreaterThan(0.4);
-    // A hot start regresses within the season: eleven games at 0.82 goals read about 10% under the same rate over 82 (GOAL_RATE_SHRINK = 8); a rate standing in from last season is not shrunk.
+    expect(project(star, { home: false, oppPos: LEAGUE_POS.C, pos: 'C' }).p1g).toBeGreaterThan(0.35);   // no power-play read of his own: the league's for a C
+    // A hot start regresses within the season: eleven games at 0.82 goals read about 5% under the same rate over 82 (GOAL_RATE_SHRINK = 8, on the refit's 0.17 weight for his goals); a rate standing in from last season is not shrunk.
     const hot = blendRates(Array.from({ length: 11 }, () => game(4.4, 8, 0.82, 4.3, 21)), Array.from({ length: 82 }, () => game(3.4, 6.5, 0.48, 3.3, 21)));
     const full = blendRates(Array.from({ length: 82 }, () => game(4.4, 8, 0.82, 4.3, 21)), []);
-    expect(project(hot, { home: true, pos: 'LW' }).lamG / project(full, { home: true, pos: 'LW' }).lamG).toBeCloseTo(0.90, 1);
+    expect(project(hot, { home: true, pos: 'LW' }).lamG / project(full, { home: true, pos: 'LW' }).lamG).toBeCloseTo(0.945, 2);
     expect(project(hot, { home: true, pos: 'LW' }).lamS).toBe(project(full, { home: true, pos: 'LW' }).lamS);   // shots untouched
     // A league-average top-six forward lands near the league's figures.
     const avg = blendRates([], Array.from({ length: 82 }, () => game(1.73, 3.1, 0.23, 1.2, 16.3)));
     expect(project(avg, { home: false, oppPos: LEAGUE_POS.C, pos: 'C' }).lamS).toBeCloseTo(1.73, 0);
     expect(project(avg, { home: false, oppPos: LEAGUE_POS.C, pos: 'C' }).lamG).toBeCloseTo(0.23, 0);
+  });
+  test('goals read the chances the opponent gives up at his position, his minutes and his power-play shots (GOALS_FIT, 2026-12-04)', () => {
+    const r = { n: 20, sog: 2.5, icf: 4.6, g: 0.3, iscf: 2.2, toi: 19, toiL5: 19, ppSog: 0.5 };
+    const at = (oppPos, extra = {}) => project({ ...r, ...extra }, { home: false, oppPos, pos: 'C' }).lamG;
+    // the matchup: the chances ratio to the power GOALS_FIT.opp; the goals allowed at the position no longer move it
+    expect(at({ sog: 1.7, g: 0.23, iscfRatio: 1.3 }) / at({ sog: 1.7, g: 0.23, iscfRatio: 1 })).toBeCloseTo(Math.pow(1.3, GOALS_FIT.opp), 1);
+    expect(at({ sog: 1.7, g: 0.4, iscfRatio: 1 })).toBe(at({ sog: 1.7, g: 0.1, iscfRatio: 1 }));
+    expect(at(null)).toBe(at({ sog: 1.7, g: 0.23, iscfRatio: 1 }));
+    // more minutes lately and more power-play shots lift his goals; without his own power-play read the position's league figure stands in
+    expect(at(null, { toiL5: 22 })).toBeGreaterThan(at(null));
+    expect(at(null, { ppSog: 1.2 })).toBeGreaterThan(at(null));
+    expect(at(null, { ppSog: null })).toBe(at(null, { ppSog: LEAGUE_PP_SOG.C }));
+    // the table carries the shrunk chances ratio per cell: a cell over two games barely moves off the league
+    const row = (opp, pos, iscf, gameId) => ({ opp, pos, iscf, sog: 2, g: 0, gameId });
+    const rows = [];
+    for (let i = 0; i < 20; i++) for (const [team, v] of [['SJS', 3.5], ['BOS', 1], ['NYR', 2], ['DAL', 2]]) rows.push(row(team, 'C', v, `${team}${i}`));
+    rows.push(row('UTA', 'C', 4, 'u1'));   // one game at 1.6x the league's 2.5
+    const t = positionAllowed(rows, []);
+    expect(t.read('SJS', 'C').iscfRatio).toBeCloseTo(((3.5 * 20 + 2.5 * 5) / 25) / 2.5, 2);
+    expect(t.read('BOS', 'C').iscfRatio).toBe(0.6);   // floored
+    expect(t.read('UTA', 'C').iscfRatio).toBeCloseTo(((4 + 2.5 * 5) / 6) / 2.5, 2);
+    // his power-play shots: the rows that carry the column, five of them at least
+    const g = (ppSog) => ({ sog: 2, icf: 4, g: 0.3, iscf: 2, toi: 18, ppSog });
+    expect(blendRates([g(1), g(1), g(0), g(0), g(1), g(null)], []).ppSog).toBe(0.6);
+    expect(blendRates([g(1), g(null), g(null), g(null), g(null)], []).ppSog).toBeNull();
   });
   test('the opponent as a team beside its position cell (TEAM_SHOTS_FIT, 2026-11-13)', () => {
     const r = { n: 20, sog: 2.5, icf: 4.6, g: 0.3, iscf: 2.2, toi: 18, toiL5: 18 };
