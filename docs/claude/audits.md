@@ -402,3 +402,8 @@
   saves read is already the environment (`SAVES_SHOTS_FIT` 0.89 / 0.87 / 0.53); refitted on 2024-25 and 2025-26 it lands on
   0.886 / 0.870 / 0.517, and on 2026-27's starts the shipped formula is best or within noise (MAE 4.958, r 0.212); attempts,
   chances and last-10 windows do worse. An even-money 25+ takes ~28.5 projected shots against, 28+ ~31. Nothing changed.
+- The goals read refitted on this season (`docs/audits/2026-12-04-nhl-goals-refit.md`, `tools/predictors/refit_goals.py`; Vincent,
+  2026-12-04, after NYR 10 on SJS: "our predictions are off", "I don't care about last season"): this season's 12,415
+  skater-games, walked forward a week at a time; the opponent's chances allowed at the position (0.79) replaces its goals
+  allowed (noise), his minutes and power-play shots come in, form (recent goals, streaks) adds nothing. Top 10 a night
+  37.7% against 35.2%. Changed: `GOALS_FIT`, `positionAllowed`'s `iscfRatio`, `blendRates`' `ppSog` (`picks-pure.js`).

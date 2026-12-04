@@ -334,7 +334,17 @@
   allowed a game over the league's, to the power 0.63, its games shrunk to the league at games / (games + 5), and 0.53
   off the cell's 0.687: `TEAM_SHOTS_FIT`; shots only; Vincent: "no just 2 and 3"; the cell alone had skaters against the
   tightest fifth of cells shooting 1.18× the formula, `docs/audits/2026-11-13-nhl-formula-refit.md`; `picks.js` and the
-  scorecard's `studyRead` pass it, without it the formula is as it was) rides on
+  scorecard's `studyRead` pass it, without it the formula is as it was); **since 2026-12-04 the goals read is refitted on this season alone**
+  (`GOALS_FIT`; Vincent, after NYR's 10 on SJS with Miller at 27% and Zibanejad at 23%: "our predictions are off ... I knew they
+  would have a higher than normal chance against SJS who has been terrible lately", and "I don't care about last season"): his
+  goals (shrunk as before), chances and shots a game, his minutes (last five and season), his power-play shots a game (`ppSog` in
+  `blendRates`, five rows carrying it, else `LEAGUE_PP_SOG` at his position), home, back-to-back, a defenseman's level, and the
+  **chances the opponent gives up per skater at his position** over the league's (`iscfRatio` on each `positionAllowed` cell, games
+  shrunk at games / (games + 5), 0.6 .. 1.6) at 0.79 — the goals allowed at the position (the old `pos` term) is out, it was
+  noise; recent goals (L3 / L5 / L10, a streak) were tried and add nothing (multipliers 0.97 .. 1.01); fitted on 12,415
+  skater-games of 2026-27, walked forward a week at a time from Nov 1 (top 10 a night 37.7% against 35.2%), refit as the
+  season grows with `tools/predictors/refit_goals.py`; the old formula is `GOALS_FIT_V1` for the audit tools;
+  `docs/audits/2026-12-04-nhl-goals-refit.md`) rides on
   each API row as `study` and stands in when no run exists, but the panel shows one set of numbers only: player,
   2+ / 3+ / 4+ (1+ G) with the break-even price, and Got once final — no study, rate or opponent columns (the user
   wants the plays readable at a glance; the comparison lives on the History tab's scorecard). Beside the name, for

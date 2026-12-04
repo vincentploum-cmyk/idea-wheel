@@ -14,7 +14,7 @@
 // scratch the board listed is not here and a call-up it did not list is.
 import fs from 'node:fs';
 import path from 'node:path';
-import { blendRates, project, positionAllowed, isBackToBack, pickGame, poissonAtLeast, fairOdds, formOf, SHOTS_FIT, GOALS_FIT, LEAGUE_POS, GOAL_RATE_SHRINK, SHOTS_FLOOR, GOALS_FLOOR } from '../../lib/nhl-data/picks-pure.js';
+import { blendRates, project, positionAllowed, isBackToBack, pickGame, poissonAtLeast, fairOdds, formOf, SHOTS_FIT, GOALS_FIT_V1, LEAGUE_POS, GOAL_RATE_SHRINK, SHOTS_FLOOR, GOALS_FLOOR } from '../../lib/nhl-data/picks-pure.js';
 
 const arg = (k, d = null) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const DATE = arg('--date');
@@ -53,7 +53,7 @@ const cur = loadRows(CUR); const prev = loadRows(PREV);
 const prevBy = {}; for (const r of prev.rows) (prevBy[r.playerId] ||= []).push(r);
 const dates = [...new Set(cur.games.map((g) => g.date))].sort().filter((d) => d <= DATE);
 
-// The formula as shipped, with the goal-rate shrink as a parameter (project() carries GOAL_RATE_SHRINK = 8).
+// The formula as shipped until 2026-12-04 (goals: GOALS_FIT_V1; the refit is in picks-pure.js), with the goal-rate shrink as a parameter (project() carries GOAL_RATE_SHRINK = 8).
 function lambdas(rates, { home, oppPos, pos, b2b, toi = 'l5' }, k = GOAL_RATE_SHRINK) {
   const league = LEAGUE_POS[pos] || LEAGUE_POS.C;
   const posSog = oppPos?.sog ?? league.sog; const posG = oppPos?.g ?? league.g;
@@ -62,7 +62,7 @@ function lambdas(rates, { home, oppPos, pos, b2b, toi = 'l5' }, k = GOAL_RATE_SH
   const gRate = wG * Math.max(rates.g, 0) + (1 - wG) * league.g;
   const toiRead = toi === 'l5' ? rates.toiL5 ?? rates.toi : rates.toi;
   const lamS = Math.exp(SHOTS_FIT.const + SHOTS_FIT.sog * lg(rates.sog) + SHOTS_FIT.icf * lg(rates.icf) + SHOTS_FIT.toi * lg(toiRead) + SHOTS_FIT.home * h + SHOTS_FIT.pos * lg(posSog) + SHOTS_FIT.b2b * b);
-  const lamG = Math.exp(GOALS_FIT.const + GOALS_FIT.g * Math.log(gRate + 0.05) + GOALS_FIT.iscf * lg(rates.iscf) + GOALS_FIT.sog * lg(rates.sog) + GOALS_FIT.home * h + GOALS_FIT.pos * Math.log(Math.max(posG, 0) + 0.1) + GOALS_FIT.b2b * b);
+  const lamG = Math.exp(GOALS_FIT_V1.const + GOALS_FIT_V1.g * Math.log(gRate + 0.05) + GOALS_FIT_V1.iscf * lg(rates.iscf) + GOALS_FIT_V1.sog * lg(rates.sog) + GOALS_FIT_V1.home * h + GOALS_FIT_V1.pos * Math.log(Math.max(posG, 0) + 0.1) + GOALS_FIT_V1.b2b * b);
   return { lamS, lamG };
 }
 const odds = ({ lamS, lamG }) => ({ lamS: r3(lamS), lamG: r3(lamG), p2: r3(poissonAtLeast(lamS, 2)), p3: r3(poissonAtLeast(lamS, 3)), p4: r3(poissonAtLeast(lamS, 4)), p5: r3(poissonAtLeast(lamS, 5)), p1g: r3(1 - Math.exp(-lamG)), p2g: r3(poissonAtLeast(lamG, 2)) });

@@ -74,6 +74,8 @@ under ~150 lines.
   season's playoff rows (`isPlayoffGame` in `util.js`) from every base; this season's rows come whole. The
   opponent's table in any number is this season's (`positionAllowed`, `defenseBlocks`, the Defense tab's
   `seasonDefense`). (Vincent's call, 2026-10-27.)
+- **This season only** for every NHL fit, study and check (Vincent, 2026-12-04: "I don't care about last season"): fit and
+  grade on 2026-27's games; last season's rows stand in only where a skater or team has no game yet this season.
 - Keep the model's math untouched when restyling; port logic changes from the local app into
   `components/nhl/model-core.js` (pipeline) and `NhlModel.jsx` (UI). Thirteen changes went the other way and must
   be ported into `App.jsx` (`node tools/port-model-core.mjs`): read "Porting model changes" at the end of
