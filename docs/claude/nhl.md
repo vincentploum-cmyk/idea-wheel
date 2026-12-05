@@ -1037,10 +1037,31 @@
   `.nhlx-light` island; keep new UI on the tokens, never hard-coded tints.
 
 
+- **The 1+ point calibration, an experiment behind a flag** (Vincent, 2026-12-05: "implement these three changes behind
+  independent feature flags so we can compare them against the current model"; the audit's
+  `deliverables/model-audit-2026-12-04/nhl/experiments/REPORT.md`, seven test slates — not in the repo):
+  `lib/nhl-data/points-calibration.js` `calibrateP1p` = sigmoid(−0.117 + 0.53 × logit p), p held to [0.001, 0.999]
+  before the logit (a 0, model-core's no-figure, stays 0). `applyP1pCalibration(rows, mode)` runs after
+  `buildProjections` and before the run is saved, in `autorun.js` and the Model tab's `run()` in `NhlModel.jsx`, so
+  `model-core.js`, λ points and every other market are untouched. The flag `NEXT_PUBLIC_NHL_P1P_CALIBRATION`
+  (`lib/model-flags.js`, off | shadow | on, **shadow by default**): shadow keeps `p1p` the model's and adds `p1pBase`
+  / `p1pCal` to each row; on publishes the calibrated `p1p` (`p1pBase` keeps the model's). 2+ points: the model caps
+  it at 48% of its 1+, and the curve sits over 0.48 × p everywhere, so 2+ ≤ 1+ holds; a row that broke it would have
+  its 2+ cut to the 1+ (`p2pBase`, counted). On moves every UI threshold read on `p1p` (the flame's 50% needs a 55.5%
+  model figure; the Model tab's 0.42 / 0.46 / 0.52 / 0.6 / 0.62 bars), hence shadow first. **Graded** on the History
+  tab's scorecard, "Experiment: 1+ point calibrated" (`p1pExperiment` in `lib/nhl-data/scorecard.js`, `P1pExperiment`
+  in `components/nhl/Scorecard.jsx`): both figures on the same player-games (Brier, log loss, buckets, the flame graded
+  on 1+ point), how often 2+ sits over the calibrated 1+, and the best-bet market each figure gives (`bestBetLabel`)
+  where they differ. A run saved before the flag is graded through the same curve (it is fixed, so identical); the
+  audit fitted it on last month's slates, so judge it from 2026-12-05 on. The CSV export carries `p1pModel` / `p1pCal`.
+  `__tests__/model-experiments.test.js`.
+
 ## Porting model changes to and from the local app (moved from the Rules)
 
 - Keep the model's math untouched when restyling; port logic changes from the local app into
-  `components/nhl/model-core.js` (pipeline) and `NhlModel.jsx` (UI). One change went the other
+  `components/nhl/model-core.js` (pipeline) and `NhlModel.jsx` (UI). The 1+ point calibration (2026-12-05) is a post-step
+  outside `model-core.js` (`lib/nhl-data/points-calibration.js`, called by `autorun.js` and `NhlModel.jsx`'s `run()`):
+  `App.jsx` does not have it; port it only if the flag goes to `on` for good. One change went the other
   way (2026-10-13, port it into `App.jsx`): the published shots odds `p3s` / `p4s` / `p5s` (and `p2s`)
   are the Poisson tails of the row's `lambdaS`; the shot ladder's figures ride along as
   `ladderP3s` / `ladderP4s` / `ladderP5s` and still set the attack score and shot tiers. The same

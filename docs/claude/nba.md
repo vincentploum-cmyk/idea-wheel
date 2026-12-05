@@ -644,7 +644,32 @@
   reads could not be told apart, "Sure"): the flame is a hot streak alone again; the soft-third mark (`play.spot.soft`) stays as it was. A list and a flag over figures the board already computes: no
   number moves. `__tests__/nba-soft-spots.test.jsx` (the pure reader, the list and the court's badge rendered).
 - `tools/check-defensive-matchups.mjs <export.csv> <picks.json>` compares PropFinder's Defensive Matchups page export (what each team allows per position, with ranks) against the board's `sides[].allowed` table in a saved `GET /api/nba/picks?date` payload, cell by cell; the export itself is never ingested (its "OPPOSING PLAYER" header is no player column, the parser reads zero rows and the store rejects it).
-- Routes: `GET /api/nba/picks?date`, `GET /api/nba/shuffle?date&market`, `GET /api/nba/scorecard?from&to`, `GET|POST|DELETE /api/nba/sheets?date`,
+- **Two experiments behind flags** (Vincent, 2026-12-05: "implement these three changes behind independent feature flags
+  so we can compare them against the current model … run both versions in parallel for two weeks, logging predictions
+  before games"; the audit's `deliverables/model-audit-2026-12-04/nba/experiments/REPORT.md`, 20 nights — not in the
+  repo). `lib/model-flags.js`, each off | shadow | on, **shadow by default** (the variant computed beside the published
+  figure, which stays the model's); `COCKTAIL.experiments` in `lib/nba/picks.js` reads them (`COCKTAIL_BEFORE_EXPERIMENTS`
+  the cocktail without). (1) `NEXT_PUBLIC_NBA_VACATED_MINUTES_HALF`: the out players' minutes handed over at half
+  (`minutesTonight`'s `vacatedScale` 0.5, board.js `minHalf`). It reads into the minutes shown and the thin gate only:
+  the minutes factor and the pull keep the full map, and the recipe never read the minutes into a rate. Both reads on
+  the side player's `minutes.x` ({ mode, model, half }: tonight, vacated, thin). (2) `NEXT_PUBLIC_NBA_PRA_FROM_PARTS`:
+  PRA's centre = the final points + rebounds + assists centres (after the learned read, the opportunity read and the
+  line blend each had), its ladder rebuilt by `ladderOf` at the environment that puts the centre there (two passes for
+  the tenths), so PRA's own learned / opportunity / line steps drop out; `ranges.pra.x` = { mode, from, target, model,
+  parts }, each read's centre, spread, main rung (`p`, `raw`, `own`, prices) and the edge pick it would make
+  (`edgePickOf`, edgeRows' rule). On: PRA's ladder and range are the parts', no `edgeLadders.pra` (no line blend on it),
+  `lineRead` / `model` dropped. PRA is not a best-bets market (`BEST_MARKETS`), so the picks that move are the edge
+  picks a PRA line would give. Off reproduces the board byte for byte, shadow publishes the same board
+  (`__tests__/model-experiments.test.js`). **The pre-game log**: `experiments/nba/<date>.json` (`logExperiments` in
+  `lib/nba/store.js`, `mergeLog` in `lib/picks/experiments.js`): after every PropFinder pull (the refresh route, its answer's
+  `experiments`) and at most every 10 minutes a night when a page builds today's board; a game takes the newest board's
+  rows until its tip and is never written after (a game first read after its tip stays out). **Graded**:
+  `GET /api/nba/experiments?from&to` (admin or the sync token; the last 14 nights by default; `gradeExperiments`): the
+  minutes' MAE / bias each way (all rows and the rows the halving moved), the thin gate against the minutes played
+  (flagged, flagged and short, short and missed, changed), PRA's MAE each way, the main rung's chance printed / stated /
+  own (Brier, log loss, buckets), the edge picks each makes graded at their price, the picks that change, per night. A
+  late scratch is graded by neither. No page shows it yet (the picks `Scorecard.jsx` is not mounted).
+- Routes: `GET /api/nba/picks?date`, `GET /api/nba/shuffle?date&market`, `GET /api/nba/scorecard?from&to`, `GET /api/nba/experiments?from&to`, `GET|POST|DELETE /api/nba/sheets?date`,
   `POST /api/nba/refresh?date&only=schedule|propfinder`, `GET /api/nba/status?date`, `GET /api/nba/player?key&date`,
   `GET|POST /api/nba/injuries?date` (the admin's injury overrides); `POST /api/nba/refresh?only=calibration` (token or
   admin) grades the season again now and relearns the calibration and the reliable chances without waiting for new box

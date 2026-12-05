@@ -1,5 +1,5 @@
 import { authorize, DATE_RE } from '@/lib/nhl-data/util';
-import { resolveSlate, ensureSchedule, ensureInjuries, ensureLineups, lineupsLive, pullPropfinderSlate, publicRefreshAllowed, relearnCalibration } from '@/lib/nba/store';
+import { resolveSlate, ensureSchedule, ensureInjuries, ensureLineups, lineupsLive, pullPropfinderSlate, publicRefreshAllowed, relearnCalibration, logExperiments } from '@/lib/nba/store';
 import { scheduledSlotDone } from '@/lib/scheduler';
 
 export const runtime = 'nodejs';
@@ -61,7 +61,14 @@ async function handle(request) {
       // New box scores: the season's scorecard graded again in the background, the board's calibration learned from it.
       if (resultsStored) relearnCalibration().catch((err) => console.warn('[nba] calibration relearn failed:', err.message));
     }
-    if (auth.ok && only !== 'schedule') out.propfinder = await pullPropfinderSlate(slate, { force: url.searchParams.get('force') === '1' });
+    if (auth.ok && only !== 'schedule') {
+      out.propfinder = await pullPropfinderSlate(slate, { force: url.searchParams.get('force') === '1' });
+      // The experiments' pre-game log (lib/model-flags.js): the new pull's board, read before each game's tip. A failure is
+      // reported here and never fails the pull.
+      if (out.propfinder?.ok && !out.propfinder.skipped) {
+        try { out.experiments = await logExperiments(slate); } catch (err) { console.warn('[nba] experiments log failed:', err.message); out.experiments = { error: err.message }; }
+      }
+    }
     return Response.json({ ok: true, ...out }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     console.error('[nba] refresh failed:', err);
