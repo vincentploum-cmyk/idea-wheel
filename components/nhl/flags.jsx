@@ -17,14 +17,21 @@ export const ICON = {
  * Matchups, on the tab it opens on — `spotFromTab` in propfinder-csv.js — so the flag and the ice
  * agree), the study's per-skater table (`oppPos`) standing in for a team without one, named in the title.
  */
-export function flagsFor(c, stat) {
+export function flagsFor(c, stat, { form = false } = {}) {
   const f = c?.heat; const s = c?.spot; const o = s || c?.oppPos; const out = [];
-  if (f) {
-    if (stat === 'sog') {
-      if (f.hotS) out.push({ kind: 'hot', title: `Hot: ${f.sogL5} shots a game over his last ${f.games}, ${Math.round((f.sogRatio - 1) * 100)}% over his norm (colour only; the number already carries his rate and minutes)` });
-      else if (f.coldS) out.push({ kind: 'cold', title: `Cold: ${f.sogL5} shots a game over his last ${f.games}, ${Math.round((1 - f.sogRatio) * 100)}% under his norm` });
-    } else if (f.hotG) out.push({ kind: 'hot', title: `Hot: ${f.gL5} goal${f.gL5 === 1 ? '' : 's'} in his last ${f.games} games (colour only; the study found no carry-over from a streak)` });
-    else if (f.coldG) out.push({ kind: 'cold', title: `Cold: no goal in his last ${FORM.coldGoalsGames} games` });
+  // `form`: the rink chips also take the flame from the Shot form / Goal form tag (`form` on a slate skater, formTag in
+  // profile.js), the "Hot shots" / "Hot goals" chip of the Matchups table and the player card (Vincent, 2026-12-06:
+  // "if the shot form is hot, a flame should appear in the rink for that player. Same for goals").
+  const tag = form ? formHot(c?.form, stat) : null;
+  const hotS = !!f?.hotS; const hotG = !!f?.hotG;
+  if (stat === 'sog') {
+    const rate = hotS ? `${f.sogL5} shots a game over his last ${f.games}, ${Math.round((f.sogRatio - 1) * 100)}% over his norm` : null;
+    if (tag || hotS) out.push({ kind: 'hot', title: `Hot: ${[tag, rate].filter(Boolean).join('; and ')} (colour only; the number already carries his rate and minutes)` });
+    else if (f?.coldS) out.push({ kind: 'cold', title: `Cold: ${f.sogL5} shots a game over his last ${f.games}, ${Math.round((1 - f.sogRatio) * 100)}% under his norm` });
+  } else {
+    const run = hotG ? `${f.gL5} goal${f.gL5 === 1 ? '' : 's'} in his last ${f.games} games` : null;
+    if (tag || hotG) out.push({ kind: 'hot', title: `Hot: ${[tag, run].filter(Boolean).join('; and ')} (colour only; the study found no carry-over from a streak)` });
+    else if (f?.coldG) out.push({ kind: 'cold', title: `Cold: no goal in his last ${FORM.coldGoalsGames} games` });
   }
   if (o && (stat === 'sog' ? o.softSog : o.softG)) {
     const v = stat === 'sog' ? o.sog : o.g; const rank = stat === 'sog' ? o.rankSog : o.rankG; const word = stat === 'sog' ? 'shots' : 'goals';
@@ -40,9 +47,19 @@ export function flagsFor(c, stat) {
   return out;
 }
 
-/** The flags as inline icons, or null when there are none. `soft: false` leaves the rink out (the ice is already tinted under a chip). */
-export function Flags({ c, stat, className = '', soft = true }) {
-  const flags = flagsFor(c, stat).filter((f) => soft || f.kind !== 'soft');
+/** The Shot form / Goal form tag's Hot in words for a flame's hover (`form` = formTag's { shots, goals, s3, s4, g1 }), else null. */
+function formHot(form, stat) {
+  const pc = (v) => `${Math.round((Number(v) || 0) * 100)}%`;
+  if (stat === 'sog') return form?.shots === 'Hot' ? `shot form (3+ shots in ${pc(form.s3)} and 4+ in ${pc(form.s4)} of his last five games)` : null;
+  return form?.goals === 'Hot' ? `goal form (a goal in ${pc(form.g1)} of his last five games)` : null;
+}
+
+/**
+ * The flags as inline icons, or null when there are none. `soft: false` leaves the rink out (the ice is already tinted
+ * under a chip); `form` also lights the flame on the Shot form / Goal form tag (the rink chips).
+ */
+export function Flags({ c, stat, className = '', soft = true, form = false }) {
+  const flags = flagsFor(c, stat, { form }).filter((f) => soft || f.kind !== 'soft');
   if (!flags.length) return null;
   return <span className={`nhlx-pk-flags${className ? ` ${className}` : ''}`}>{flags.map((f) => <i key={f.kind} className={`nhlx-pk-flag is-${f.kind}`} title={f.title} aria-label={f.title}>{ICON[f.kind]}</i>)}</span>;
 }
