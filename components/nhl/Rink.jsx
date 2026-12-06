@@ -10,6 +10,7 @@ import { PropfinderDefense } from './Propfinder';
 import { rankThird } from './pf-ui';
 import { defaultDefenseTab, defenseBandFromTab, defenseTabText, shotsEnvRank, shotsEnvText, goalsEnvRank } from '@/lib/nhl-data/propfinder-csv';
 import { lineupRead } from '@/lib/nhl-data/lineup-read';
+import { surnameMatcher } from '@/lib/nhl-data/model-key';
 
 // Tactical board: one team's whole lineup on a full vertical rink (85 × 200 ft,
 // attacking goal at the top). Forward lines stack in the attacking half with
@@ -423,14 +424,16 @@ export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, m
   // Kept for the card's title (hover): where the chip numbers and the lines come from.
   const numSrc = modelRun ? `Numbers on the chips: the model, ${modelRun.source === 'auto' ? 'run automatically' : 'run'} ${et(modelRun.createdAt)}${modelRun.players ? ` (${modelRun.players} players)` : ''}.` : 'No model run for this slate yet: chips show a matchup read (own SOG/G × opponent ratio).';
   const { placed, extras } = useMemo(() => layoutSide(side.skaters), [side.skaters]);
-  // Finished game: this team's box-score rows, by player id and by name.
+  // Finished game: this team's box-score rows, by player id and by name; a chip with no id whose name is only a
+  // surname ("Hryckowian") takes the one row of the team whose name it ends (`surnameMatcher`), not "did not play".
   const actual = useMemo(() => {
     if (!log?.skaters) return null;
     const m = {};
-    for (const r of log.skaters) if (r.team === side.team) { if (r.id != null) m[`id:${r.id}`] = r; m[`nm:${String(r.name).toLowerCase()}`] = r; }
-    return m;
+    const rows = log.skaters.filter((r) => r.team === side.team);
+    for (const r of rows) { if (r.id != null) m[`id:${r.id}`] = r; m[`nm:${String(r.name).toLowerCase()}`] = r; }
+    return { m, bySurname: surnameMatcher(rows) };
   }, [log, side.team]);
-  const actualFor = (p) => (actual ? actual[`id:${p.id}`] || actual[`nm:${String(p.name).toLowerCase()}`] || null : null);
+  const actualFor = (p) => (actual ? actual.m[`id:${p.id}`] || actual.m[`nm:${String(p.name).toLowerCase()}`] || (p.id == null ? actual.bySurname(p.name) : null) || null : null);
   // The skaters in the plays strip, ringed on the ice.
   const picked = useMemo(() => new Set([...(side.plays?.shots || []), ...(side.plays?.goals || [])].map((pl) => (pl.id != null ? `id:${pl.id}` : `nm:${String(pl.name).toLowerCase()}`))), [side.plays]);
   const isPicked = (p) => picked.has(`id:${p.id}`) || picked.has(`nm:${String(p.name).toLowerCase()}`);

@@ -887,6 +887,18 @@
   reads a surname cut short ("Lekk": 4+ letters beginning exactly one roster surname) and initials across an
   apostrophe ("DOC", Drew O'Connor). The same log now prints the Daily Faceoff and RotoWire reads the 3,000-character
   print cut off, and a server restart no longer fails the job on the print.
+  **A surname the capture could not tie to the roster** (Vincent, 2026-12-06, of Dallas's rink at VAN on 2026-12-05,
+  Hryckowian LW2 "did not play" over his 16:22 and two shots: "Also he played"): the tweet read "Hryckowian-Johnston-
+  Rantanen" and the matcher, given the stored roster (`p.team === abbr && !p.excluded`), kept the token as written with
+  no id; the live NHL roster resolves it, so the stored record was the miss (left out of the model, or a team override,
+  in the Database panel: not checked, the store is private). The rink matched the box score by id or by full name only.
+  Now `surnameMatcher` (`model-key.js`, client-safe: a bare surname, an initial and a surname, or a double surname →
+  the one player of the team whose name it ends; two who share it, a wrong initial or a full name → null) gives such a
+  chip its id in `buildSlate` (the team's on-roster skaters, left out of the model or not, and its stored skaters by
+  `playerBaselines`; the book, the injury report and the PP units read on his full name, the model row on the name as
+  written first), and the rink's `actualFor` takes the one box-score row of the team it names when a chip still has no
+  id (a chip with an id is read by its id alone). The capture, the model's lineup input and the scorecard's join
+  (`modelKey`: such a row is counted in `missing`, not graded) are unchanged.
   `nhl-lineups.yml` re-reads lineups (`only=lineups&due=150` on a cron tick) on the rule: from 60 minutes
   before puck drop, every 5 minutes (`HOP_MIN`; 15 until 2026-11-14, when Carolina's line rushes, tweeted 12:38 PM ET for
   a 1 PM game with Svechnikov moved to LW1, reached the rink at 12:50, the last game's lines standing until then; the

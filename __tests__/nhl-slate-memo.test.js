@@ -174,6 +174,27 @@ describe('the NHL builders are kept per store state', () => {
     expect(mcdavid.model.p1g).toBe(0.61);
     expect(slateWithBoardReads(slate, null)).toBe(slate);
   });
+  test('a lineup name with no id that is only the end of a skater’s name gets his id, his number and his line; a shared one stays without', async () => {
+    // The capture keeps a lines tweet's token it could not tie to the roster as written, with no id (Dallas, 2026-12-05:
+    // "Hryckowian", whose rink chip read "did not play"). Here every NJD name ends "NJD", and one ends "Player0 NJD".
+    const { buildSlate } = require('../lib/nhl-data/slate');
+    const day = '2026-01-18';
+    const snap = snapshot();
+    const njd = Object.values(snap.games).find((g) => g.teams.NJD).teams.NJD;
+    const [first, second] = rosters.NJD;
+    delete njd.players[first.name.toLowerCase()];
+    delete njd.players[second.name.toLowerCase()];
+    njd.players['player0 njd'] = { name: 'Player0 NJD', id: null, pos: first.pos, line: first.line, team: 'NJD', inLineup: true };
+    njd.players.njd = { name: 'NJD', id: null, pos: second.pos, line: second.line, team: 'NJD', inLineup: true };
+    await nhlStore.writeJson(positionsPath(day), { ...snap, date: day });
+    const slate = await buildSlate(day);
+    const skaters = slate.games.flatMap((g) => g.sides).find((s) => s.team === 'NJD').skaters;
+    const bare = skaters.find((s) => s.name === 'Player0 NJD');
+    expect(bare).toMatchObject({ id: first.id, number: players[first.id].number, name: 'Player0 NJD' });
+    expect(bare.gp).toBeGreaterThan(0);
+    expect(skaters.find((s) => s.name === 'NJD')).toMatchObject({ id: null, number: null });
+  });
+
   test('the defense tables of a rows array are built from one aggregate and kept', async () => {
     const { loadRows } = require('../lib/nhl-data/build');
     const { defenseByPosition, defenseBySlot, seasonDefense } = require('../lib/nhl-data/defense');
