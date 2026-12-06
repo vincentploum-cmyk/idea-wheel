@@ -2124,9 +2124,17 @@ div.nhlx-auto-msg > p { margin: 0; }
 .ir-ml-rung b { font-family: var(--font-display); font-weight: 700; font-size: 16px; color: var(--heading); }
 .ir-ml-rung + .ir-ml-rung b { font-family: inherit; font-weight: 600; font-size: 13.5px; color: var(--body); }
 .ir-ml-table td .ir-ml-rung small { display: inline; margin-left: 6px; font-size: 12.5px; color: var(--muted); }
-.ir-ml-table td.is-strong .ir-ml-rung:first-child small { color: var(--ok-fg); font-weight: 600; }
+.ir-ml-table td.is-strong .ir-ml-rung:first-child small:not(.ir-ml-price) { color: var(--ok-fg); font-weight: 600; }
 .ir-ml-table td .ir-ml-rung.is-hit b, .ir-ml-table td .ir-ml-rung.is-hit small { color: var(--ok-fg); }
 .ir-ml-table td .ir-ml-rung.is-miss b, .ir-ml-table td .ir-ml-rung.is-miss small { color: var(--bad-fg); }
+.ir-ml-table td .ir-ml-rung small.ir-ml-price { margin-left: 8px; color: var(--body); font-weight: 500; cursor: help; }
+.ir-ml-table td small.ir-ml-price { color: var(--body); font-weight: 500; cursor: help; }
+.ir-ml-table td small.ir-ml-price.is-none { color: var(--muted); font-weight: 400; }
+.ir-ml-table td small.ir-ml-price.is-plus, .ir-ml-mainline small.is-plus { color: var(--heading); font-weight: 600; }
+.ir-ml-mainline { display: block; white-space: nowrap; }
+.ir-ml-mainline + .ir-ml-mainline { margin-top: 4px; }
+.ir-ml-table td.ir-ml-line b { font-weight: 600; font-size: 14px; color: var(--body); }
+.ir-ml-table td.ir-ml-line small { display: inline; margin-left: 6px; }
 .ir-ml-th.is-strong { color: var(--ok-fg); }
 .ir-ml-th.is-lean { color: var(--warn-fg); }
 .ir-ml-table td small.ir-ml-tier { display: inline-block; margin-left: 6px; }
@@ -2157,6 +2165,8 @@ div.nhlx-auto-msg > p { margin: 0; }
   .ir-ml-table .ir-bd-role { margin-left: 0; margin-right: 4px; }
   .ir-ml-rung b { font-size: 14.5px; }
   .ir-ml-table td .ir-ml-rung small { display: block; margin-left: 0; }
+  .ir-ml-table td .ir-ml-rung small.ir-ml-price { margin-left: 0; }
+  .ir-ml-table .ir-ml-line { display: none; }
   .ir-ml-table td small.ir-ml-tier { display: none; }
 }
 

@@ -104,12 +104,23 @@
   thirds), the expected touchdowns as the card's pill when the sides carry `teamProj.td`; the characteristics card stays
   as the fallback for a game without a profile. `__tests__/nfl-profile.test.js` (the builder, the render; `MOCK_OUT`
   writes `profile-nfl-<theme>.html` for `tools/mock/screenshot-profile.mjs`).
+- **The odds on the lists** (Vincent, 2026-12-06: "add the odds for nfl"): each yards / receptions tier carries the book's
+  price at its mark (`tiers[k].book` = `priceAt(sp.ladders[market], mark − 0.5)`: PropFinder's lines across the books, the
+  best over price at that line, the count of books, the implied chance, `noVig` where a book prices both sides; null where
+  no sportsbook lists the line, a DFS multiplier is no price), the projection its main line's price (`yards[m].odds` beside
+  `line`), and the touchdowns the best price on each market (`td.prices` { p, p1h, pFirst, p2 } from his plays:
+  `anytime_td`, `h1_anytime_td`, `first_td`, `two_td`, the yes side, `tdPriceOf`). `NflBoards.jsx` prints them: a Line
+  column (the main line and its price, receptions under the yards; hidden on phones), the price after each tier's chance,
+  under each touchdown chance (`Price`: a plus price in the heading colour, the hover naming the book or the count, the
+  implied chance, the no-vig one and ours; "—" where no book prices it); the player card (`NflPlayer.jsx`) the same. Still
+  no edge or EV on a row (`__tests__/nfl-boards.test.jsx`).
 - **The week's projections** (`lib/nfl/projections.js` `nflProjections`, attached by `buildBoard` in `lib/nfl/picks.js` as
   `board.projections`; drawn by `components/nfl/NflBoards.jsx`, printed by `tools/nfl-projections.mjs`; Vincent, 2026-11-01:
   first "the following structure based on the cheat sheet and propfinder data", then "I don't care about edge … the
   projected yards / TD candidates per game", then "Why am I not seeing a simple list of players and their projected yards
   / receptions per game … Player - yards (strong) yards (lean) yards (thin) … In case of touch down: Player - chance% of
-  td"; the EV-ranked boards and the six-board tab of that day are gone): no price and no edge anywhere. **The tabs**:
+  td"; the EV-ranked boards and the six-board tab of that day are gone): no edge anywhere; **the books' prices beside the
+  chances since 2026-12-06** (Vincent: "add the odds for nfl"; see "The odds on the lists" below). **The tabs**:
   `#matchups` (`NflMatchups`: the games, each opening on the cheat sheet's defense weak spots in a line and four pill tabs
   TDs · Pass Yards · Receiving Yards · Rushing Yards, both teams in one list) and `#tds`, `#passing`, `#receiving`,
   `#rushing` (`NflList`: the same list across every game, 40 rows then "Show all"; passing = quarterbacks projected

@@ -16,8 +16,9 @@ import { FirstResults } from '@/components/picks/FirstResults';
 // touch and 2 touch downs"): one card a game with three tabs — TDs, Receiving, Rushing —, and the same lists across every
 // game (`NflList`). The figures are lib/nfl/projections.js's (`board.projections`): per player the highest round mark he
 // reaches tonight at 60% (strong), 45% (lean) and 30% (thin) — his skill × tonight's matchup (PropFinder's table and the
-// cheat sheet's snapshot), read off how far games really land from the projection — and his touchdown chances. No price,
-// no edge, no juice.
+// cheat sheet's snapshot), read off how far games really land from the projection — and his touchdown chances. The books'
+// price rides beside each chance (Vincent, 2026-12-06: "add the odds for nfl"): the best over price at the mark's line across
+// the books (`book`), the best price on each touchdown market (`td.prices`), and the book's main line in its own column.
 
 const pct = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 const num = (v, d = 0) => (v == null ? '—' : Number(v).toFixed(d));
@@ -44,6 +45,14 @@ function Who({ r, game = false }) {
 const Got = ({ v }) => (v === undefined ? <small>—</small> : v === null ? <small>DNP</small> : <b>{v}</b>);
 
 const hitOf = (v) => (v === undefined || v === null ? '' : v ? ' is-hit' : ' is-miss');
+
+/** The book's price under a chance: its American odds; the hover names the book or the books, its implied chance and ours. */
+function Price({ price, p, line = null }) {
+  if (!price?.odds) return <small className="ir-ml-price is-none" title="No book prices it">—</small>;
+  const where = price.book ? `the best price, at ${price.book}` : price.books ? `the best price of ${price.books} book${price.books === 1 ? '' : 's'}` : 'the book’s price';
+  const title = [`${line != null ? `o${line} ` : ''}${fmtOdds(price.odds)}: ${where}`, price.implied != null ? `implies ${pct(price.implied)}` : '', price.noVig != null ? `${pct(price.noVig)} without the margin` : '', p != null ? `ours ${pct(p)}` : ''].filter(Boolean).join(' · ');
+  return <small className={`ir-ml-price${price.odds > 0 ? ' is-plus' : ''}`} title={title}>{fmtOdds(price.odds)}</small>;
+}
 
 /** The anytime chance's arithmetic for the hover: the board's read, his red-zone looks and the points his team is expected to score (the touchdown engine). */
 function tdWhy(t) {
@@ -81,6 +90,7 @@ function TdTable({ rows, game }) {
               {cols.map(([k, , , hit]) => (
                 <td key={k} className={`is-num${k === 'p' ? ' is-lead' : ''}${final ? hitOf(hit(t)) : ''}`} title={k === 'p' ? tdWhy(t) : undefined}>
                   <b>{pct(t[k])}</b>{k === 'p' && t.tier ? <small className={`ir-ml-tier is-${t.tier}`}>{t.tier}</small> : null}
+                  <Price price={t.prices?.[k]} p={t[k]} />
                 </td>
               ))}
               {final ? <td className="is-num nhlx-pk-got"><Got v={t.actual} /></td> : null}
@@ -99,7 +109,7 @@ function Rung({ y, market, tier }) {
   const t = y?.tiers?.[tier];
   if (!t) return <small className="ir-ml-none">—</small>;
   const hit = y.actual == null ? '' : y.actual >= t.mark ? ' is-hit' : ' is-miss';
-  return <span className={`ir-ml-rung${hit}`}><b>{t.mark}+ {UNIT[market]}</b><small>{pct(t.p)}</small></span>;
+  return <span className={`ir-ml-rung${hit}`}><b>{t.mark}+ {UNIT[market]}</b><small>{pct(t.p)}</small>{t.book ? <Price price={t.book} p={t.p} line={t.book.line} /> : null}</span>;
 }
 
 /**
@@ -116,6 +126,12 @@ export function PassTo({ to }) {
   );
 }
 
+/** The book's main line and its price ("o49.5" over "+105"); a dash where no book lists him. */
+function MainLine({ y }) {
+  if (y?.line == null) return <span className="ir-ml-mainline"><small>—</small></span>;
+  return <span className="ir-ml-mainline"><b>o{y.line}</b>{y.odds != null ? <small className={y.odds > 0 ? 'is-plus' : undefined}>{fmtOdds(y.odds)}</small> : null}</span>;
+}
+
 function YardsTable({ rows, kind, game }) {
   const market = MARKET[kind];
   const final = rows.some((r) => r.final);
@@ -124,7 +140,8 @@ function YardsTable({ rows, kind, game }) {
     <table className="nhlx-db-table nhlx-pk-table ir-ml-table">
       <thead><tr>
         <th className="ir-slate-rank">#</th><th>Player</th><th className="is-num ir-ml-proj" title={kind === 'passing' ? 'Tonight’s projection: his starts, the game’s total and spread, the defense (hover a figure)' : kind === 'receiving' ? 'Tonight’s projection: his skill × tonight’s matchup, with his share of the team’s targets (hover a figure)' : 'Tonight’s projection: his skill × tonight’s matchup'}>Proj</th>
-        {TIERS.map(([k, l]) => <th key={k} className={`ir-ml-th is-${k}`} title={`The highest mark he reaches tonight at ${k === 'strong' ? '60' : k === 'lean' ? '45' : '30'}% or better`}>{l}</th>)}
+        <th className="is-num ir-ml-line" title="The book’s main line and its best over price (receptions under the yards)">Line</th>
+        {TIERS.map(([k, l]) => <th key={k} className={`ir-ml-th is-${k}`} title={`The highest mark he reaches tonight at ${k === 'strong' ? '60' : k === 'lean' ? '45' : '30'}% or better, with the book’s best price there`}>{l}</th>)}
         {final ? <th className="is-num">Got</th> : null}
       </tr></thead>
       <tbody>
@@ -136,6 +153,7 @@ function YardsTable({ rows, kind, game }) {
             <tr className={y?.to ? 'is-with-to' : undefined}>
               <td className="ir-slate-rank">{i + 1}</td>
               <td><Who r={r} game={game} /></td><td className="is-num ir-ml-proj" title={[y?.pass ? passText(y.pass) : y?.tgtShare != null ? shareText(y) : '', rec && y?.teamShare != null ? `${pct(y.teamShare)} of ${r.team}’s projected receiving yards` : '', y?.model ? modelText(y.model) : '', y?.back ? backText(y.back) : '', y?.pages ? `${Math.round(y.beforePages)} before ${matchupText(y.pages)}` : ''].filter(Boolean).join(' · ') || undefined}><b>{y?.proj == null ? '—' : Math.round(y.proj)}</b><small>{c?.proj != null ? `${Number(c.proj).toFixed(1)} rec` : 'yds'}</small></td>
+              <td className="is-num ir-ml-line"><MainLine y={y} />{c ? <MainLine y={c} /> : null}</td>
               {TIERS.map(([k]) => (
                 <td key={k} className={`ir-ml-cell is-${k}`}>
                   <Rung y={y} market={market} tier={k} />
@@ -147,7 +165,7 @@ function YardsTable({ rows, kind, game }) {
             {y?.to ? (
               <tr className="ir-ml-to">
                 <td className="ir-slate-rank" />
-                <td colSpan={final ? 6 : 5}>
+                <td colSpan={final ? 7 : 6}>
                   <PassTo to={y.to} />
                 </td>
               </tr>

@@ -270,13 +270,14 @@ describe('NFL projections: the rungs on a curve of their own (2026-11-08, the pi
   test('on the board: the backs\' and the quarterback\'s rushing rungs and range read their curves', () => {
     const b = build();
     const k = Object.values(b.projections.rows).find((x) => x.player === 'Kyren Williams').yards.rush_yds;
-    expect(k.tiers).toEqual(ladderTiers({ proj: k.proj, sd: k.sd }, 'rush_yds', residFor('rush_yds', 'RB')));
+    const bare = (t) => Object.fromEntries(Object.entries(t).map(([key, v]) => [key, v && { mark: v.mark, p: v.p }]));
+    expect(bare(k.tiers)).toEqual(ladderTiers({ proj: k.proj, sd: k.sd }, 'rush_yds', residFor('rush_yds', 'RB')));
     expect(k.floor).toBe(Math.round(Math.max(0, k.proj - RANGE_POS.rush_yds.RB[0] * k.sd)));
     expect(k.ceiling).toBe(Math.round(k.proj + RANGE_POS.rush_yds.RB[1] * k.sd));
     const s = Object.values(b.projections.rows).find((x) => x.player === 'Matthew Stafford').yards.rush_yds;
-    if (s) expect(s.tiers).toEqual(ladderTiers({ proj: s.proj, sd: s.sd }, 'rush_yds', residFor('rush_yds', 'QB')));
+    if (s) expect(bare(s.tiers)).toEqual(ladderTiers({ proj: s.proj, sd: s.sd }, 'rush_yds', residFor('rush_yds', 'QB')));
     const n = Object.values(b.projections.rows).find((x) => x.player === 'Puka Nacua').yards.rec_yds;
-    expect(n.tiers).toEqual(ladderTiers({ proj: n.proj, sd: n.sd }, 'rec_yds'));
+    expect(bare(n.tiers)).toEqual(ladderTiers({ proj: n.proj, sd: n.sd }, 'rec_yds'));
   });
 });
 
@@ -496,8 +497,19 @@ describe('NFL projections: the read', () => {
     expect(rush).not.toContain('Matthew Stafford');   // 7 rushing yards projected: under the list's 10
     expect(rush).not.toContain('Kenneth Walker');
     expect(Object.values(pj.rows).every((r) => ['QB', 'RB', 'WR', 'TE'].includes(r.pos))).toBe(true);
-    // No price anywhere on a row.
-    expect(JSON.stringify(pj.rows)).not.toMatch(/"(ev|edge|odds|implied)"/);
+    // The books' prices ride beside the chances (Vincent, 2026-12-06: "add the odds for nfl"); still no edge and no EV on a row.
+    expect(JSON.stringify(pj.rows)).not.toMatch(/"(ev|edge)"/);
+    const nacua = pj.rows['puka nacua|LAR'].yards.rec_yds;
+    expect(nacua).toMatchObject({ line: 89.5, odds: -110 });
+    // Each tier's mark priced at its line (mark − 0.5) where his ladder has it, null where no book lists it.
+    expect(nacua.tiers.strong.book).toMatchObject({ line: 89.5, odds: -110, implied: 0.524 });
+    expect(nacua.tiers.lean.book).toMatchObject({ line: 99.5, odds: 140, implied: 0.417 });
+    expect(nacua.tiers.thin.book).toBeNull();
+    // The touchdown markets' best prices, keyed as the chances.
+    const kw = pj.rows['kyren williams|LAR'].td.prices;
+    expect(kw.p).toMatchObject({ odds: -150, implied: 0.6 });
+    expect(kw.p1h).toMatchObject({ odds: 115 });
+    expect(kw.pFirst).toBeNull();
   });
   test('the game script: the book’s points against the team’s usual, the spread’s lean to the run or the pass', () => {
     // Measured to move no yards projection for the better: off by default (every factor 1).
@@ -741,6 +753,15 @@ describe('NFL projections: the panel and the script', () => {
       if (kind !== 'td') { for (const t of ['>Strong<', '>Lean<', '>Thin<']) expect(list).toContain(t); expect(list).toMatch(/\d+\+ yds<\/b><small>\d+%/); }
       else expect(list).toMatch(/ir-ml-tier is-(strong|lean|thin)/);
     }
+    // The books' prices beside the chances (2026-12-06): the tier's price at its mark, the main line, the touchdown prices.
+    const rec = renderToStaticMarkup(<NflList board={b} kind="receiving" />);
+    expect(rec).toContain('>Line<');
+    expect(rec).toMatch(/<b>o89\.5<\/b><small>-110<\/small>/);
+    expect(rec).toMatch(/100\+ yds<\/b><small>\d+%<\/small><small class="ir-ml-price is-plus" title="o99\.5 \+140: the best price of 2 books · implies 42% · ours \d+%">\+140<\/small>/);
+    const tds = renderToStaticMarkup(<NflList board={b} kind="td" />);
+    expect(tds).toContain('>-150</small>');
+    expect(tds).toContain('>+115</small>');
+    expect(tds).toContain('title="No book prices it">—</small>');
     // The tight ends' tab (2026-11-03): the tight ends alone, the receiving ladder first, the same reads as the lists.
     const te = renderToStaticMarkup(<NflTightEnds board={b} />);
     expect(te).toContain('Tyler Higbee');
@@ -758,7 +779,7 @@ describe('NFL projections: the panel and the script', () => {
     const css = [fontCss('@fontsource-variable/schibsted-grotesk'), fontCss('@fontsource-variable/source-sans-3'), fs.readFileSync(path.join(root, 'app/globals.css'), 'utf8')].join('\n');
     for (const theme of ['dark', 'light']) {
       fs.writeFileSync(path.join(out, `boards-nfl-${theme}.html`), `<!doctype html><html lang="en" data-theme="${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NFL boards</title><style>${css}
-.mock-page { max-width: 1180px; margin: 0 auto; padding: 24px var(--gutter) 48px; }</style></head><body><main class="mock-page nhlx"><section class="nhlx-pk">${html}${renderToStaticMarkup(<NflList board={b} kind="passing" />)}${te}${renderToStaticMarkup(<NflBigGames board={b} />)}</section></main></body></html>`);
+.mock-page { max-width: 1180px; margin: 0 auto; padding: 24px var(--gutter) 48px; }</style></head><body><main class="mock-page nhlx"><section class="nhlx-pk">${html}${renderToStaticMarkup(<NflList board={b} kind="receiving" />)}${renderToStaticMarkup(<NflList board={b} kind="td" />)}${renderToStaticMarkup(<NflList board={b} kind="passing" />)}${te}${renderToStaticMarkup(<NflBigGames board={b} />)}</section></main></body></html>`);
     }
   });
   test('the script prints each game’s three lists and the week’s', () => {
