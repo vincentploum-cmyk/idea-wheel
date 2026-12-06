@@ -64,6 +64,26 @@ describe('the rinks: the top-spot badge, the flame for a hot streak only', () =>
     const html = renderToStaticMarkup(<Rink side={side} teamCount={32} />);
     expect(html).toMatch(/<i class="nhlx-rk-slot" title="NYI gives up 1.1 shots a game to the LW1, #30 of 32[^"]*descriptive[^"]*">LW1<\/i>/);
   });
+  test('a rink chip whose Shot form is Hot wears the flame under Shots, its Goal form under Goals (Vincent, 2026-12-06)', () => {
+    const form = (shots, goals) => ({ form: { shots, goals, s3: 0.8, s4: 0.6, g1: 0.6 }, spot: null });
+    // Read on the Shot form tag only where asked (the rink chips); elsewhere the flame stays the streak read.
+    expect(flagsFor(sk(form('Hot', 'Neutral')), 'sog').some((x) => x.kind === 'hot')).toBe(false);
+    const hotS = flagsFor(sk(form('Hot', 'Neutral')), 'sog', { form: true });
+    expect(hotS).toEqual([{ kind: 'hot', title: 'Hot: shot form (3+ shots in 80% and 4+ in 60% of his last five games) (colour only; the number already carries his rate and minutes)' }]);
+    expect(flagsFor(sk(form('Hot', 'Neutral')), 'g', { form: true }).some((x) => x.kind === 'hot')).toBe(false);
+    expect(flagsFor(sk(form('Neutral', 'Hot')), 'g', { form: true })[0].title).toMatch(/^Hot: goal form \(a goal in 60% of his last five games\)/);
+    // Both reads hot: one flame, both in its hover; the tag Hot over a cold streak read: the flame, no snowflake.
+    const both = flagsFor(sk({ ...form('Hot', 'Neutral'), heat: { hotS: true, sogL5: 4.2, games: 5, sogRatio: 1.5 } }), 'sog', { form: true });
+    expect(both.map((x) => x.kind)).toEqual(['hot']);
+    expect(both[0].title).toContain('of his last five games); and 4.2 shots a game over his last 5, 50% over his norm');
+    expect(flagsFor(sk({ ...form('Hot', 'Neutral'), heat: { coldS: true, sogL5: 3, games: 5, sogRatio: 0.65 } }), 'sog', { form: true }).map((x) => x.kind)).toEqual(['hot']);
+    // A Cold or Neutral tag adds nothing: the snowflake stays the streak read's.
+    expect(flagsFor(sk(form('Cold', 'Cold')), 'sog', { form: true }).some((x) => x.kind === 'hot' || x.kind === 'cold')).toBe(false);
+    // On the rink itself.
+    const side = (metric) => renderToStaticMarkup(<Rink side={{ team: 'SJS', opp: 'NYI', venue: 'H', source: 'preview', skaters: [{ ...sk(form('Hot', 'Neutral')), number: 84, inLineup: true, line: 1 }], defense: null, propfinder: null, lines: null }} teamCount={32} metric={metric} />);
+    expect(side('sog')).toContain('nhlx-pk-flag is-hot');
+    expect(side('g')).not.toContain('nhlx-pk-flag is-hot');
+  });
 });
 
 describe('Best bets: the Soft spots table', () => {

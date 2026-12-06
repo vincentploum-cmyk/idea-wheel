@@ -367,7 +367,15 @@
   hover. Vincent, 2026-11-10: "mark the players in the rinks with the same flame as players that are on a hot streak",
   shipped as the flame; 2026-11-12 its own badge ("Sure"), since one flame for a streak and a matchup could not be told
   apart on a phone: the flame is the hot streak alone, on the plays strip per play, and in the all-skaters table's
-  L5 S/G and Goals cells. **The model's points flag is a badge, not a flame** (Vincent, 2026-11-27, of a cold
+  L5 S/G and Goals cells. **On a rink chip the flame also follows the Shot form / Goal form tag** (Vincent, 2026-12-06:
+  "if the shot form is hot, a flame should appear in the rink for that player. Same for goals"): `Flags … form` →
+  `flagsFor(c, stat, { form: true })` lights it when `form.shots` (Shots) or `form.goals` (Goals) is Hot (`formTag` in
+  `profile.js`, the "Hot shots" / "Hot goals" chip of the Matchups table and the player card: shots Hot = over his last
+  five, 4+ in half or 5+ in 30% or 3+ in 70% with 4+ in 40%; goals Hot = a goal in 60%, or in 40% and 15 points over his
+  base), as well as on the streak read (`heat`); one flame, the hover naming each read that is hot; a Hot tag over a
+  cold streak read shows the flame, no snowflake. Cold tags add nothing (the snowflake stays `heat`'s: the tag's Cold,
+  under 4+ in 30% and 3+ in half, is most of a lineup). Elsewhere (Best bets, the plays strip, the table cells) the
+  flame is `heat` alone. **The model's points flag is a badge, not a flame** (Vincent, 2026-11-27, of a cold
   Rantanen wearing a 🔥 on the rink: "how can there be a flame for this player?", then "replace the badge"): the model's
   on-fire rule (`isOnFire` in `model-core.js`: 1+ point ≥ 50%, 2.0+ iSCF/G, 16+ min; a projection and usage read, no
   form in it) shows as `PointBadge` in `flags.jsx`, "1P 55%" in rink blue (`is-info`) on the chip; in the Model tab's
