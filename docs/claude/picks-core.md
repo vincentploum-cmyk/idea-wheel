@@ -608,6 +608,12 @@ config and keeps its own markets, teams, feeds and slate key:
   meta (source, counts, the players read one by one, errors) shows under Data sources. No live pull
   had been seen when this was written: an empty report there means the route or the field names
   differ — `fieldsSeen.sample.injury` and `sample.gamesPayload` show what came back.
+  The rotation's `vacatedScale` (`minutesTonight`; 1; the NBA experiment hands in 0.5 for the minutes shown and the thin gate, `docs/claude/nba.md` "Two
+  experiments behind flags") multiplies the minutes handed over.
+- **The cocktail's `experiments`** (2026-12-05, `lib/model-flags.js`): `vacatedMinutesHalf` and `praFromParts`, each off |
+  shadow | on; a cocktail without them is off (the NFL's), and a sport without minutes in its logs or without a PRA market
+  has none. The board keeps both reads (`minutes.x`, `ranges.pra.x`); `lib/picks/experiments.js` logs them before each tip
+  and grades them (the NBA's, `docs/claude/nba.md`).
 - `characteristics.js` (`makeCharacteristics`, bound in `lib/nba/characteristics.js` and `lib/nfl/characteristics.js`,
   `characteristics` on every board game through `makeBoard({ characteristics })`; drawn by `components/nhl/Characteristics.jsx`
   from `Board.jsx` between the game head and the sport's view, the NHL card's layout with the sport's logos and, for the

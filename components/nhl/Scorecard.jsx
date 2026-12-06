@@ -108,6 +108,59 @@ function ScoreRows({ rows, label }) {
 }
 
 /**
+ * The 1+ point calibration experiment (lib/nhl-data/points-calibration.js, the flag NEXT_PUBLIC_NHL_P1P_CALIBRATION):
+ * the model's figure and the calibrated one on the same player-games, the buckets side by side, and the picks that move.
+ */
+export function P1pExperiment({ x }) {
+  if (!x?.n) return <div className="nhlx-empty">No graded 1+ point calls in this range.</div>;
+  const better = (k, lower = true) => (x.base[k] == null || x.cal[k] == null ? null : (lower ? x.cal[k] < x.base[k] : x.cal[k] > x.base[k]) ? 'cal' : 'base');
+  const bBrier = better('brier');
+  const bLog = better('logLoss');
+  const rows = [['base', 'Model’s figure', 'p1p as buildProjections leaves it'], ['cal', 'Calibrated', 'sigmoid(−0.117 + 0.53 × logit p)']];
+  return (
+    <>
+      <div className="nhlx-db-table-wrap">
+        <table className="nhlx-db-table nhlx-mu-table nhlx-sc-table">
+          <thead>
+            <tr>
+              <th>1+ point</th>
+              <th className="is-num">Calls</th>
+              <th className="is-num">Said</th>
+              <th className="is-num">Hit</th>
+              <th className="is-num">Diff</th>
+              <th className="is-num" title="Mean squared error of the probabilities (lower is better)">Brier</th>
+              <th className="is-num" title="Mean log loss of the probabilities (lower is better)">Log loss</th>
+              <th className="is-num" title="Skaters with the flame (1+ point ≥ 50%, 2.0+ iSCF/G, 16+ min), graded on 1+ point">Flame</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([k, label, how]) => (
+              <tr key={k}>
+                <td><b>{label}</b> <small>{how}</small></td>
+                <td className="is-num">{x[k].n}</td>
+                <td className="is-num">{pct(x[k].avg)}</td>
+                <td className="is-num"><b>{pct(x[k].hit)}</b></td>
+                <Diff s={x[k]} />
+                <td className={`is-num${bBrier === k ? ' is-best' : ''}`}>{x[k].brier == null ? '—' : x[k].brier.toFixed(4)}</td>
+                <td className={`is-num${bLog === k ? ' is-best' : ''}`}>{x[k].logLoss == null ? '—' : x[k].logLoss.toFixed(4)}</td>
+                <HitCell s={x.fire[k]} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="nhlx-sc-grid">
+        <ScoreRows label="Model’s figure" rows={x.buckets.map((b) => [b.label, b.base])} />
+        <ScoreRows label="Calibrated" rows={x.buckets.map((b) => [b.label, b.cal])} />
+      </div>
+      <p className="nhlx-auto-meta">
+        {x.logged} of {x.n} calls come from runs that carried the calibrated figure themselves; the rest are the same fixed curve applied here to the run’s figure, which gives the same number. The audit fitted the curve on seven slates of last month, so judge it on the slates since it went in. The calibrated figure moved the calls by {signed(x.meanShift * 100, 1)} points on average. 2+ points sits above the calibrated 1+ on {x.twoOverOne} call{x.twoOverOne === 1 ? '' : 's'}. The best-bet market changes on {x.best.changed} player-game{x.best.changed === 1 ? '' : 's'} ({x.best.toPoint} to 1+ point, {x.best.fromPoint} away from it): those calls hit {pct(x.best.base.hit)} as the model picks them and {pct(x.best.cal.hit)} as the calibrated figure would.
+      </p>
+    </>
+  );
+}
+
+/**
  * The predicted scores, graded: the stored pre-game projection (the board's blend before puck drop), the run's Σ λ goals
  * and the study's Σ λ per side, each against the finals — the bias and the miss per team, the total's, how often the
  * winner was called and the Brier of the home-win chance.
@@ -447,6 +500,13 @@ export default function Scorecard() {
             })}
           </div>
           {market ? <Calibration market={market} /> : null}
+
+          {card.experiments?.p1p ? (
+            <>
+              <h3 className="nhlx-sc-h">Experiment: 1+ point calibrated <small>the model’s 1+ point figure against the audit’s calibration, on the same player-games</small></h3>
+              <P1pExperiment x={card.experiments.p1p} />
+            </>
+          ) : null}
 
           <h3 className="nhlx-sc-h">Windows and sources <small>on the {card.predictors[stat].common.n} player-games every predictor covers</small></h3>
           <div className="nhlx-tabs" role="tablist" aria-label="Stat">

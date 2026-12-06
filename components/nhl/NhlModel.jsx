@@ -7,6 +7,8 @@ import React, { useState, useMemo, useCallback, useEffect, useRef } from "react"
 import * as XLSX from "xlsx";
 import { TEAM_LOGO_ABBR, TEAM_SHORT, bestBetLabel, boardPlays, buildProjections, clamp, isOnFire, normShort, normTeam, normalizeName, normalizePlayerName, parseBoxScoresWorkbook, parseHistoricalProfiles, parseLineups, parseMatchups, parsePaceWorkbook, parsePlayerHomeAway, parseRankingsFile, poissonAtLeast, summarizeRun } from "./model-core";
 import { withBoardRows, boardCoverage } from "@/lib/nhl-data/board-reads";
+import { applyP1pCalibration } from "@/lib/nhl-data/points-calibration";
+import { modelFlags } from "@/lib/model-flags";
 import { lineChipTone, exportStamp, boardRanked, withRowIds, statedTitle, headlineField, allIdeasOf, sortSaveLines, signedEdge } from "./model-ui";
 export { summarizeRun };
 
@@ -3983,6 +3985,8 @@ export default function NhlModel({ loadRequest = null, onRunComplete, onFileAdde
       const paceData = fs.pace ? parsePaceWorkbook(await readBinaryString(fs.pace), games) : null;
       if (stale()) return;
       const projected = buildProjections(games, histProfiles, playerHomeAway, lineupData, paceData);
+      // The 1+ point calibration experiment, as the automatic run applies it (lib/nhl-data/points-calibration.js).
+      applyP1pCalibration(projected, modelFlags().nhlP1pCalibration);
 
       setResults(projected);
       setShowInputs(false);
