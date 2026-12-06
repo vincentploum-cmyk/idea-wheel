@@ -376,6 +376,11 @@
   minutes collapses 9%, overtime 5%. Per-player past misses, the matchup / team / out / model / opportunity weights, his windows,
   recent minutes, a starter split and a median scale read nothing on the later nights. The points line read at any price to
   −400 with its price, ¾ of the way, and the ceiling read off for points: shipped, 4.468 → 4.430, every window better.
+- The NBA rebounds, assists and threes calibration (`docs/audits/2026-12-02-nba-reb-ast-tpm-calibration.md`,
+  `tools/audit/nba_count_shape.py`; Vincent, 2026-12-02): 114,290 graded rungs of Oct 21 – Dec 1 with each board's spread and
+  tail weight. Centres unbiased; chances 2–4 points under from 30% to 80%. Shipped: the count's tail alone, a narrower spread
+  either side of the centre per market, the ceiling read off; Brier better on both halves and every zone, the plus-money priced
+  rungs closer to what landed.
 - This season: PropFinder's "allows a lot" and home / away (`docs/audits/2026-11-25-nhl-home-away-and-allows.md`,
   `tools/predictors/pf_allows.py` on the site's study export + the box scores; `home_away.py` and `allows_verdict.py`
   for last season; Vincent, 2026-11-25: "I only care about this season! And based on the stored propfinder data").

@@ -8,7 +8,9 @@ import { makePropfinder } from '../lib/picks/propfinder';
 // PropFinder's report reader, kept for the day its route answers the API again: the NBA binding reads ESPN's feed since
 // 2026-11-08 (`injuryReport: 'espn'`), so the reader is tested on the binding with PropFinder's report.
 const { fetchInjuries } = makePropfinder({ ...NBA_PF_OPTIONS, injuryReport: 'propfinder' });
-import { buildBoard, statOf, logRates, nbaBoard, COCKTAIL, COCKTAIL_BEFORE_RECIPE, COCKTAIL_BEFORE_POINTS_DELTA, BEST_MARKETS, EDGE_MIN } from '../lib/nba/picks';
+import { buildBoard, statOf, logRates, nbaBoard, COCKTAIL, COCKTAIL_BEFORE_RECIPE, COCKTAIL_BEFORE_POINTS_DELTA, COCKTAIL_BEFORE_COUNT_SHAPE, BEST_MARKETS, EDGE_MIN } from '../lib/nba/picks';
+import { countTail, shapedSd } from '../lib/picks/projection';
+import { tailOf } from '../lib/picks/shuffle';
 import { FACTOR_MAX } from '../lib/picks/rotations';
 import { VACATED_SHARE } from '../lib/picks/injuries';
 import { dateFromFileName } from '../lib/nba/store';
@@ -832,6 +834,31 @@ describe('NBA ladders', () => {
     expect(moved[0].open).toBeUndefined();
     expect(moved[2].open).toBeUndefined();
   });
+  test('rebounds, assists and threes read the count tail alone at a spread shaped either side of the centre', () => {
+    expect(shapedSd(5.5, 8, 3, { below: 0.9, above: 0.8 })).toBeCloseTo(2.7, 6);
+    expect(shapedSd(8.5, 8, 3, { below: 0.9, above: 0.8 })).toBeCloseTo(2.4, 6);
+    expect(shapedSd(8.5, 8, 3, null)).toBe(3);
+    // A wide spread (his nights 2 to 20 assists) so the negative binomial reads it and the shape shows.
+    const wide = logs.map((g, i) => ({ ...g, ast: [2, 20, 5, 14, 9, 3, 17, 8][i % 8] }));
+    const l = ladderOf(wide, { market: 'ast', season: 2026 });
+    const c = l[0].proj; const sd = l[0].sd;
+    expect(l[0].shape).toEqual(COCKTAIL.rungShape.ast);
+    for (const r of l) {
+      expect(r.wModel).toBe(1);
+      expect(r.model).toBeCloseTo(countTail(r.line, c, sd * (r.line < c ? 0.9 : 0.8)), 3);
+      expect(r.p).toBeCloseTo(r.model, 3);
+    }
+    // The shuffle recentres the same shaped tail (lib/picks/shuffle.js tailOf reads the player's `shape`).
+    const player = { sd, tail: 'count', shape: COCKTAIL.rungShape.ast };
+    expect(tailOf(player, 12.5, c)).toBeCloseTo(countTail(12.5, c, sd * (12.5 < c ? 0.9 : 0.8)), 6);
+    expect(tailOf({ sd, tail: 'count' }, 12.5, c)).toBeCloseTo(countTail(12.5, c, sd), 6);
+    // Points keep the cocktail's mix and their spread.
+    const pts = ladderOf(logs, { market: 'pts', season: 2026 });
+    expect(pts[0].shape).toBeUndefined();
+    expect(pts[0].wModel).toBeLessThan(1);
+    // The ceiling read is off for the three as for points.
+    expect(COCKTAIL.reachBy).toEqual({ pts: 0, reb: 0, ast: 0, tpm: 0 });
+  });
   test('a prop without a ladder climbs by the market’s step around the main line; no prop, around his average', () => {
     const l = ladderOf(logs, { market: 'pts', season: 2026, prop: { market: 'pts', line: 25.5, odds: -110, underOdds: -110, books: 2, isMain: true } });
     expect(l.map((r) => r.line)).toEqual([21.5, 23.5, 25.5, 27.5, 29.5, 31.5, 33.5]);
@@ -842,8 +869,15 @@ describe('NBA ladders', () => {
     // narrower than a Poisson's, so the Poisson at 8, 0.55 over 7.5 and 0.41 over 8.5 off the tail; 1 and 0 off his record.
     expect(bare[0].tail).toBe('count');
     expect(bare.find((r) => r.line === 7.5).model).toBeCloseTo(0.547, 3);
-    expect(bare.find((r) => r.line === 7.5).p).toBeGreaterThan(0.6);
-    expect(bare.find((r) => r.line === 8.5).p).toBeLessThan(0.35);
+    // The tail alone since 2026-12-02 (COCKTAIL.ladderModelBy.reb 1: the record is beside it, not in it); the cocktail before
+    // blended 1 and 0 off his record in.
+    expect(bare.find((r) => r.line === 7.5)).toMatchObject({ wModel: 1, emp: 1, shape: { below: 0.9, above: 1 } });
+    expect(bare.find((r) => r.line === 7.5).p).toBeCloseTo(0.547, 3);
+    expect(bare.find((r) => r.line === 8.5).p).toBeLessThan(0.45);
+    const before = nbaBoard(COCKTAIL_BEFORE_COUNT_SHAPE).ladderOf(logs, { market: 'reb', season: 2026 });
+    expect(before.find((r) => r.line === 7.5).p).toBeGreaterThan(0.6);
+    expect(before.find((r) => r.line === 8.5).p).toBeLessThan(0.35);
+    expect(before[0].shape).toBeUndefined();
     expect(ladderOf(logs, { market: 'dd', season: 2026 })).toEqual([]);
     // Four games this season: the rungs' season rate reads those four (20, 23, 26, 29: none over 33.5), not the 24 across
     // the seasons; the spread behind the model half still comes from his last 82.

@@ -557,6 +557,19 @@
   them); plus-money overs priced 39% land 30%, and no edge, hit-rate, market or projection rule pays on both halves; the
   stored consensus `fairOver` is the over's vigged price where no under exists, so unders priced off it are fictions. The
   objective needs the NBA pull to return unders and several books per line first.
+- **Rebounds, assists and threes calibrated** (Vincent, 2026-12-02: "now do a calibration on rebounds, assists and threes";
+  `docs/audits/2026-12-02-nba-reb-ast-tpm-calibration.md`, `tools/audit/nba_count_shape.py` on the same live pull). The centres
+  carry no bias (MAE 1.84 / 1.34 / 0.95, every size band within 0.08); the 114,290 graded rungs of Oct 21 – Dec 1 stated 2–4
+  points under what landed from 30% to 80%, assists and threes high on the far rungs over the centre (the hit-rate half pulls
+  every rung to the middle, his spread runs wide); the nightly refit moved Brier ≤ 0.0002. **Shipped** (`COCKTAIL`; before:
+  `COCKTAIL_BEFORE_COUNT_SHAPE`; `COUNT_SHAPE`): `ladderModelBy` 1 (the count's tail alone, the hit rates beside it on the card),
+  `rungShape` (the tail's spread × 0.9 below / × 1 above the centre for rebounds, × 0.9 / × 0.8 assists, × 0.8 threes;
+  board.js ladderOf through projection.js `shapedSd`, the rung's `shape`, the shuffle's `tailOf`), and the ceiling read off
+  (`reachBy` 0, as points). Brier on the later nights 0.1552 → 0.1543, 0.1315 → 0.1308, 0.1092 → 0.1084; every zone closer;
+  the plus-money priced rungs 39.7 → 40.7% (landed 45.6), 37.0 → 38.9 (38.1), 30.7 → 32.7 (34.0). Over the centre the rebounds
+  keep their spread: narrowed, the far rungs read under what landed. The range's floor / ceiling and the big / outlier marks keep
+  his spread. The scorecard replays the graded nights with the current code, so the 2:11 AM relearn refits the calibration on the
+  new chances.
 - **The outlier nights** (Vincent, 2026-11-07: "we need to start calibrating the nba model … players were projected by us to
   get 4 or 5 rebounds but they actually got 10+"; `docs/audits/2026-11-07-nba-outliers.md`): the rebounds', assists', threes',
   steals' and blocks' rungs read a count's tail (the negative binomial with the ladder's centre and spread: a 4.5-rebound

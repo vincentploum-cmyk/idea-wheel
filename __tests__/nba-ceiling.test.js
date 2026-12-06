@@ -1,7 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import { quantile, whereOf, reachOf, reachText, boardRead } from '../lib/picks/projection';
 import { COCKTAIL_DEFAULTS } from '../lib/picks/board';
-import { COCKTAIL, nbaBoard } from '../lib/nba/picks';
+import { COCKTAIL, COCKTAIL_BEFORE_COUNT_SHAPE, nbaBoard } from '../lib/nba/picks';
 import { makeShuffle } from '../lib/picks/shuffle';
 import { SHUFFLE_MARKETS } from '../lib/nba/markets';
 
@@ -14,9 +14,9 @@ const logs = (vals) => vals.map((v, i) => ({ date: `2026-10-${String(30 - i).pad
 const streaky = logs([7, 3, 1, 3, 7, 4, 2, 6, 3, 5, 7, 2, 4, 3, 6, 1]);
 // A steady big: 8 every night.
 const steady = logs([8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8]);
-const withReach = nbaBoard({ ...COCKTAIL, reach: 0.5, reachDown: 0.5, reachK: 0 });
-const damped = nbaBoard({ ...COCKTAIL, reach: 0.5, reachDown: 0, reachK: 40 });
-const plain = nbaBoard({ ...COCKTAIL, reach: 0, reachDown: 0 });
+const withReach = nbaBoard({ ...COCKTAIL, reachBy: null, reach: 0.5, reachDown: 0.5, reachK: 0 });
+const damped = nbaBoard({ ...COCKTAIL, reachBy: null, reach: 0.5, reachDown: 0, reachK: 40 });
+const plain = nbaBoard({ ...COCKTAIL, reachBy: null, reach: 0, reachDown: 0 });
 
 describe('his ceiling and the matchup', () => {
   test('quantiles and where a rank sits in the league', () => {
@@ -68,7 +68,7 @@ describe('his ceiling and the matchup', () => {
     expect(tough.reach.add).toBeLessThan(0);
     expect(tough.proj).toBeLessThan(tough.base);
     expect(tough.reach.down).toBeLessThan(1);
-    const noDown = nbaBoard({ ...COCKTAIL, reach: 0.5, reachDown: 0 }).ladderOf(streaky, { market: 'reb', season: 2026, lines: [3.5], env: 0.97, reach: reachOf({ value: 6, rank: 29 }, 30) })[0];
+    const noDown = nbaBoard({ ...COCKTAIL, reachBy: null, reach: 0.5, reachDown: 0 }).ladderOf(streaky, { market: 'reb', season: 2026, lines: [3.5], env: 0.97, reach: reachOf({ value: 6, rank: 29 }, 30) })[0];
     expect(noDown.reach.add).toBe(0);
     const mid = withReach.ladderOf(streaky, { market: 'reb', season: 2026, lines: [3.5], env: 1, reach: reachOf({ value: 8.9, rank: 15.5 }, 30) })[0];
     expect(mid.reach.add).toBe(0);
@@ -106,7 +106,7 @@ describe('on the board and the shuffle', () => {
   const pf = { at: '2026-10-31T12:00Z', season: 2026, data: { players: [player], defense, depth: null, injuries: { rows: [] } } };
   const build = (board) => board.buildBoard({ season: 2026, date: '2026-10-31', games, sheets: [], pf, results: {} });
   test('the side’s range carries the read and the court, the card and the list print one figure', () => {
-    const b = build(nbaBoard({ ...COCKTAIL, reach: 0.5, reachK: 0 }));
+    const b = build(nbaBoard({ ...COCKTAIL, reachBy: null, reach: 0.5, reachK: 0 }));
     const p = b.games[0].sides.MIN.players.find((x) => x.key === 'ayo dosunmu');
     const r = p.ranges.reb;
     expect(r.reach).toMatchObject({ rank: 2, where: 0.931, up: 1.5, count: 30 });
@@ -119,7 +119,7 @@ describe('on the board and the shuffle', () => {
     expect(read.reach.add).toBe(r.reach.add);
     expect(reachText(read.reach, read.pos)).toContain('toward his ceiling of');
     // Without the reach the same board reads the stated centre.
-    const b0 = build(nbaBoard({ ...COCKTAIL, reach: 0 }));
+    const b0 = build(nbaBoard({ ...COCKTAIL, reachBy: null, reach: 0 }));
     const p0 = b0.games[0].sides.MIN.players.find((x) => x.key === 'ayo dosunmu');
     expect(p0.ranges.reb.exp).toBe(r.base);
     expect(p0.ranges.reb.reach.add).toBe(0);
@@ -128,7 +128,7 @@ describe('on the board and the shuffle', () => {
     if (best) expect(best.proj).toMatchObject({ exp: r.exp, base: r.base, reach: r.reach.add });
   });
   test('the shuffle row reads the same centre and names it', () => {
-    const board = nbaBoard({ ...COCKTAIL, reach: 0.5, reachK: 0 });
+    const board = nbaBoard({ ...COCKTAIL, reachBy: null, reach: 0.5, reachK: 0 });
     const b = build(board);
     const sh = makeShuffle({ board, markets: SHUFFLE_MARKETS });
     const payload = sh.shuffleOf({ market: 'reb', board: b, pf, season: 2026, results: {} });
@@ -142,9 +142,13 @@ describe('on the board and the shuffle', () => {
 });
 
 describe('the site’s cocktail', () => {
-  test('reach 0.3 toward his ceiling, none toward his floor, PropFinder’s rank counted at gp / (gp + 10)', () => {
+  test('reach 0.3 toward his ceiling (off for points, rebounds, assists and threes), none toward his floor, PropFinder’s rank counted at gp / (gp + 10)', () => {
     expect(COCKTAIL).toMatchObject({ reach: 0.3, reachDown: 0, reachK: 10 });
-    const site = nbaBoard();
+    // Rebounds read it until 2026-12-02 (the ceiling is off for points, rebounds, assists and threes since: `reachBy`).
+    const site = nbaBoard(COCKTAIL_BEFORE_COUNT_SHAPE);
+    const now = nbaBoard().ladderOf(streaky, { market: 'reb', season: 2026, lines: [3.5], env: 1.013, reach: reachOf({ value: 10.6, rank: 2 }, 30, { gp: 5, k: COCKTAIL.reachK }) })[0];
+    expect(now.reach.add).toBe(0);
+    expect(now.proj).toBe(now.base);
     // Dosunmu's shape against the #2 matchup on a five-game table: a third of 0.931 of the way (0.31), × 0.3 of the half he has over his rate.
     const rung = site.ladderOf(streaky, { market: 'reb', season: 2026, lines: [3.5], env: 1.013, reach: reachOf({ value: 10.6, rank: 2 }, 30, { gp: 5, k: COCKTAIL.reachK }) })[0];
     expect(rung.reach.where).toBe(0.31);
