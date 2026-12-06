@@ -586,9 +586,21 @@ config and keeps its own markets, teams, feeds and slate key:
   team's status line "Expected Lineup" / "Confirmed Lineup" (the class or the words, `statusOf`: the confirmed markup had not been
   seen when it shipped), its five starters and who may not play, RotoWire's codes read through `teamAbbrFromText`; `getText` in
   `lib/picks/http.js`): the store's `ensureLineups` (`cfg.fetchLineups` / `cfg.lineupsLive`: the slate is today ET and a game is
-  still to start) keeps it at `nba/<date>/lineups.json`, read again every `LINEUPS_FRESH_MS` = 10 min by `boardFor` and with the
-  refresh route's schedule branch (`lineups` in its answer), a page dated for another night never stored; the board payload
-  carries `lineups` { at, source, url, teams: { ABBR: { status, starters, mayNotPlay } } } (no number reads it).
+  still to start, or tipped under `LINEUPS_AFTER_TIP_MS` = 20 min ago) keeps it at `nba/<date>/lineups.json`, read again every
+  `LINEUPS_FRESH_MS` = 5 min by `boardFor` and with the refresh route's schedule branch (`lineups` in its answer), a page dated
+  for another night never stored; the board payload carries `lineups` { at, source, url, teams: { ABBR: { status, starters,
+  mayNotPlay, confirmedAt? } } }. **The lineups watch** (Vincent, 2026-12-06: "we need to do better with getting the lineups
+  confirmed for nba"): until then RotoWire was read with the three NBA jobs (09:47, 17:23, 18:40 ET) and when someone had the
+  board open, so a five confirmed half an hour before an 8 or 10 PM tip was never read (2026-12-05 ended 0 of 4 teams
+  confirmed, last read 6:40 PM) and a weekend's afternoon games tipped before the 17:23 read. Now the server's clock POSTs
+  `only=lineups` every 5 minutes from 10:30 AM ET (`WATCHES` in `lib/schedule-jobs.js`, `docs/claude/scheduler.md`; the route
+  takes the token) and the open page loads the board again every 5 minutes while a game to start has a five not confirmed
+  (`awaiting` / `LINEUP_POLL_MS` in `NbaApp.jsx`, a hidden tab waits). A read that says what the stored feed says is not
+  written (`lineupsKey`: status, five, may-not-play; a write bumps the store's revision and the board is kept per feed) and
+  only moves the "read at" time (`lineupsChecked`, this process's); a read that differs is stored with `confirmedAt` per team,
+  the first read that said confirmed, on the tag's hover. `ensureLineups` answers `changed`. Not done: PropFinder's own
+  `lineupStatus` ("Confirmed" / "Expected" per starter on the Defensive Matchups pull) as a second word, and the box score's
+  `starter` flags after the tip.
   **The NFL board reads the same feed** (Vincent, 2026-10-31: "do the same for the NFL board"; `parseInjuries` /
   `fetchInjuries` in `lib/nfl/espn.js`, `fetchInjuries` / `injuriesLive` on the NFL store — live while the week has a game
   to play —, the refresh route's schedule branch; `nfl/<season>/<wk>/injuries-espn.json`): the week's practice reports

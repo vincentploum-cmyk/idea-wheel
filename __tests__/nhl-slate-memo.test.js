@@ -268,6 +268,59 @@ describe('the NBA night’s starting lineups (RotoWire)', () => {
       expect(spy.mock.calls.length).toBe(calls);
     } finally { spy.mockRestore(); }
   });
+
+  test('the watch’s reads: the same page again is not written, a five confirmed is, with when it was first read confirmed', async () => {
+    const fs = require('node:fs'); const path = require('node:path');
+    const nba = require('../lib/nba/store');
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+    const words = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+    const expected = fs.readFileSync(path.join(__dirname, 'fixtures/rotowire-nba-lineups.html'), 'utf8').replace('November 4, 2026', words(today));
+    const confirmed = expected.replace(/lineup__status is-expected("[\s\S]*?)Expected Lineup/, 'lineup__status is-confirmed$1Confirmed Lineup');   // PHI, the first team
+    const slate = { date: today };
+    const schedule = { slate, games: [{ id: '501', date: new Date(Date.now() + 3600e3).toISOString(), away: 'PHI', home: 'DET', final: false, state: 'pre' }], fetchedAt: new Date().toISOString() };
+    files.set(`nba/${today}/schedule.json`, JSON.stringify(schedule));
+    let page = expected;
+    const spy = jest.spyOn(global, 'fetch').mockImplementation(async () => ({ ok: true, status: 200, text: async () => page }));
+    try {
+      const first = await nba.ensureLineups(slate, { force: true, schedule });
+      expect(first.fetched).toBe(true);   // stored by this read or by the test before (the same page)
+      const stored = files.get(`nba/${today}/lineups.json`);
+      const board = await nba.boardFor(slate, { refresh: false });
+      // The same page five minutes on: read, not written, and the board is the one already built.
+      const again = await nba.ensureLineups(slate, { force: true, schedule });
+      expect(again).toMatchObject({ fetched: true, changed: false });
+      expect(files.get(`nba/${today}/lineups.json`)).toBe(stored);
+      const same = await nba.boardFor(slate, { refresh: false });
+      expect(same.lineups.teams).toEqual(board.lineups.teams);
+      expect(Date.parse(same.lineups.at)).toBeGreaterThanOrEqual(Date.parse(board.lineups.at));   // "read at" is the last look
+      // Fresh since that look: the board's own refresh does not read the page again.
+      const calls = spy.mock.calls.length;
+      expect((await nba.ensureLineups(slate, { schedule })).fetched).toBe(false);
+      expect(spy.mock.calls.length).toBe(calls);
+      // RotoWire confirms PHI: stored, with the time.
+      page = confirmed;
+      const got = await nba.ensureLineups(slate, { force: true, schedule });
+      expect(got).toMatchObject({ fetched: true, changed: true });
+      expect(got.feed.teams.PHI).toMatchObject({ status: 'confirmed', confirmedAt: expect.any(String) });
+      expect(got.feed.teams.DET.confirmedAt).toBeUndefined();
+      const after = await nba.boardFor(slate, { refresh: false });
+      expect(after.lineups.teams.PHI).toMatchObject({ status: 'confirmed', confirmedAt: got.feed.teams.PHI.confirmedAt });
+    } finally { spy.mockRestore(); }
+  });
+
+  test('the lineups are read until 20 minutes after the last tip, today alone', () => {
+    const nba = require('../lib/nba/store');
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+    const now = Date.now();
+    const game = (minsAgo, state, final = false) => ({ id: '1', date: new Date(now - minsAgo * 60e3).toISOString(), away: 'PHI', home: 'DET', state, final });
+    expect(nba.lineupsLive({ date: today }, { games: [game(-60, 'pre')] }, now)).toBe(true);
+    expect(nba.lineupsLive({ date: today }, { games: [game(10, 'in')] }, now)).toBe(true);        // tipped 10 minutes ago: a five confirmed at the tip is still read
+    expect(nba.lineupsLive({ date: today }, { games: [game(25, 'in')] }, now)).toBe(false);
+    expect(nba.lineupsLive({ date: today }, { games: [game(25, 'in'), game(-90, 'pre')] }, now)).toBe(true);
+    expect(nba.lineupsLive({ date: today }, { games: [game(10, 'post', true)] }, now)).toBe(false);
+    expect(nba.lineupsLive({ date: today }, null, now)).toBe(true);
+    expect(nba.lineupsLive({ date: '2026-10-20' }, { games: [game(-60, 'pre')] }, now)).toBe(false);
+  });
 });
 
 describe('the NBA board is kept per slate files', () => {

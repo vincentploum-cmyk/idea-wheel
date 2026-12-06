@@ -1,6 +1,6 @@
 import { authorize } from '@/lib/nhl-data/util';
-import { schedulerState } from '@/lib/scheduler';
-import { JOBS, latestSlot, nextSlot, dueOf } from '@/lib/schedule-jobs';
+import { schedulerState, watchesState } from '@/lib/scheduler';
+import { JOBS, WATCHES, latestSlot, nextSlot, dueOf } from '@/lib/schedule-jobs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,5 +22,5 @@ export async function GET(request) {
       ranLastSlot: !!rec && rec.slot === last?.at.toISOString(), due: !!dueOf(job, rec, now), run: rec,
     };
   });
-  return Response.json({ now: now.toISOString(), enabled: process.env.SCHEDULER !== 'off', jobs }, { headers: { 'Cache-Control': 'no-store' } });
+  return Response.json({ now: now.toISOString(), enabled: process.env.SCHEDULER !== 'off', jobs, watches: WATCHES.map((w) => ({ id: w.id, everyMinutes: w.every / 60000, from: `${w.from} ET`, to: `${w.to} ET`, last: watchesState()[w.id] || null })) }, { headers: { 'Cache-Control': 'no-store' } });
 }

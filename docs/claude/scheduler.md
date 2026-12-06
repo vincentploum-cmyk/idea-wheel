@@ -28,6 +28,12 @@
   reply's `pull` ({ ok, error, skipped }) and the run fails when the last pull reported carries an error (a skipped pull,
   or one the NHL daily refresh made good, is a run done). A record that cannot be stored no longer costs the slot its run,
   and a state that cannot be read (readJson throws after its retries) skips the minute and writes nothing.
+- **Watches** (`WATCHES` / `watchDue` in `lib/schedule-jobs.js`, 2026-12-06): a light call repeated through a window of the
+  Eastern day, run by `tick` after the jobs (so never beside one), its last look kept in the process alone (`watchesState`,
+  `watches` on `GET /api/site/scheduler`; nothing written to `meta/scheduler.json`, no workflow behind it: the next look makes
+  up a missed one; a failure is logged once, when it starts). `nba-lineups`: `/api/nba/refresh?date=<today>&only=lineups`
+  every 5 minutes, 10:30 to 23:59 ET; the route reads nothing when no game is to start and stores only a read that changed
+  (`docs/claude/picks-core.md`, "The lineups watch").
 - The Patterns refit is GitHub's alone (`nhl-patterns-refit.yml`, Mondays 09:37 UTC; Vincent, 2026-11-12): it re-mines
   the Patterns rules and refits the 3+ SOG model on the public box scores and commits the JSON to main, so a late
   fire costs nothing (`docs/claude/nhl.md`, Patterns). The Refit step runs with `shell: bash` (pipefail): until
