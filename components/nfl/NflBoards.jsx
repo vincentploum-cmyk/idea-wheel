@@ -200,6 +200,22 @@ function spreadFor(odds, team) {
   if (!sp.team || !sp.pts) return 'PK';
   return sp.team === team ? `-${sp.pts}` : `+${sp.pts}`;
 }
+/**
+ * The game's expected score (Vincent, 2026-12-06: "I don't see the game predictions anymore in terms of total points"): each
+ * team's points from the book's total and spread (`teamTd.points`) and its touchdowns from the touchdown engine
+ * (`teamTd.tonight`). The line, not a model of ours: on 2026's 148 games from week 3 to 13 it missed each team's score by
+ * 7.0 points where a season-form model (points for and against, shrunk to the league) missed by 7.6 and called the spread 47%
+ * (docs/audits/2026-12-06-nfl-game-points.md). Null until the book has a total.
+ */
+export function expectedScore(g) {
+  const of = (t) => g?.teams?.[t]?.teamTd || null;
+  const a = of(g?.away); const h = of(g?.home);
+  if (a?.points == null || h?.points == null) return null;
+  return { away: a.points, home: h.points, total: Number(g.odds?.total) > 0 ? Number(g.odds.total) : Math.round((a.points + h.points) * 10) / 10, tdAway: a.tonight ?? null, tdHome: h.tonight ?? null };
+}
+const EXPECTED_TITLE = 'Each team’s expected points from the book’s total and spread, and its touchdowns expected from the touchdown engine (the line through PropFinder’s table when it has a team row). The line is the best read of a score we have: on 2026’s games from week 3 it missed each team’s points by 7.0, a model of the teams’ season form by 7.6, and that model called the spread 47% of the time. Information, not a pick.';
+const pts1 = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
+
 const kickoff = (iso) => (iso ? `${new Date(iso).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'America/New_York' })} ${new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).replace(' ', '')} ET` : '');
 
 /**
@@ -214,6 +230,7 @@ function GameRow({ g, pj, defaultOpen = false }) {
   const scored = g.final || live;
   const status = g.final ? 'Final' : live ? 'Live' : kickoff(g.date);
   const total = g.odds?.total != null ? g.odds.total : null;
+  const expected = expectedScore(g);
   const weak = [g.away, g.home].map((team) => ({ team, d: g.teams?.[team]?.defense })).filter((x) => x.d?.weak?.length);
   const team = (abbr, side) => {
     const score = side === 'away' ? g.awayScore : g.homeScore;
@@ -235,6 +252,7 @@ function GameRow({ g, pj, defaultOpen = false }) {
         <span className="ir-gm-time">{status}</span>
         {team(g.away, 'away')}
         {team(g.home, 'home')}
+        {expected && !g.final ? <span className="ir-gm-model" title={EXPECTED_TITLE}>Expected: {g.away} {pts1(expected.away)} – {g.home} {pts1(expected.home)} · total {pts1(expected.total)}{expected.tdAway != null && expected.tdHome != null ? ` · TDs ${expected.tdAway.toFixed(1)} – ${expected.tdHome.toFixed(1)}` : ''}</span> : null}
       </button>
       {open ? (
         <div className="ir-gm-detail">

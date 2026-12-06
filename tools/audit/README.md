@@ -174,6 +174,17 @@ tools/audit/nba-live-fetch.sh 2026-10-21 2026-12-01 .nhl-data/audit/live
 python3 -I tools/audit/nba_count_shape.py --live .nhl-data/audit/live
 ```
 
+## NFL: the game's expected score (`nfl_game_points.py`)
+
+ESPN's 2026 scoreboards and each played game's closing DraftKings total and spread (`--fetch N` downloads weeks 1..N):
+a season-form points model (for and against, shrunk to the league) fitted on weeks 3–8 and read on 9 on, each team's points,
+the total and the margin against the line's, and the model's side and total against the line. Written up in
+`docs/audits/2026-12-06-nfl-game-points.md`.
+
+```bash
+python3 -I tools/audit/nfl_game_points.py --dir .nhl-data/audit/nfl-espn --fetch 13
+```
+
 ## NBA: why players beat their projection (`nba_overs.py`)
 
 On the site's boards from the store (`nba-store-top10.mjs` writes `store-parts.csv`, each projection's factors): every big night

@@ -381,6 +381,10 @@
   tail weight. Centres unbiased; chances 2–4 points under from 30% to 80%. Shipped: the count's tail alone, a narrower spread
   either side of the centre per market, the ceiling read off; Brier better on both halves and every zone, the plus-money priced
   rungs closer to what landed.
+- The NFL game's expected score (`docs/audits/2026-12-06-nfl-game-points.md`, `tools/audit/nfl_game_points.py`; Vincent,
+  2026-12-06): 2026's 180 played games with DraftKings' closing lines from ESPN. A season-form points model lost to the line
+  on every measure (team points 7.6 against 7.0, the spread called 47%). Shipped: the game row's expected score is the line's,
+  with the touchdown engine's touchdowns; no model score of our own.
 - This season: PropFinder's "allows a lot" and home / away (`docs/audits/2026-11-25-nhl-home-away-and-allows.md`,
   `tools/predictors/pf_allows.py` on the site's study export + the box scores; `home_away.py` and `allows_verdict.py`
   for last season; Vincent, 2026-11-25: "I only care about this season! And based on the stored propfinder data").

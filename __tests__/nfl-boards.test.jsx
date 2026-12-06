@@ -13,7 +13,7 @@ import { bigChance, BIG, BIG_FILL, chanceAtMark, ladderTiers, LADDER_TIERS, mark
 import { applyRosterStatus, ROSTER_OFF } from '../lib/nfl/roster-status';
 import { reproject, makeBuild, nflBoard, COCKTAIL } from '../lib/nfl/picks';
 import { envFactor } from '../lib/picks/projection';
-import { NflMatchups, NflList, NflBigGames, NflTightEnds, KINDS } from '../components/nfl/NflBoards';
+import { NflMatchups, NflList, NflBigGames, NflTightEnds, KINDS, expectedScore } from '../components/nfl/NflBoards';
 
 // The week's projections (Vincent, 2026-11-01: "I don't care about edge … the projected yards / TD candidates per game")
 // on a board built from a synthetic pull: the team's touchdowns tonight from its rate, the defense and the book's total,
@@ -737,6 +737,12 @@ describe('NFL projections: the panel and the script', () => {
     expect(list).toMatch(/Rams<\/span><span><\/span><span class="ir-gm-box">\+3<\/span><span class="ir-gm-box">O 47\.5/);
     expect(list).toMatch(/Seahawks<\/span><span><\/span><span class="ir-gm-box">-3<\/span><span class="ir-gm-box">U 47\.5/);
     expect(list).not.toContain('Kyren Williams');
+    // The expected score under the two teams (2026-12-06): each team's points off the book's line, the total, the touchdowns.
+    expect(list).toMatch(/<span class="ir-gm-model" title="Each team’s expected points[^"]*">Expected: LAR 22\.3 – SEA 25\.3 · total 47\.5 · TDs \d\.\d – \d\.\d<\/span>/);
+    const g1 = b.projections.games.find((g) => g.id === 'g1');
+    expect(expectedScore(g1)).toMatchObject({ away: 22.3, home: 25.3, total: 47.5 });
+    expect(expectedScore({ ...g1, teams: { ...g1.teams, LAR: { ...g1.teams.LAR, teamTd: { ...g1.teams.LAR.teamTd, points: null } } } })).toBeNull();
+    expect(renderToStaticMarkup(<NflMatchups board={{ ...b, projections: { ...b.projections, games: [{ ...g1, final: true, awayScore: 20, homeScore: 27 }] } }} />)).not.toContain('Expected:');
     const html = renderToStaticMarkup(<NflMatchups board={b} openFirst />);
     for (const [, label] of KINDS) expect(html).toContain(label);
     expect(html).toContain('Kyren Williams');

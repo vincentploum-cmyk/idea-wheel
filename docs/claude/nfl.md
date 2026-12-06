@@ -114,6 +114,17 @@
   under each touchdown chance (`Price`: a plus price in the heading colour, the hover naming the book or the count, the
   implied chance, the no-vig one and ours; "—" where no book prices it); the player card (`NflPlayer.jsx`) the same. Still
   no edge or EV on a row (`__tests__/nfl-boards.test.jsx`).
+- **The expected score on the game row** (Vincent, 2026-12-06: "I don't see the game predictions anymore in terms of total
+  points"; the game head of Nov 1 and before carried "KC 2.6 TDs expected · 24.5 pts implied", the sportsbook list dropped
+  it): `expectedScore(g)` in `NflBoards.jsx` reads each side's `teamTd` (`points` = `impliedPoints` off the book's total and
+  spread, `tonight` = the touchdown engine) and `GameRow` prints "Expected: LAR 22.3 – SEA 25.3 · total 47.5 · TDs 2.3 – 2.7"
+  under the two teams (`.ir-gm-model`, the NBA's model line), before the game only, nothing without a total. The points are
+  the line's on purpose: PropFinder's team rows carry no `for` (weeks 7–13, so the profile's pill and `teamTd.fromTable` are
+  empty), and a season-form model from ESPN's scores (for and against a game, shrunk to the league, the opponent's against)
+  lost to the line on 2026's 148 games from week 3: each team's points missed by 7.6 against 7.0, the total 11.1 against
+  10.3, the spread called 68 of 144 (47%); a quarter of it blended into the line was worse too
+  (`docs/audits/2026-12-06-nfl-game-points.md`, `tools/audit/nfl_game_points.py`). The touchdowns are the line's × 0.105
+  until the team row comes back.
 - **The week's projections** (`lib/nfl/projections.js` `nflProjections`, attached by `buildBoard` in `lib/nfl/picks.js` as
   `board.projections`; drawn by `components/nfl/NflBoards.jsx`, printed by `tools/nfl-projections.mjs`; Vincent, 2026-11-01:
   first "the following structure based on the cheat sheet and propfinder data", then "I don't care about edge … the
