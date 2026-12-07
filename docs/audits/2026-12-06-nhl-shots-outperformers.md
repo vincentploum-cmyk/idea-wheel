@@ -72,4 +72,62 @@ was called neutral when the site showed RW #6 and the RW1 slot #4. The store rea
 (`docs/claude/nhl.md`) exist so that does not happen again. Rebuilt last-10 tables differ from PropFinder's on 23 of 128
 cells by more than half a shot (site rows) — never use one where the stored table exists.
 
+## 6. The windows, rebuilt exactly (Vincent: "you can rebuild a last 5, last 10 and last 15 with the season data")
+
+PropFinder's season table is stored for every slate, for the teams playing. Per-game figure × games played = the total
+allowed going into that game; the difference between a team's totals at game k and game k − w, over w, is its last-w
+table. Against the live L5 / L10 / L15 files (as of 12-06, the 12 teams on that slate, 48 cells a window): mean error
+0.016 / 0.008 / 0.006 of a shot, largest 0.05 (STL to RW 7.68 against 7.7, OTT 7.91 against 7.9). So sections 2–3's
+"rebuild" caveat is gone for what follows: 6,522 games since Nov 6 carry all four windows.
+
+| Opponent rank at his position, 1–3 | Got / board | 3+ said → hit | Attempts / own average |
+| --- | --- | --- | --- |
+| Last 5 | 1.040 | 22.0 → 22.9 | 1.04 |
+| Last 10 | 1.092 | 21.9 → 24.7 | 1.08 |
+| Last 15 | 1.107 | 22.0 → 25.2 | 1.11 |
+| Season | 1.139 | 21.9 → 26.8 | 1.14 |
+
+(Everything else 1.02–1.05.) The windows agree most of the time; what matters is whether they all do:
+
+| Windows (5 / 10 / 15 / season) with the opponent top 5 | Games | Got / board | 4+ |
+| --- | --- | --- | --- |
+| 0 | 4,653 | 1.035 | 9.8% |
+| 1 | 778 | 0.991 | 8.0% |
+| 2 | 307 | 1.002 | 10.1% |
+| 3 | 386 | 1.012 | 10.1% |
+| all 4 | 398 | 1.187 | 13.8% |
+
+A last-10 top-three spot the season table ranks 6–12 (80 games) ran 0.98 — a hot ten games alone is nothing (OTT to RW
+on 12-06: #1 over ten, #17 on the season). A season top-three spot with the last ten at 6–12 still ran 1.125 (68).
+
+## 7. Missed shots (Vincent: "a player that had a great matchup but was not able to aim right is still a good read")
+
+The stored rows carry them: `iff` (unblocked attempts) − `sog`. ESPN is not needed.
+
+- The matchup shows cleaner in attempts than in shots: season rank 1–3 → 1.14× his own attempts, 30–32 → 0.91×. The share
+  of attempts that reach the net is the same at every rank (0.65–0.69): the opponent moves volume, not aim.
+- Aim goes back to the average, and the board does not know it: regulars (board 1.2+) who have put under 60% of their
+  unblocked attempts on net ran **1.082×** the board (1,408 games), 74%+ ran **0.969×** (1,222).
+- The recent version is weaker: on-net share over the last five 15+ points under his season, 1.057× (409); a last game
+  with 2+ extra attempts and no extra shots, 1.064× (65).
+
+## 8. The read with both, walked forward (trained on earlier dates only, refit every 4 days, Nov 16 – Dec 5, 4,348 games)
+
+λ = board^0.90 × 1.07 × 1.16 (top 5 in all four windows) × (on-net share / 0.66)^−0.42
+
+| Read | Poisson loss | Brier 3+ | The 5 a night it lifts most over the board (regulars, 85) |
+| --- | --- | --- | --- |
+| Board | 0.7797 | 0.15234 | – |
+| + shrink | 0.7763 | 0.15185 | board 1.54, got 1.64 |
+| + sustained spot | 0.7753 | 0.15185 | board 1.91, got 1.99 |
+| + aim | 0.7742 | 0.15154 | **board 2.06, got 2.65; beat the board 60%, 3+ 52%** |
+
+All regulars: beat the board 46%, 3+ 35%. Adding the line, ice time, LW and home terms made the loss worse.
+
+Two-shot forwards (board 1.6–2.6, 1,545 games: 3+ 34%, 4+ 17%): top 5 in all four windows 45% / 27% (95); under 60% on
+net 41% / 21% (225); 74%+ on net 29% / 13% (165). Shooters at 3.0+ (207) ran 0.94× whatever the spot.
+
+Three weeks of test games and 85 calls: a lead worth wiring in behind a flag and grading nightly, not yet a number to
+replace the board's.
+
 No model number changed.
