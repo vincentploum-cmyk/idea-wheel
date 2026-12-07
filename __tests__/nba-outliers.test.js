@@ -98,7 +98,9 @@ describe("tonight's starting five", () => {
     // 22 minutes every game, one start in ten, no teammate out: dec 22, split (22 + 3 · 22) / 4 = 22.
     // With the five: 1.3259 + 0.62 · 22 + 0.2333 · 22 + 2.268 + 2.6584 = 25.0; without: 0.4915 + 0.9304 · 22 = 21.0.
     expect(lyles.lineup).toMatchObject({ factor: 1.19, role: 'promoted', share: 0.1, n: 10, status: 'Expected', minutes: { tonight: 25, before: 21, dec: 22, split: 22, vac: 0 } });
-    expect(lyles.minutes).toMatchObject({ tonight: 25, lineup: { tonight: 25, before: 21, role: 'promoted' } });
+    // The minutes shown carry the scenario's part on top of the lineup's 25 (since 2026-12-07; lib/picks/minutes-scenario.js).
+    expect(lyles.minutes).toMatchObject({ lineup: { tonight: 25, before: 21, role: 'promoted' }, scenario: { before: 25 } });
+    expect(lyles.minutes.tonight).toBeCloseTo(25 + lyles.minutes.scenario.delta, 5);
     expect(lyles.ranges.reb.lineup).toBe(1.19);
     expect(lyles.ranges.reb.exp).toBeCloseTo(sideOf(plain, 'trey lyles').ranges.reb.exp * 1.19, 0);
     expect(lyles.ranges.reb.exp).toBeGreaterThan(sideOf(plain, 'trey lyles').ranges.reb.exp);

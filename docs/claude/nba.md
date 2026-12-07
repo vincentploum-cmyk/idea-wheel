@@ -585,6 +585,19 @@
   marks all read it; the calibration was fitted on the old tails and relearns with the next grading (or the workflow's
   `what: calibration`). What did not see a spike coming: the opponent's misses and rebounds allowed, pace, his own past big
   nights, his best recent game; the start and the teammates out did. The cheat sheet (`#guide`) names the start.
+- **His minutes by scenario** (Vincent, 2026-12-07, of Aday Mara's 26 minutes at 20 said: "we need to be better at predicting
+  minutes like this. Look at the past, think of scenarios"; `docs/audits/2026-12-07-nba-minutes-scenarios.md`): the cocktail's
+  `scenario` (`SCENARIO` in `lib/nba/picks.js`, `COCKTAIL_BEFORE_SCENARIO` the board before it), read by `sidesOf`'s `scenFor`
+  through `scenarioMinutes` (`lib/picks/minutes-scenario.js`, pure). The minutes shown (`minutes.tonight`, the Min column, the
+  lists) are the board's plus the scenario's parts, `minutes.scenario` { tonight, before, delta, rel, parts } on the side
+  player and the Min cell's hover (`scenarioMinutesText`); **the thin gate stays on the minutes before it**. Parts: `back`
+  (first game after 3+ missed) / `rest` (after 1–2), `short` / `deep` (rotation players dressed against nine: 12+ decayed
+  minutes, not out), `out` / `returns` (a rotation player of his group — bigs, guards, wings, `groupOf` — newly out or back),
+  `b2b` at 32+, `favourite` / `underdog` (the scoreboard's spread, 10+), and the level (off the bench −2, every minute over
+  30 −0.5). **The projections follow `back` alone** (`scenario.stats`, × rel^0.6, `ranges[market].scenario`, `scenarioText` on
+  the hovers): the one scenario where the board's stats ran off in both seasons; with every part followed each stat's miss
+  was level or worse. The same day `LINEUP_MINUTES.statExp`: a demoted player's rebounds take the lineup's factor ^0.65.
+  `__tests__/nba-minutes-scenario.test.js`.
 - **PropFinder's starters against ours** (Vincent, 2026-11-08: "compare their starters against ours", after the Defensive
   Matchups route read 630 of 630 cells the same as `/teams`: its new part is the starter each defense faces per position,
   `starterSource: "lineup"`). `startersCheck` (`lib/nba/starters-check.js`, pure) against RotoWire's five (`board.lineups`) and

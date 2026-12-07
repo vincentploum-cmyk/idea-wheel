@@ -21,8 +21,9 @@ describe('the scenario’s minutes', () => {
     expect(scenarioMinutes(base, null)).toBeNull();
   });
   test('back from an absence: eased in by how long he was away, and the projection follows', () => {
-    expect(scenarioMinutes({ ...base, missed: 1 }, S)).toMatchObject({ tonight: 23, parts: [['back', -1]], rel: 0.958 });
+    expect(scenarioMinutes({ ...base, missed: 1 }, S)).toMatchObject({ tonight: 23, parts: [['rest', -1]], rel: 1 });   // a game or two: the minutes move, the projection does not
     expect(scenarioMinutes({ ...base, missed: 5 }, S)).toMatchObject({ tonight: 22, parts: [['back', -2]] });
+    expect(scenarioMinutes({ ...base, missed: 5 }, S).rel).toBe(0.917);
     expect(scenarioMinutes({ ...base, missed: 12 }, S)).toMatchObject({ tonight: 21, parts: [['back', -3]], rel: 0.875 });
   });
   test('short-handed stretches the bench, a full team shortens it; neither moves the projection here (not in `stats`)', () => {

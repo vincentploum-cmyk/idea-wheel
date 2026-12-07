@@ -416,3 +416,9 @@
   skater-games, walked forward a week at a time; the opponent's chances allowed at the position (0.79) replaces its goals
   allowed (noise), his minutes and power-play shots come in, form (recent goals, streaks) adds nothing. Top 10 a night
   37.7% against 35.2%. Changed: `GOALS_FIT`, `positionAllowed`'s `iscfRatio`, `blendRates`' `ppSog` (`picks-pure.js`).
+- The NBA's minutes by scenario (`docs/audits/2026-12-07-nba-minutes-scenarios.md`, `tools/audit/nba_minutes_scenarios.py` on
+  the box scores and the replay's rows; Vincent, 2026-12-07: "look at the past, think of scenarios"): the board's minutes ran
+  1.7 high and miss by scenario (returns, short-handed and full rotations, his group out or back, back-to-backs, favourites);
+  the correction takes the replayed miss 4.79 → 4.62 and 4.71 → 4.54. The stats follow only the return after 3+ games (PRA 5%
+  and 15% high); followed everywhere, every stat's miss was level or worse. A demoted player's rebounds take the lineup's
+  factor ^0.65 (0.19 ± 0.08 low over 2025-26). `nba-audit.mjs --cocktail beforeScenario`.

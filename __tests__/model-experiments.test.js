@@ -150,7 +150,8 @@ describe('NBA: the board with the experiments', () => {
     expect(lal(off).some((p) => p.minutes?.x || p.ranges?.pra?.x)).toBe(false);
     const p = lal(shadow).find((x) => x.minutes?.x?.model.vacated > 0);
     expect(p.minutes.x.half.vacated).toBeLessThan(p.minutes.x.model.vacated);
-    expect(p.minutes.tonight).toBe(p.minutes.x.model.tonight);
+    // The minutes shown are the scenario's since 2026-12-07 (lib/picks/minutes-scenario.js): the experiment's read is the one before it.
+    expect(p.minutes.scenario?.before ?? p.minutes.tonight).toBe(p.minutes.x.model.tonight);
     // PRA from the parts: the final points + rebounds + assists centres, the ladder rebuilt on it.
     for (const q of lal(shadow)) {
       const x = q.ranges.pra.x;
@@ -163,7 +164,8 @@ describe('NBA: the board with the experiments', () => {
     const on = build({ vacatedMinutesHalf: 'on', praFromParts: 'off' });
     for (const [a, b] of lal(off).map((p, i) => [p, lal(on)[i]])) {
       for (const m of Object.keys(a.ranges)) expect(b.ranges[m].exp).toBe(a.ranges[m].exp);
-      expect(b.minutes?.tonight ?? null).toBe(b.minutes?.x ? b.minutes.x.half.tonight : a.minutes?.tonight ?? null);
+      const shown = (q) => q.minutes?.scenario?.before ?? q.minutes?.tonight ?? null;   // before the scenario's part
+      expect(shown(b)).toBe(b.minutes?.x ? b.minutes.x.half.tonight : shown(a));
       expect(b.thin).toBe(b.minutes?.x ? b.minutes.x.half.thin : a.thin);
     }
     expect(lal(on).some((p, i) => p.minutes?.tonight < lal(off)[i].minutes?.tonight)).toBe(true);
