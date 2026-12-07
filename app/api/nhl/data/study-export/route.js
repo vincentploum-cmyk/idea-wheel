@@ -10,9 +10,9 @@ export const dynamic = 'force-dynamic';
 
 // Admin, read-only: every stored slate's pre-game PropFinder reads (the defense table by position, the skaters with
 // PropFinder's position labels, the book's prices) in one JSON download, for the matchup study
-// (lib/nhl-data/study-export.js). `?from=&to=` narrow the dates. Admin session only.
+// (lib/nhl-data/study-export.js). `?from=&to=` narrow the dates. Admin session or the sync token (read-only; since 2026-12-06).
 export async function GET(request) {
-  const auth = await authorize(request);
+  const auth = await authorize(request, { allowToken: true });
   if (!auth.ok) return auth.response;
   const url = new URL(request.url);
   const from = DATE_RE.test(url.searchParams.get('from') || '') ? url.searchParams.get('from') : '0000-00-00';

@@ -978,7 +978,7 @@
   `node tools/propfinder-seed.mjs <season> <csv…>`). They are descriptive views, not model
   inputs; the slate's defense edges fall back to the per-position opponent tables while a
   team has fewer than 10 stored games at a venue this season.
-- Study export (`/api/nhl/data/study-export`, admin session only, read-only, `?from=&to=`; Vincent, 2026-11-24: "do the
+- Study export (`/api/nhl/data/study-export`, admin session or the sync token since 2026-12-06, read-only, `?from=&to=`; Vincent, 2026-11-24: "do the
   study for this season since you have pre game PropFinder data"): one JSON download of every stored slate's pre-game
   PropFinder reads, `lib/nhl-data/study-export.js` — the defense table by position (All / C / LW / RW / D, per-game
   G / A / SOG / iCF / iFF / iSCF and ranks, the block's window label) and every skater with PropFinder's position label
