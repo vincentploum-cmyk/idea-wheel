@@ -27,7 +27,7 @@ describe('the skaters’ lines off PropFinder’s players', () => {
   test('sogLinesOf: the main line nearest a coin flip, the best price a side, the ladder; a period’s shots and blocked shots left out', () => {
     const l = sogLinesOf(mcdavid);
     expect(l).toMatchObject({ line: 2.5, odds: -135, underOdds: 110, book: 'FanDuel', books: 2, isMain: true, implied: 0.574 });
-    expect(l.lines).toEqual([{ line: 2.5, odds: -135, underOdds: 110, books: 2, main: true }, { line: 3.5, odds: 115, underOdds: -145, books: 1, main: false }, { line: 4.5, odds: 260, underOdds: null, books: 1, main: false }]);
+    expect(l.lines).toMatchObject([{ line: 2.5, odds: -135, underOdds: 110, books: 2, main: true }, { line: 3.5, odds: 115, underOdds: -145, books: 1, main: false }, { line: 4.5, odds: 260, underOdds: null, books: 1, main: false }]);
     expect(sogLinesOf(legacy)).toMatchObject({ line: 3.5, odds: -105, underOdds: -115, book: 'BetMGM', implied: 0.512 });
     expect(sogLinesOf(unpriced)).toBeNull();
   });

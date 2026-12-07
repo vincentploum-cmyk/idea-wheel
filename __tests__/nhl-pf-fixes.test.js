@@ -61,7 +61,7 @@ describe('skater props', () => {
   const teamOf = (p) => p.team?.code;
   test('a pull without any item still says what the first skater carried', () => {
     const bare = { id: 'x', name: 'Jack Hughes', positionGroup: 'F', positionAbbreviation: 'C', team: { code: 'NJD' }, stats: [] };
-    expect(skaterPropsOf([bare], { teamOf })).toEqual({ skaters: [], withSog: 0, withGoal: 0, sample: { name: 'Jack Hughes', keys: ['id', 'name', 'positionGroup', 'positionAbbreviation', 'team', 'stats'], items: [] } });
+    expect(skaterPropsOf([bare], { teamOf })).toEqual({ skaters: [], withSog: 0, withGoal: 0, books: { sog: {}, goal: {} }, sample: { name: 'Jack Hughes', keys: ['id', 'name', 'positionGroup', 'positionAbbreviation', 'team', 'stats'], items: [] } });
     // …and the first skater with items takes its place.
     expect(skaterPropsOf([bare, luke], { teamOf }).sample).toMatchObject({ name: 'Luke Hughes' });
     expect(skaterPropsOf([bare, luke], { teamOf }).sample.items).toHaveLength(2);

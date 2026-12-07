@@ -621,6 +621,20 @@
   tables offline. The first priced night is the first pull after this shipped (2026-10-31); the audit fills from there and
   nothing here was graded on real prices when it shipped. `__tests__/nhl-skater-props.test.js`, `nhl-edge.test.js`, the
   board's case in `nhl-picks-score.test.js`.
+- **FanDuel's price, and Goal value** (Vincent, 2026-12-07: he took Parayko to score at +1300 on FanDuel, he scored
+  twice, and the site had him at +600 from Hard Rock under a Goals table that starts at 35%). **The price read**
+  (`propLinesOf` in `prop-lines.js`, so the saves lines too): FanDuel's when it prices the line (`PREFERRED_BOOK`), else
+  the best sportsbook's, a pick'em product's only when nobody else prices it (the goal block then says `dfs: true`); every
+  line keeps its `book` and, when more than one book priced it, `prices` ([{ book, odds }], the best first). The stored
+  file carries `books` = how many over / yes items each book sent per market on the pull ({ sog, goal }): read it before
+  saying a book is or is not sent (the five books asked by name were not among the stored prices of Dec 2–6: 178 of 220
+  goal prices on 12-06 were Underdog's, one book an item). **Goal value** (`goalValuePlays` in `picks-pure.js`,
+  `goalValue` on the picks payload, `GoalValueTable` on Best bets under Soft spots): every skater a sportsbook prices
+  to score whose price returns `GOAL_VALUE.minRet` (3%) or more a unit on the board's chance (`book.goal.ret` = p × the
+  decimal price − 1, `bookRead`), the best return first, no floor on the chance, a pick'em figure left out; graded with
+  the units won at a unit each once the games are final. The board's goal chance holds at the low end this season
+  (defensemen said 4.0 / 6.7 / 9.6 / 13.6% scored 3.5 / 5.7 / 10.1 / 14.4%, 4,957 skater-games through 12-05), which is
+  what lets a 9% chance be set against a price. `__tests__/nhl-goal-value.test.js`.
 - **The most accurate read, learned** (`lib/nhl-data/board-weights-pure.js`, pure; Vincent, 2026-10-31: "I need to have the
   most accurate % for both shots and goals"): whose λ the board's chances are read off — the run's, the study's or a blend —
   is **learned per stat from the site's own graded nights**, not set by hand. `learnWeights(rows)` (rows = `fitRow` with the

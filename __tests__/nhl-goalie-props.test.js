@@ -24,7 +24,7 @@ describe('goalie props: the saves lines off PropFinder’s players', () => {
   test('savesLinesOf: the main line nearest a coin flip, the best price a side, every line on the ladder; a period’s saves and other markets left out', () => {
     const l = savesLinesOf(hill);
     expect(l).toMatchObject({ line: 27.5, odds: -110, underOdds: -105, book: 'FanDuel', books: 2, isMain: true, implied: 0.524 });
-    expect(l.lines).toEqual([{ line: 24.5, odds: -260, underOdds: 200, books: 1, main: true }, { line: 27.5, odds: -110, underOdds: -105, books: 2, main: true }, { line: 30.5, odds: 150, underOdds: null, books: 1, main: false }]);
+    expect(l.lines).toMatchObject([{ line: 24.5, odds: -260, underOdds: 200, books: 1, main: true }, { line: 27.5, odds: -110, underOdds: -105, books: 2, main: true }, { line: 30.5, odds: 150, underOdds: null, books: 1, main: false }]);
     expect(savesLinesOf(legacy)).toMatchObject({ line: 25.5, odds: -120, underOdds: 100, book: 'BetMGM', implied: 0.545, lines: [{ line: 25.5, odds: -120, underOdds: 100 }] });
     expect(savesLinesOf(noLine)).toBeNull();
     expect(savesLinesOf({ name: 'x', odds: [item('1st Period Saves', 8.5, 'over', -120), item('Saves in First 10 Minutes', 3.5, 'over', -120)] })).toBeNull();

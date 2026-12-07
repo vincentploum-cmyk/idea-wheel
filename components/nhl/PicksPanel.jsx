@@ -252,6 +252,67 @@ export function SoftSpotsTable({ rows, reliable = null }) {
   );
 }
 
+/**
+ * Goal value (Vincent, 2026-12-07): the skaters whose sportsbook price to score pays more than the board's chance asks,
+ * whatever the chance (`goalValue` on the payload, goalValuePlays in picks-pure.js) — the longshots the Goals tables,
+ * which start at 35%, can never show. VALUE_ROWS shown, then the rest on "Show all".
+ */
+const VALUE_ROWS = 12;
+export function GoalValueTable({ rows }) {
+  const [all, setAll] = useState(false);
+  if (!rows?.length) return null;
+  const shown = all ? rows : rows.slice(0, VALUE_ROWS);
+  const final = rows.some((c) => c.actual !== undefined);
+  const graded = rows.filter((c) => c.actual != null);
+  const hits = graded.filter((c) => hitOf(c, 'g', 1)).length;
+  const won = graded.reduce((t, c) => t + (hitOf(c, 'g', 1) ? (c.book.goal.odds > 0 ? c.book.goal.odds / 100 : 100 / -c.book.goal.odds) : -1), 0);
+  return (
+    <article className="nhlx-mu-game nhlx-pk-soft nhlx-pk-value">
+      <div className="nhlx-mu-game-head">
+        <b>Goal value</b>
+        <small>
+          {rows.length} skater{rows.length === 1 ? '' : 's'} priced longer than the board’s chance asks
+          {graded.length ? <> · scored {hits} of {graded.length} · {won >= 0 ? '+' : ''}{won.toFixed(1)} units at a unit each</> : null}
+        </small>
+      </div>
+      <p className="nhlx-auto-meta nhlx-pk-soft-how">
+        Every skater a sportsbook prices to score, with no minimum chance: the board’s chance of a goal against the price, FanDuel’s when it prices him and the best book’s otherwise. A defenseman at 9% is a play at +1300 (which asks 7%) and none at +600 (which asks 14%). Most of these miss on any one night; the price is what pays.
+      </p>
+      <div className="nhlx-db-table-wrap nhlx-pk-table-wrap">
+        <table className="nhlx-db-table nhlx-pk-table">
+          <thead>
+            <tr>
+              <th>Skater</th>
+              <th className="is-num" title="The board’s chance of a goal, and the break-even price under it">Chance</th>
+              <th className="is-num is-wide" title="The price to score and the book it is from">Price</th>
+              <th className="is-num is-wide" title="The chance the price asks for to break even">Asks</th>
+              <th className="is-num" title="What a unit staked returns at this price if the board’s chance is right">Value</th>
+              {final ? <th className="is-num" title="Goals in the box score">Got</th> : null}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((c) => {
+              const b = c.book.goal;
+              const others = (b.prices || []).filter((x) => x.book !== b.book).map((x) => `${x.book} ${fmtOdds(x.odds)}`).join(' · ');
+              return (
+                <tr key={`${c.gameId}-${c.id}`} className={rowGrade(c, 'g', 1)} title={[rowTitle(c, 'g', 1, 'G'), others ? `Also ${others}` : null].filter(Boolean).join(' · ') || undefined}>
+                  <Player c={c} stat="g" />
+                  <Prob p={b.p} lead hit={hitOf(c, 'g', 1)} />
+                  <td className="is-num is-wide"><b>{fmtOdds(b.odds)}</b><small>{b.book || 'book'}</small></td>
+                  <td className="is-num is-wide"><b>{pct(b.implied)}</b><small>to break even</small></td>
+                  <td className="is-num nhlx-pk-book is-edge"><b>+{Math.round(b.ret * 100)}%</b><small>a unit</small></td>
+                  {final ? (c.actual === undefined ? <td /> : <Got c={c} stat="g" unit="G" />) : null}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {rows.length > VALUE_ROWS ? <button type="button" className="nhlx-btn nhlx-btn-ghost nhlx-btn-sm nhlx-pk-soft-more" onClick={() => setAll((v) => !v)}>{all ? 'Show fewer' : `Show all ${rows.length}`}</button> : null}
+    </article>
+  );
+}
+
 function GoalsTable({ g, reliable = null }) {
   const booked = g.goals.some((c) => c.book?.goal);
   return (
@@ -326,6 +387,7 @@ export default function PicksPanel() {
       </p>
       {board && !board.games.length ? <div className="nhlx-empty">No games on this date.</div> : null}
       {board?.softSpots?.length ? <SoftSpotsTable rows={board.softSpots} reliable={board.reliable?.sog || null} /> : null}
+      {board?.goalValue?.length ? <GoalValueTable rows={board.goalValue} /> : null}
       {board && board.games.map((g, i) => (
         <article key={g.id} className={`nhlx-mu-game${i === 0 && !board.softSpots?.length ? ' is-first' : ''}`}>
           <div className="nhlx-mu-game-head">
