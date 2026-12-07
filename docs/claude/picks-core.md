@@ -303,7 +303,11 @@ config and keeps its own markets, teams, feeds and slate key:
   player's minutes based on lineups?"), × (1 + up) / × (1 − down) without a model, into the ladder's `env` beside the
   teammates-out factor (`ranges[market].lineup`; `lineup` { factor, role: promoted | demoted | starter | bench, share, n,
   status, minutes { tonight, before, dec, split, vac } } on the side player; the lineup's minutes are `minutes.tonight`, with
-  `minutes.lineup`, for the Min column, the thin gate and the plays; `lineupText` words it on the court's and the card's
+  `minutes.lineup`, for the Min column, the thin gate and the plays; **a stat can carry less of the factor** (`lineup.statExp[role][stat]`,
+  the factor to that power, 2026-12-06: demoted rebounds 0.65 — Mara's 14 at 6.7 said, his rate 8.1 × 0.86 for the bench × 0.946
+  ceiling; the demoted ran 0.19 ± 0.08 rebounds low on 2025-26's 993 nights and 0.25 ± 0.16 on this season's 190, the other stats
+  and the promoted land on the full factor; the miss itself does not move, 1.86 → 1.87, the low bias goes; the ceiling's cut
+  measured unbiased the same day and stays); `lineupText` words it on the court's and the card's
   hovers). Minutes' miss 4.75 (the board's read) → 4.65 over 2025-26, 4.91 → 4.66 this season. Over 2025-26 a promoted player landed 1.21–1.30× his
   projection (28.2 minutes against 24.4), a demoted one 0.89–0.92×; this season's 17 nights 1.00–1.12× and 0.79–0.86×.
   Replayed over 2025-26, the board before → the flat × 1.1 / × 0.9 → the minutes: points 4.903 → 4.883 → 4.875, PRA 6.352 →
