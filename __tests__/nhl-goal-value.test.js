@@ -2,6 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import { goalLineOf, sogLinesOf, skaterPropsOf } from '../lib/nhl-data/skater-props';
 import { bookRead } from '../lib/nhl-data/edge-pure';
 import { goalValuePlays, GOAL_VALUE } from '../lib/nhl-data/picks-pure';
+import { withBookOdds, bookOddsPath } from '../lib/nhl-data/propfinder-api';
 
 const goal = (book, price, extra = {}) => ({ sportsbook: book, market: 'Player Goals', categoryMapping: 'goals', isMain: true, selectionLine: 'over', price, points: 0.5, ...extra });
 const sog = (book, price) => ({ sportsbook: book, market: 'Player Shots on Goal', categoryMapping: 'shots', isMain: true, selectionLine: 'over', price, points: 1.5 });
@@ -33,5 +34,18 @@ describe('the price the plays are made at, and the goal value list', () => {
     expect(rows[0].book.goal).toMatchObject({ odds: 1300, p: 0.09, implied: 0.071, edge: 0.019, ret: 0.26, book: 'FanDuel' });
     expect(rows[1].book.goal.ret).toBeCloseTo(0.05, 3);
     expect(rows.every((c) => c.book.goal.ret >= GOAL_VALUE.minRet)).toBe(true);
+  });
+
+  test('withBookOdds: the books’ own items go on their player once, for his game only; the reader then takes FanDuel’s', () => {
+    expect(bookOddsPath(['fanduel', 'draftkings'])).toBe('/NHL/odds?sportsbooks=fanduel&sportsbooks=draftkings');
+    const listed = [{ id: 'p1', name: 'Colton Parayko', positionAbbreviation: 'D', odds: [goal('Hard Rock', 600, { id: 1, gameId: 'g1' })] }, { id: 'p2', name: 'Robert Thomas', odds: [] }, { id: 'p3', name: 'No Price' }];
+    const items = [goal('FanDuel', 1300, { id: 2, gameId: 'g1', playerId: 'p1' }), goal('Hard Rock', 600, { id: 1, gameId: 'g1', playerId: 'p1' }), goal('FanDuel', 900, { id: 3, gameId: 'other', playerId: 'p1' }), goal('DraftKings', 240, { id: 4, gameId: 'g1', playerId: 'p2' }), goal('FanDuel', 300, { id: 5, gameId: 'g1', playerId: 'nobody' }), { market: 'Moneyline', sportsbook: 'FanDuel' }];
+    const got = withBookOdds(listed, items);
+    expect(got.added).toBe(2);
+    expect(got.books).toEqual({ FanDuel: 1, DraftKings: 1 });
+    expect(got.players[0].odds.map((o) => o.id)).toEqual([1, 2]);
+    expect(goalLineOf(got.players[0])).toMatchObject({ odds: 1300, book: 'FanDuel' });
+    expect(got.players[2]).toBe(listed[2]);
+    expect(withBookOdds(listed, null)).toMatchObject({ added: 0, books: {} });
   });
 });

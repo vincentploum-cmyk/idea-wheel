@@ -621,6 +621,16 @@
   tables offline. The first priced night is the first pull after this shipped (2026-10-31); the audit fills from there and
   nothing here was graded on real prices when it shipped. `__tests__/nhl-skater-props.test.js`, `nhl-edge.test.js`, the
   board's case in `nhl-picks-score.test.js`.
+- **The books' own prices** (`withBookOdds` + `bookOddsPath` in `propfinder-api.js`, 2026-12-07): the players call answers
+  **one item a market whatever `sportsbooks=` it is sent** (PropFinder's pick, mostly Underdog; asked four ways through
+  the probe, the same 66 items each time), so no FanDuel price was ever stored. `GET /NHL/odds?sportsbooks=…` lists every
+  named book's items in the same shape with `playerId` (2,992 items on a four-game slate: Fanatics 1,145, Caesars 726,
+  FanDuel 681, DraftKings 425, BetMGM 15; "Player Goals" over 0.5 is the anytime price, FanDuel's on 91 skaters). The pull
+  reads it after the players and puts each item on its player's `odds` (once by item id; only his own items' game when he
+  has any), so the readers above take FanDuel's; a failed read keeps what the players came with and says so (`bookOdds`
+  { added, books, error } on the stored skater file and the pull's meta). The list is today's games: a pull for another
+  date gets nothing from it. `/NHL/props?sportsbooks=…` (PropFinder's own prop rows: pfRating, matchupRank, hit rates,
+  `markets[]`) and `/NHL/games` also answer; `/NHL/v2` answers 404 since at least 2026-12-07, so the injury read fails.
 - **PropFinder probe** (`GET /api/nhl/data/propfinder/probe?path=/NHL/…[&odds=1]`, admin or the sync token, 2026-12-07): one
   signed-in GET against PropFinder's API answered as sent (`/NHL/`, `/odds/`, `/config/` paths only; `odds=1` trims a
   players answer to names and odds items). Look at a route or a spelling here before writing a reader for it.
