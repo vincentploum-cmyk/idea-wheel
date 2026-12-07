@@ -69,7 +69,9 @@ under ~150 lines.
 
 - The site is admin-only: `NHL_ADMIN_EMAILS` on Render when set, else `DEFAULT_ADMIN_EMAILS` in `lib/nhl-admin.js`
   (both lists must carry a new person). Every `/api/nhl/*`, `/api/nfl/*` and `/api/site/*` route must call
-  `requireNhlAdmin()` or `authorize()`.
+  `requireNhlAdmin()` or `authorize()`. `authorize()` takes the sync token on any GET; a write needs `allowToken`.
+- **Answer from the site's stored data** (`/api/nhl/data/store?list=|path=`, the pages' own GET routes), never from a
+  table rebuilt off outside box scores; say so plainly when a figure is not the site's (Vincent, 2026-12-06).
 - Last season means the regular season: `loadRows` (`rowsBefore` in `lib/nhl-data/build.js`) drops the previous
   season's playoff rows (`isPlayoffGame` in `util.js`) from every base; this season's rows come whole. The
   opponent's table in any number is this season's (`positionAllowed`, `defenseBlocks`, the Defense tab's

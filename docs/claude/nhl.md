@@ -978,7 +978,29 @@
   `node tools/propfinder-seed.mjs <season> <csv…>`). They are descriptive views, not model
   inputs; the slate's defense edges fall back to the per-position opponent tables while a
   team has fewer than 10 stored games at a venue this season.
-- Study export (`/api/nhl/data/study-export`, admin session only, read-only, `?from=&to=`; Vincent, 2026-11-24: "do the
+- **Aim in the shots read** (`SHOTS_AIM` / `aimTerm` in `picks-pure.js`; Vincent, 2026-12-06: "a player that had a great
+  matchup but was not able to aim right is still a good read", then "just incorporate it in the current site"): the study's
+  λ is multiplied by (his shots on goal / his unblocked attempts, over the league's 0.655) ^ −0.40, the ratio held to
+  0.70 .. 1.35 (×1.15 .. ×0.89); `blendRates` carries `iff` for it; a rate without attempts reads as before. A skater's
+  on-net share goes back to the league's: regulars under 60% ran 1.08× the read this season and 1.08× their average over
+  2025-26, 74%+ 0.97× / 0.86×. Every board that calls `project` moves with it (Best bets, Soft spots, the rink's SOG, the
+  scorecard's `studyRead`); the goals read does not. `docs/audits/2026-12-06-nhl-shots-outperformers.md`,
+  `__tests__/nhl-shots-aim.test.js`. Not built: a "beats the board" list — the five a night it picked ran 1.30× on three
+  weeks of 2026-27 and 1.01× on 2025-26.
+- Dated PropFinder opponent tables (`PF_OPPONENTS_DAY` in `propfinder.js`, written by `pullPropfinder` and a CSV ingest beside
+  the live file: `data/propfinder/history/<date>/opponents-<pos>-l10-<year>.json`, every position and window; since
+  2026-12-06): the rolling tables are overwritten each pull, so the table a slate was read off was gone the next day.
+  Nothing on the site reads the copies; a study of the last-10 flag does. Before that date there is none: say so, do not
+  rebuild one (`docs/audits/2026-12-06-nhl-shots-outperformers.md`: no skater beats the board beyond chance, a top-three
+  spot is worth ~5% over the board, the board is too spread at 3.0+).
+- Store read route (`/api/nhl/data/store`, admin session or the sync token, read-only; Vincent, 2026-12-06, after three
+  matchup answers given off box-score reconstructions instead of the site's PropFinder tables: "do whatever it takes to get
+  you access to all data we stored on our website"): `?list=<folder>` names what is under a folder, `?path=<file>` returns
+  one stored file (a `.json` parsed, anything else as bytes); `data/config/` (the sync token's hash) is never served, a
+  climbing path is refused (`checkKey`). The same day `authorize` began taking the sync token on **every GET** (the pages'
+  reads: picks, defense, slate, reads, shuffle, player …); a write still needs `allowToken`. **A study starts from these,
+  never from a rebuilt table.** Test: `__tests__/nhl-store-route.test.js`.
+- Study export (`/api/nhl/data/study-export`, admin session or the sync token since 2026-12-06, read-only, `?from=&to=`; Vincent, 2026-11-24: "do the
   study for this season since you have pre game PropFinder data"): one JSON download of every stored slate's pre-game
   PropFinder reads, `lib/nhl-data/study-export.js` — the defense table by position (All / C / LW / RW / D, per-game
   G / A / SOG / iCF / iFF / iSCF and ranks, the block's window label) and every skater with PropFinder's position label
