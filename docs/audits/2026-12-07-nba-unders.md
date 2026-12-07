@@ -71,3 +71,28 @@ got 11.00): the busts are more frequent there but a cut does not hold across the
 
 Not the number: the **side**. A raised number on a bench or promoted player is where the unders live (a fifth of
 them bust against a seventh), and a lowered number is the safest over on the board.
+
+## Blowouts by the line, his own blowout split, the other team's outs (same day)
+
+Vincent: "We can determine a blowout in advance by looking at the money line … PropFinder shows performance when won
+by x points or lost by x points … what I see other cappers do is compare the minutes a player had when another
+player was out of both the own and opponent's team." `tools/audit/nba_blowout_minutes.py`, on ESPN's box scores and
+closing spreads (not the site's store), both seasons.
+
+1. **The line does call the blowout, from 10 points.** A game decided by 15+: 31-35% at a spread under 10, 46% at
+   10-13.5 and 61% at 14+ (2025-26; 33% and 42% this season). The favourite's starters (28+ board minutes) at 10+
+   played 1.5 and 1.2 minutes under the board's minutes and scored 0.7 and 0.4 under the other starters' miss
+   (board 18.05, got 17.89; 18.30, got 17.83). A 3% cut on their points takes the miss on those rows 5.454 → 5.436
+   and 5.674 → 5.644: right direction, 5% of the rows, 0.02-0.03. Rebounds, assists and threes: nothing in 2025-26.
+   The underdog's starters lose the same minutes and not the points (2025-26 +0.2 … +0.6; this season −0.7 … −1.4).
+   The scenario's minutes already carry a favourite's part (`fav10_s`); the replay's games carry no spread on the
+   board, so it does not show there.
+2. **His own blowout split says nothing.** Starters with 3+ blowouts behind them this season, in quarters by their
+   own minutes in blowouts against their other games (−6.5 … −0.2): in tonight's blowouts each quarter played 2.2
+   to 3.0 under the board. Slope of the minutes' miss on his own split at a line of 8+: −0.02 and −0.05. Everyone
+   loses about 2.5 minutes in a blowout; who lost more before does not lose more next time.
+3. **The other team's outs do not move his minutes or points** the same way twice: a big against a team missing 2+
+   bigs played 0.5 fewer minutes and scored 0.7 more than usual in 2025-26 and the reverse this season; guards and
+   wings the same. With 4+ of theirs out against 0-1: minutes −0.4 and +0.5, points +0.2 and +0.5.
+4. **His minutes with a teammate out** is the with / without read: tested 2026-11-23 and again this morning
+   (`2026-12-07-nba-same-company.md`), a tenth of the split comes true.

@@ -448,3 +448,7 @@
   season's average, a bench or promoted player, under 24 board minutes, a 10-point underdog; the lowered number busts least.
   `SEASON_PULL` (a low number 0.3 of the way back to his season's average) helped 2025-26 (PRA 6.191 → 6.158) and not this
   season: off.
+- Blowouts and the other team's outs (`docs/audits/2026-12-07-nba-unders.md`, `tools/audit/nba_blowout_minutes.py`; Vincent,
+  2026-12-07): a spread of 10+ calls a 15-point game 46-61% (33-42% this season) against a third; the favourite's starters
+  play 1.2-1.5 minutes under the board and score ~3% under, worth 0.02-0.03 on those rows. A player's own blowout split
+  predicts nothing (slope −0.02), the opponent's outs nothing that repeats. No change.
