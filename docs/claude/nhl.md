@@ -621,6 +621,9 @@
   tables offline. The first priced night is the first pull after this shipped (2026-10-31); the audit fills from there and
   nothing here was graded on real prices when it shipped. `__tests__/nhl-skater-props.test.js`, `nhl-edge.test.js`, the
   board's case in `nhl-picks-score.test.js`.
+- **PropFinder probe** (`GET /api/nhl/data/propfinder/probe?path=/NHL/…[&odds=1]`, admin or the sync token, 2026-12-07): one
+  signed-in GET against PropFinder's API answered as sent (`/NHL/`, `/odds/`, `/config/` paths only; `odds=1` trims a
+  players answer to names and odds items). Look at a route or a spelling here before writing a reader for it.
 - **FanDuel's price, and Goal value** (Vincent, 2026-12-07: he took Parayko to score at +1300 on FanDuel, he scored
   twice, and the site had him at +600 from Hard Rock under a Goals table that starts at 35%). **The price read**
   (`propLinesOf` in `prop-lines.js`, so the saves lines too): FanDuel's when it prices the line (`PREFERRED_BOOK`), else
