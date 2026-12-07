@@ -726,3 +726,10 @@ fitted on 2025-26's replayed board (`tools/audit/nba-blowup-fit.mjs`), listed fr
 = { rows, lists }; the tab's "Beat the board" switch shows it in the Outliers table (`OutlierRows from="blowups"`, the column
 "Mark"). No new inputs: the study found nothing of the night that predicts one. On 2026-27 the night's ten likeliest landed
 11.4% for points (said 12.4%), 5.0% rebounds (6.0%), 2.5% assists (4.5%), 2.5% threes (3.5%); the legend says so.
+
+### The team's logs for the audits
+
+`/api/nba/propfinder?date=&part=logs&team=ABBR` (`teamLogsFor` in lib/nba/store.js, token or admin as the route's other
+parts): every player of the team off the night's pull, his game rows cut to the audits' fields (the box score, `usg`,
+`rebCh`, `potAst`, `passes`, `contestedReb`, `deferredReb`, `starter`). Added 2026-12-07 for the rebound-chances /
+potential-assists test: the extra's `logs` hold the unpriced players alone.

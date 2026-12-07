@@ -71,8 +71,17 @@ volume is there, but he just had a bad night." `tools/audit/nba_volume_luck.py` 
   miss +0.38 … +0.60 in 2025-26, +0.18 … −0.02 in 2026-27; threes left −0.5 … +0.5: +0.10 … +0.04 and 0.00 … 0.00).
   The decayed rate and the threes' volume read (`volumeOf`: attempts × his shrunk percentage) already carry it. The
   big games sit at both ends (cold and hot fifths 7-9% against 5-6% in the middle): streaky shooters, not a bounce.
-- **Potential rebounds and potential assists**: not in the data. PropFinder's game rows do not carry
-  `reboundChances` / `potentialAssists` in a real pull (the scorecard's "His role" predictor: n = 0 on Dec 1-5; a
-  player's extra fields hold `averageReboundDistance` and the quarters only), and ESPN's box scores have neither.
-  The board's opportunity read (`OPPORTUNITY_READ`) is built and waits for them. NBA.com's tracking pages have both
-  per game; not fetched from here.
+- **Potential rebounds and potential assists** (corrected the same day: the first read said "not in the data"; they
+  are). PropFinder's game rows carry `rebCh` on 55-69% of the rows and `potAst` on 68-82% (2024-25 to 2026-27; this
+  season's newest games often lack them, the tracking lands late). The night's extra exposes the logs of the
+  **unpriced** players alone, so the test ran on those (416 players, a fifth of the board's rows, bench players;
+  `tools/audit/nba_chances.py`, joined to 2025-26's replayed board by name and date):
+  - **Rebounds: nothing.** Rebounds "left" on his last five's chances, −0.8 … +0.8 a game: the board's miss +0.37,
+    +0.66, +0.26, +0.34, +0.45 (± 0.15). His chances a minute up: the miss goes down, not up (+0.58 → +0.28).
+  - **Assists: yes.** Assists "left" on his last five's potential assists, −0.8 … +0.7 a game: the miss −0.07, −0.03,
+    +0.11, +0.29, +0.37 (± 0.10). Potential assists a minute against his season, ×0.69 … ×1.35: +0.06, +0.02, +0.08,
+    +0.18, +0.33. About 1,440 player-games, bench players at 2-3 assists.
+  - This season: 58 and 86 joined rows with five tracked games behind them, too few to read.
+  The board's opportunity read (`OPPORTUNITY_READ`, `oppRatioOf`) is this idea already and waits on a learned weight;
+  the live scorecard's `calibration.opportunity` is empty. To test the players who matter, `?part=logs&team=ABBR` on
+  /api/nba/propfinder (`teamLogsFor`) returns every player's rows as the board reads them, once it is deployed.

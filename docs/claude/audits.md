@@ -436,5 +436,7 @@
   replayed (`--cocktail groupOut`) the averages close and the miss is level or worse, so `GROUP_OUT` is off.
 - Volume on a bad night (same audit, `tools/audit/nba_volume_luck.py`; Vincent, 2026-12-07): shots, two-point and three-point
   attempts a minute and the points / threes "left" on his last five's attempts do not move the board's miss in either season.
-  Potential rebounds and potential assists are in no source we pull (PropFinder's real game rows lack them: the scorecard's
-  "His role" n = 0); the opportunity read waits for a source.
+  Rebound chances and potential assists are in PropFinder's game rows (55-82% of them); only the unpriced players' logs can
+  be read from outside, so `tools/audit/nba_chances.py` ran on bench players (2025-26): rebounds left on his chances do not
+  move the miss; assists left on his potential assists do (−0.07 → +0.37 across the fifths). `?part=logs&team=` on
+  /api/nba/propfinder (`teamLogsFor`) opens every player's rows for the full test.
