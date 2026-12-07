@@ -1068,7 +1068,8 @@
   pull (`skaterPropFor` on `data/propfinder/skater-props/<date>.json`: the goal ladder at 0.5 / 1.5, the shots ladder at
   2.5 / 3.5 / 4.5; FanDuel's price when FanDuel prices the line, else the best book's, the book on the hover). Between
   them "min", the least price the chance is worth taking at (`fair`, `fairOdds`: 39% → +156; Vincent, same day: "I need to
-  know the minimum odds that 39% represents"); the book's price is green when it is that good, red when shorter; a cell opens its market tab at its line; "—"
+  know the minimum odds that 39% represents"); the book's price is no longer printed (Vincent, same day: "Remove the book price bc I will see the book
+  price myself"; `odds` / `book` / `edge` still ride in the payload); a cell opens its market tab at its line; "—"
   for a side that is missing, no strip when he has neither (no game that date). `__tests__/nhl-player-card.test.jsx`.
 - **The B2B badge** (Vincent, 2026-11-23: "Can we add a b2b badge next to the team name for nhl?"): each slate side carries
   `b2b` (`playedLastNight` in `goalies-pure.js`: the goalie book's last game is the day before the date, the same read
