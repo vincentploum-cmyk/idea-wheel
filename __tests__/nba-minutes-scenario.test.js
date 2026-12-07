@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import { describe, expect, test } from '@jest/globals';
-import { scenarioMinutes, groupOf, spreadFor } from '../lib/picks/minutes-scenario';
+import { scenarioMinutes, groupOf, spreadFor, groupOutFactor, groupOutWords } from '../lib/picks/minutes-scenario';
 
 // His minutes by scenario (Vincent, 2026-12-07: "we need to be better at predicting minutes like this. Look at the past,
 // think of scenarios"): the parts, each on its own, with round coefficients.
@@ -60,5 +60,29 @@ describe('the scenario’s minutes', () => {
     expect(spreadFor('CLE -3.5', 'ORL')).toBe(3.5);
     expect(spreadFor('EVEN', 'ORL')).toBeNull();
     expect(spreadFor(null, 'ORL')).toBeNull();
+  });
+});
+
+// His position group's absences (Vincent, 2026-12-07: "reverse engineer every single player this season when he outperformed
+// the model"): the one condition known before the tip that both seasons' big games share.
+describe('his group out', () => {
+  const GO = { cap: 3, per: { B: { B: { pts: 0.03, reb: 0.03 } }, W: { B: { reb: 0.03 } }, G: { G: { pts: 0.02 } } } };
+  test('a big with bigs out takes 3% a player on rebounds, to three players', () => {
+    expect(groupOutFactor('B', { B: 1 }, 'reb', GO)).toBe(1.03);
+    expect(groupOutFactor('B', { B: 3, G: 2 }, 'reb', GO)).toBe(1.09);
+    expect(groupOutFactor('B', { B: 5 }, 'reb', GO)).toBe(1.09);
+    expect(groupOutFactor('W', { B: 2 }, 'reb', GO)).toBe(1.06);
+    expect(groupOutFactor('G', { G: 2 }, 'pts', GO)).toBe(1.04);
+  });
+  test('nothing for another group, another stat, or without the spec', () => {
+    expect(groupOutFactor('B', { G: 3 }, 'reb', GO)).toBeNull();
+    expect(groupOutFactor('G', { G: 2 }, 'reb', GO)).toBeNull();
+    expect(groupOutFactor('B', {}, 'reb', GO)).toBeNull();
+    expect(groupOutFactor('B', { B: 2 }, 'reb', null)).toBeNull();
+  });
+  test('in words', () => {
+    expect(groupOutWords({ B: 3 })).toBe('3 bigs out');
+    expect(groupOutWords({ G: 1, B: 2 })).toBe('a guard and 2 bigs out');
+    expect(groupOutWords({})).toBe('');
   });
 });

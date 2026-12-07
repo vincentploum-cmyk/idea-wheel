@@ -428,3 +428,9 @@
   his recent form it loses (points 4.795 → 5.231); about a tenth of its lift is real (says +15% rebounds: board 4.41, read
   5.56, got 4.64); on top of the live board PRA moves 6.175 → 6.168 and 6.115 → 6.103. Not in the numbers: the out lift and
   the recent games already carry it. Second no after `2026-11-23-nba-own-without.md`.
+- The NBA's big games reverse-engineered (`docs/audits/2026-12-07-nba-blowups.md`, `tools/audit/nba_blowups.py`; Vincent,
+  2026-12-07: "reverse engineer every single player this season when he outperformed the model"): 327 points +10, 130 rebounds
+  +6, 57 assists +6, 58 threes +4 this season. The extra is his rate in the game (minutes gave 2.4 of +14 points, 1.1 of +7.4
+  rebounds; threes at 62%); before the tip only his level repeats across seasons (high number, starter, big, has reached it
+  before), not the matchup, pace, line or the opponent's outs. His own position group out leaves the board ~3% low a player;
+  replayed (`--cocktail groupOut`) the averages close and the miss is level or worse, so `GROUP_OUT` is off.

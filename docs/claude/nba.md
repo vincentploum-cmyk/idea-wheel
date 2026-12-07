@@ -709,3 +709,10 @@
   (last night's box scores). UI: `components/nba/NbaApp.jsx` (date picker), `NbaBoard.jsx`,
   `NbaSources.jsx`. Tests: `__tests__/nba-board.test.js` (`fixtures/espn-nba-summary.json`).
 
+
+### His position group out (`GROUP_OUT`, off)
+
+`lib/nba/picks.js` `GROUP_OUT` + `groupOutFactor` (lib/picks/minutes-scenario.js), read in `scenFor.groupOut` in the board:
+1 + share × rotation players of a group out (to 3), per his group and stat. From the big-games study (Vincent, 2026-12-07;
+docs/audits/2026-12-07-nba-blowups.md). Not in `COCKTAIL`: it closes the averages and not the miss. `COCKTAIL_GROUP_OUT` and
+`nba-audit.mjs --cocktail groupOut` replay it; the hovers read it through `groupOutText` when a cocktail carries it.

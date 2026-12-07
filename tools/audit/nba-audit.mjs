@@ -19,7 +19,7 @@ import path from 'node:path';
 import { parseSummary, parseScoreboard, derived } from '../../lib/nba/espn.js';
 import { teamAbbrFromText } from '../../lib/nba/teams.js';
 import { defenseAllowed } from '../../lib/nba/propfinder-nba.js';
-import { nbaBoard, COCKTAIL, COCKTAIL_BEFORE_SCENARIO, COCKTAIL_BEFORE_STAR_OUT, COCKTAIL_BEFORE_OUTLIERS, COCKTAIL_BEFORE_RECIPE, RECIPE_COCKTAIL, LADDER_MARKETS, SHUFFLE_MARKETS } from '../../lib/nba/picks.js';
+import { nbaBoard, COCKTAIL, COCKTAIL_GROUP_OUT, COCKTAIL_BEFORE_SCENARIO, COCKTAIL_BEFORE_STAR_OUT, COCKTAIL_BEFORE_OUTLIERS, COCKTAIL_BEFORE_RECIPE, RECIPE_COCKTAIL, LADDER_MARKETS, SHUFFLE_MARKETS } from '../../lib/nba/picks.js';
 import { makeShuffle, pAt } from '../../lib/picks/shuffle.js';
 import { gradeBoard, gradePredictors, summarize, asOf, etDate, PREDICTORS } from '../../lib/picks/scorecard.js';
 import { normName } from '../../lib/nhl-data/names.js';
@@ -41,7 +41,7 @@ const SEASON = Number(arg('--season', '2026'));
 const CK_ARG = arg('--cocktail', 'site');
 // `beforeStarOut` = the site's until 2026-11-09 (the teammates out on the last-five rule, no lineup outs); `before` = the site's until 2026-11-03 (the windows, the role pull, the without split); `recipe` = that with the per-stat
 // recipe (the role pull kept); `site+{json}` / `before+{json}` = either with the JSON on top (one setting varied).
-const PRESET = { site: COCKTAIL, beforeScenario: COCKTAIL_BEFORE_SCENARIO, beforeStarOut: COCKTAIL_BEFORE_STAR_OUT, outliersOff: COCKTAIL_BEFORE_OUTLIERS, before: COCKTAIL_BEFORE_RECIPE, recipe: { ...COCKTAIL_BEFORE_RECIPE, ...RECIPE_COCKTAIL }, old: {} };
+const PRESET = { site: COCKTAIL, groupOut: COCKTAIL_GROUP_OUT, beforeScenario: COCKTAIL_BEFORE_SCENARIO, beforeStarOut: COCKTAIL_BEFORE_STAR_OUT, outliersOff: COCKTAIL_BEFORE_OUTLIERS, before: COCKTAIL_BEFORE_RECIPE, recipe: { ...COCKTAIL_BEFORE_RECIPE, ...RECIPE_COCKTAIL }, old: {} };
 const plus = CK_ARG.match(/^(site|before)\+(.*)$/s);
 const CK = PRESET[CK_ARG] || (plus ? { ...PRESET[plus[1]], ...JSON.parse(plus[2]) } : JSON.parse(CK_ARG));
 // --features: every player-night's model features (lib/nba/model.js) with what he got, as -features.csv (the training file of
@@ -298,7 +298,7 @@ for (const slate of slates.filter((d) => d >= from)) {
       // for the ceiling read (the cocktail's reach): the stated centre before it, his upside / downside ratios, the opponent's rank at his spot
       base: r.base ?? r.exp, lineup: r.lineup ?? null, role: p.lineup?.role ?? null, startShare: p.lineup?.share ?? null, up: r.reach?.up ?? null, down: r.reach?.down ?? null, rank: side.allowed?.rows?.[p.envPos]?.[stat]?.rank ?? null, count: side.allowed?.count || 30, reachAdd: r.reach?.add || 0,
       // for the stars' read (docs/audits/2026-11-13-nba-stars.md): the teammates-out factor and who, the opponent in all positions, the side's players out
-      outM: r.out ?? null, outFrom: (r.outFrom || []).join('; ') || null, teamRank: side.against?.stats?.[stat]?.rank ?? null, teamVal: side.against?.stats?.[stat]?.value ?? null, teamLg: side.against?.stats?.[stat]?.league ?? null, sideOut: (side.out || []).length, starter: p.lineup?.role ?? (p.depth === 1 ? 'depth1' : null) });
+      groupOut: r.groupOut ?? null, grp: r.groupOutFrom?.group ?? null, outM: r.out ?? null, outFrom: (r.outFrom || []).join('; ') || null, teamRank: side.against?.stats?.[stat]?.rank ?? null, teamVal: side.against?.stats?.[stat]?.value ?? null, teamLg: side.against?.stats?.[stat]?.league ?? null, sideOut: (side.out || []).length, starter: p.lineup?.role ?? (p.depth === 1 ? 'depth1' : null) });
   }
 }
 const sum = summarize(graded, {});
