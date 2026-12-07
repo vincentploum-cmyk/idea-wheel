@@ -6,6 +6,7 @@ import { DefenseAllowed, PosBadge, PfTable } from './pf-ui';
 import TeamGameLog from './TeamGameLog';
 import { PlayerCardContext, usePlayerCard } from './player-card-context';
 import { teamName } from '@/lib/nhl-data/teams';
+import { expectedToiAt } from '@/lib/nhl-data/expected-toi-pure';
 
 // Any table can open a player's profile: const open = usePlayerCard(); open({ id, opp, venue, pos, line, date }).
 // The card's badge and the opponent's defense panel follow the night's lineup slot (RW, 1):
@@ -225,6 +226,14 @@ function Card({ req, onClose }) {
   // A player the lineup leaves out: the badge keeps his position, the line says so (a roster-only capture places nobody).
   const scratched = !!tonight && tonight.inLineup === false && ['gamedaytweets', 'lineup', 'dailyfaceoff', 'propfinder'].includes(tonight.source);
 
+  // Tonight's projected minutes: the line he is posted on, his own minutes and, on the first unit, tonight's power plays.
+  const exp = scratched ? null : expectedToiAt(p?.expToi, tonight?.pos, tonight?.line);
+  const pp = p?.expToi?.pp;
+  const expTitle = exp
+    ? `Projected minutes tonight on ${exp.key[0] === 'D' ? 'pair' : 'line'} ${exp.key[1]}: the line, his last 5 (${num(p.expToi.l5, 1)}) and his season (${num(p.expToi.season, 1)})`
+      + (pp?.unit === 1 && pp.expected != null ? `; power play #1, ${p.team} should get ${num(pp.expected, 1)} power plays against a usual ${num(pp.usual, 1)}: ${pp.minutes >= 0 ? '+' : ''}${num(pp.minutes, 1)} min` : pp?.unit ? `; power play #${pp.unit}${pp.unit === 1 ? ', no power-play forecast' : ': no measurable minutes from tonight’s power plays'}` : '; not on a power-play unit')
+    : 'Projected minutes tonight: needs his line in tonight’s lineup';
+
   useEffect(() => {
     let live = true;
     const q = new URLSearchParams({ id: String(req.id) });
@@ -270,7 +279,7 @@ function Card({ req, onClose }) {
         {!p && !err && <div className="nhlx-empty" style={{ margin: 16 }}>Loading player…</div>}
         {p && (
           <>
-            <div className="nhlx-pc-top">
+            <div className="nhlx-pc-top is-five">
               <button type="button" className="nhlx-pc-back" onClick={onClose} aria-label="Close">←</button>
               <div className="nhlx-pc-id">
                 <span className="nhlx-pc-avatar">
@@ -297,6 +306,10 @@ function Card({ req, onClose }) {
               <div className="nhlx-pc-stat">
                 <small>Avg TOI</small>
                 <b className="is-accent">{p.stats.season?.gp ? num(p.stats.season.toi, 1) : '—'}</b>
+              </div>
+              <div className="nhlx-pc-stat" title={expTitle}>
+                <small>Exp TOI</small>
+                <b className="is-accent">{exp ? num(exp.toi, 1) : '—'}</b>
               </div>
             </div>
 

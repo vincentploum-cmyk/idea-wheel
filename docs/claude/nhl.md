@@ -1071,6 +1071,15 @@
   know the minimum odds that 39% represents"); the book's price is no longer printed (Vincent, same day: "Remove the book price bc I will see the book
   price myself"; `odds` / `book` / `edge` still ride in the payload); a cell opens its market tab at its line; "—"
   for a side that is missing, no strip when he has neither (no game that date). `__tests__/nhl-player-card.test.jsx`.
+- **The card's Exp TOI** (Vincent, 2026-12-07: "next to the avg toi, we should have an expected toi for that game … based
+  on expected powerplays and his line"; `lib/nhl-data/expected-toi.js`, `expToi` in the player payload, the fifth stat of
+  the top bar, `.nhlx-pc-top.is-five`): the model's own projected minutes (`projectedToiFromLineup`, the 2026-11-07 fit)
+  for every line on his last 5 and season minutes, the card picking tonight's slot (`expectedToiAt` in
+  `expected-toi-pure.js`, so the card's bundle does not carry model-core; "—" without a line or when the lineup leaves
+  him out), plus for a first-unit skater (RotoWire, `ppUnitOf`) 0.39 net minutes (`PP1_NET_MIN_PER_PP`, the same audit)
+  × the power plays his team should get over its usual (`specialTeamsRead`'s `ppFor`). The audit measured nothing for
+  the second unit or a skater off the power play, and the power-play part is a tenth or two of a minute by nature. The
+  hover spells the parts. Display only: no gate or λ reads it. `__tests__/nhl-player-card.test.jsx`.
 - **The B2B badge** (Vincent, 2026-11-23: "Can we add a b2b badge next to the team name for nhl?"): each slate side carries
   `b2b` (`playedLastNight` in `goalies-pure.js`: the goalie book's last game is the day before the date, the same read
   `likelyStarter` makes); `B2bBadge` in `flags.jsx` draws an amber "B2B" beside the team in the Matchups game head and the
