@@ -422,3 +422,9 @@
   the correction takes the replayed miss 4.79 → 4.62 and 4.71 → 4.54. The stats follow only the return after 3+ games (PRA 5%
   and 15% high); followed everywhere, every stat's miss was level or worse. A demoted player's rebounds take the lineup's
   factor ^0.65 (0.19 ± 0.08 low over 2025-26). `nba-audit.mjs --cocktail beforeScenario`.
+- The NBA's same-company read (`docs/audits/2026-12-07-nba-same-company.md`, `tools/audit/nba_context.py` +
+  `nba_context_score.py`; Vincent, 2026-12-07: "those players were out before, so what was his performance back then"): his
+  past games weighted by how close the company (who played, who sat, his role) was to tonight's, matchup kept. In place of
+  his recent form it loses (points 4.795 → 5.231); about a tenth of its lift is real (says +15% rebounds: board 4.41, read
+  5.56, got 4.64); on top of the live board PRA moves 6.175 → 6.168 and 6.115 → 6.103. Not in the numbers: the out lift and
+  the recent games already carry it. Second no after `2026-11-23-nba-own-without.md`.
