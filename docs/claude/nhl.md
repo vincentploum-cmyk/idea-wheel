@@ -978,6 +978,12 @@
   `node tools/propfinder-seed.mjs <season> <csv…>`). They are descriptive views, not model
   inputs; the slate's defense edges fall back to the per-position opponent tables while a
   team has fewer than 10 stored games at a venue this season.
+- Dated PropFinder opponent tables (`PF_OPPONENTS_DAY` in `propfinder.js`, written by `pullPropfinder` and a CSV ingest beside
+  the live file: `data/propfinder/history/<date>/opponents-<pos>-l10-<year>.json`, every position and window; since
+  2026-12-06): the rolling tables are overwritten each pull, so the table a slate was read off was gone the next day.
+  Nothing on the site reads the copies; a study of the last-10 flag does. Before that date there is none: say so, do not
+  rebuild one (`docs/audits/2026-12-06-nhl-shots-outperformers.md`: no skater beats the board beyond chance, a top-three
+  spot is worth ~5% over the board, the board is too spread at 3.0+).
 - Store read route (`/api/nhl/data/store`, admin session or the sync token, read-only; Vincent, 2026-12-06, after three
   matchup answers given off box-score reconstructions instead of the site's PropFinder tables: "do whatever it takes to get
   you access to all data we stored on our website"): `?list=<folder>` names what is under a folder, `?path=<file>` returns

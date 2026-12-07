@@ -416,3 +416,4 @@
   skater-games, walked forward a week at a time; the opponent's chances allowed at the position (0.79) replaces its goals
   allowed (noise), his minutes and power-play shots come in, form (recent goals, streaks) adds nothing. Top 10 a night
   37.7% against 35.2%. Changed: `GOALS_FIT`, `positionAllowed`'s `iscfRatio`, `blendRates`' `ppSog` (`picks-pure.js`).
+- `docs/audits/2026-12-06-nhl-shots-outperformers.md`: every skater against the board's shots read on this season's stored rows; no player effect beyond chance, the factors that are left (top-three spot, a line up, ice time up, left wings, home) at 3–6% each, a walked-forward correction that moves the loss in the fourth decimal. No number changed.
