@@ -1,7 +1,7 @@
 import { describe, expect, test, jest, beforeEach } from '@jest/globals';
 import fs from 'node:fs';
 import path from 'node:path';
-import { JOBS, jobById, etInstant, etParts, latestSlot, nextSlot, callsFor, dueOf, slotDoneIn, RETRY_AFTER_MS } from '../lib/schedule-jobs';
+import { JOBS, WATCHES, watchDue, jobById, etInstant, etParts, latestSlot, nextSlot, callsFor, dueOf, slotDoneIn, RETRY_AFTER_MS } from '../lib/schedule-jobs';
 
 // The scheduler's state lives in the store; an in-memory stand-in. With `mockLag.reads` set, the
 // reads right after a write hand back the copy from before it, as Supabase Storage did on 2026-10-30.
@@ -222,13 +222,13 @@ describe('the runner', () => {
     expect(await next.scheduledSlotDone('nba-morning', iso('2026-11-30T16:00:00Z'))).toBeNull();
     // The minute after, the read answers and nothing is due.
     await next.tick({ base: 'http://x', token: 'tok', log: quiet, now: () => iso('2026-11-30T16:01:00Z') });
-    expect(global.fetch).toHaveBeenCalledTimes(7);
+    expect(global.fetch.mock.calls.filter(([u]) => !u.includes('only=lineups'))).toHaveLength(7);   // the lineups watch looks, no job runs
   }, 15000);
 
   test('a claim that could not be stored does not cost the slot its run', async () => {
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] }).setSystemTime(iso('2026-11-30T23:40:10Z'));
     const seen = [];
-    global.fetch = jest.fn(async (url) => { seen.push(url.replace('http://x', '')); return reply({}); });
+    global.fetch = jest.fn(async (url) => { if (!url.includes('only=lineups')) seen.push(url.replace('http://x', '')); return reply({}); });   // the watch aside
     const { tick, scheduledSlotDone } = freshScheduler();
     const errors = [];
     mockFail.writes = 1;
@@ -244,6 +244,26 @@ describe('the runner', () => {
     await again.tick({ base: 'http://x', token: 'tok', log: quiet, now: () => new Date() });
     await again.tick({ base: 'http://x', token: 'tok', log: quiet, now: () => new Date() });
     expect(seen).toHaveLength(2);
+  }, 15000);
+
+  test('the lineups watch looks every 5 minutes inside its window, after the jobs, and writes no record', async () => {
+    const w = WATCHES.find((x) => x.id === 'nba-lineups');
+    expect(watchDue(w, null, iso('2026-12-06T15:29:00Z'))).toBeNull();                                    // 10:29 AM ET: before the window
+    expect(watchDue(w, null, iso('2026-12-06T15:30:00Z'))).toEqual({ date: '2026-12-06', path: '/api/nba/refresh?date=2026-12-06&only=lineups' });
+    expect(watchDue(w, iso('2026-12-06T23:00:00Z').getTime(), iso('2026-12-06T23:04:00Z'))).toBeNull();   // 4 minutes on
+    expect(watchDue(w, iso('2026-12-06T23:00:00Z').getTime(), iso('2026-12-06T23:05:00Z'))).not.toBeNull();
+    expect(watchDue(w, null, iso('2026-12-07T04:59:00Z'))).toMatchObject({ date: '2026-12-06' });         // 11:59 PM ET, the night's own date
+    expect(watchDue(w, null, iso('2026-12-07T05:00:00Z'))).toBeNull();                                    // midnight: the window is closed
+    const seen = [];
+    global.fetch = jest.fn(async (url) => { seen.push(url.replace('http://x', '')); return reply({ ok: true, lineups: { live: true, fetched: true, changed: false, teams: 14, confirmed: 10 } }); });
+    const { tick, watchesState } = freshScheduler();
+    // 8:05 PM ET: no job is due (the tip job's 20 minutes are over), the watch looks.
+    await tick({ base: 'http://x', token: 'tok', log: quiet, now: () => iso('2026-12-07T01:05:00Z') });
+    await tick({ base: 'http://x', token: 'tok', log: quiet, now: () => iso('2026-12-07T01:06:00Z') });
+    await tick({ base: 'http://x', token: 'tok', log: quiet, now: () => iso('2026-12-07T01:10:00Z') });
+    expect(seen.filter((u) => u.includes('only=lineups'))).toEqual(['/api/nba/refresh?date=2026-12-06&only=lineups', '/api/nba/refresh?date=2026-12-06&only=lineups']);
+    expect(watchesState()['nba-lineups']).toMatchObject({ at: '2026-12-07T01:10:00.000Z', date: '2026-12-06', status: 200, ok: true });
+    expect(JSON.parse(mockFiles.get(STATE_PATH) || '{"jobs":{}}').jobs['nba-lineups']).toBeUndefined();
   }, 15000);
 
   test('a store that hands back the copy from before a write neither delays a job nor wipes the one before it (2026-10-30)', async () => {

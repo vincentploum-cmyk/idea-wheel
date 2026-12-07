@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SiteHeader from '@/components/nhl/SiteHeader';
 import SignOutButton from '@/components/nhl/SignOutButton';
 import ThemeToggle from '@/components/nhl/ThemeToggle';
@@ -39,6 +39,7 @@ const TABS = [
 ];
 const STAT_TABS = ['pts', 'reb', 'ast', 'tpm', 'pra'];
 const TAB_KEYS = TABS.map(([key]) => key);
+const LINEUP_POLL_MS = 5 * 60 * 1000;   // the open page's look for confirmed lineups
 
 /**
  * The NBA page, pill tabs over one date picker: Games (the night's games, each opening on PropFinder's tables for both
@@ -77,6 +78,22 @@ export default function NbaApp({ email }) {
     window.addEventListener('nba:injury-override', onMark);
     return () => window.removeEventListener('nba:injury-override', onMark);
   }, [load, still, date]);
+  // While a game is still to start and a five is not confirmed, the open page reads the board again every 5 minutes (the
+  // server's watch reads RotoWire as often, lib/schedule-jobs.js WATCHES): "Lineup confirmed" arrives without a reload
+  // (Vincent, 2026-12-06). A hidden tab waits; it reads once when it is shown again.
+  const awaiting = useMemo(() => {
+    const teams = board?.lineups?.teams;
+    if (!teams) return false;
+    return (board.games || []).some((g) => !g.final && (!g.state || g.state === 'pre') && [g.away, g.home].some((t) => teams[t] && teams[t].status !== 'confirmed'));
+  }, [board]);
+  useEffect(() => {
+    if (!awaiting || !date) return undefined;
+    let last = Date.now();
+    const look = () => { if (document.visibilityState !== 'visible' || Date.now() - last < LINEUP_POLL_MS - 1000 || !still(date)) return; last = Date.now(); load(date); };
+    const id = setInterval(look, LINEUP_POLL_MS);
+    document.addEventListener('visibilitychange', look);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', look); };
+  }, [awaiting, date, load, still]);
   const go = (d) => { setBusy(true); setErr(''); load(d); };
   // A pull's answer names its night when the page has moved on to another.
   const named = (source, d) => (still(d) ? source : `${source} (${fmtDate(d)})`);
@@ -95,7 +112,7 @@ export default function NbaApp({ email }) {
     } catch (e) { setPull({ busy: false, msg: `${named('PropFinder', pulled)}: ${e.message}` }); }
   };
   // RotoWire's starting lineups read now (Vincent, 2026-11-13: "a button to pull the rotowire nba lineups"); the scheduled
-  // reads come every 10 minutes while the board is open. RotoWire lists tonight alone.
+  // reads come every 5 minutes before the tips (the server's watch). RotoWire lists tonight alone.
   const [luBusy, setLuBusy] = useState(false);
   const pullLineups = async () => {
     const pulled = date;

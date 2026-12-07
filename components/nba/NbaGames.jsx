@@ -243,7 +243,7 @@ export function LineupTag({ lineup, at = null }) {
   if (!lineup?.status) return null;
   const five = (lineup.starters || []).map((p) => `${p.pos ? `${p.pos} ` : ''}${p.name}`).join(', ');
   const doubt = (lineup.mayNotPlay || []).map((p) => `${p.name}${p.status ? ` (${p.status})` : ''}`).join(', ');
-  const title = `RotoWire${at ? `, read ${clock(at)} ET` : ''}: ${lineup.status === 'confirmed' ? 'confirmed' : 'expected'} starting five${five ? ` · ${five}` : ''}${doubt ? ` · may not play: ${doubt}` : ''}`;
+  const title = `RotoWire${at ? `, read ${clock(at)} ET` : ''}: ${lineup.status === 'confirmed' ? `confirmed${lineup.confirmedAt ? ` (first read confirmed ${clock(lineup.confirmedAt)} ET)` : ''}` : 'expected'} starting five${five ? ` · ${five}` : ''}${doubt ? ` · may not play: ${doubt}` : ''}`;
   return lineup.status === 'confirmed'
     ? <small className="ir-gm-lineup is-confirmed" title={title}>✓ Lineup confirmed</small>
     : <small className="ir-gm-lineup" title={title}>Expected lineup</small>;

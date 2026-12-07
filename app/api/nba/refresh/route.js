@@ -46,7 +46,7 @@ async function handle(request) {
       const { schedule } = await ensureSchedule(slate);
       const lu = await ensureLineups(slate, { force: true, schedule });
       const teams = lu.feed?.teams || {};
-      out.lineups = { at: lu.feed?.fetchedAt || null, fetched: lu.fetched, teams: Object.keys(teams).length, confirmed: Object.values(teams).filter((t) => t.status === 'confirmed').length, live: lineupsLive(slate, schedule) };
+      out.lineups = { at: lu.feed?.fetchedAt || null, fetched: lu.fetched, changed: !!lu.changed, teams: Object.keys(teams).length, confirmed: Object.values(teams).filter((t) => t.status === 'confirmed').length, live: lineupsLive(slate, schedule) };
       return Response.json({ ok: true, ...out }, { headers: { 'Cache-Control': 'no-store' } });
     }
     if (only !== 'propfinder') {
