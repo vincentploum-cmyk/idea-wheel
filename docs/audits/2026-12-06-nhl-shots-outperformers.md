@@ -153,4 +153,22 @@ fitted on 2026-27, nothing refitted.
 - **The five-a-night list does not repeat**: level with the average last season. It is not a list to bet from.
 - The formula still scores a little better than the plain average in both seasons (loss 0.7376 → 0.7341 in 2025-26).
 
-No model number changed.
+## 10. What changed (Vincent, 2026-12-06: "just incorporate it in the current site")
+
+The aim term went into the shots read (`SHOTS_AIM`, `aimTerm` in `lib/nhl-data/picks-pure.js`): λ × (his on-net share /
+0.655)^−0.40, the share held to 0.70 .. 1.35 of the league's (×1.15 .. ×0.89). Fitted over the shipped read on 12,622
+skater-games of 2026-27 with a level term that was not kept (the board's level is the calibration's business); a shrink
+of his share toward the league's (k = 10 .. 80 attempts) scored worse walked forward than none.
+
+| On-net share (regulars) | Games | Got / read before | after (level left in) |
+| --- | --- | --- | --- |
+| under 60% | 1,408 | 1.082 | 1.01 |
+| 60–67% | 2,592 | 1.023 | 1.01 |
+| 67–74% | 2,392 | 0.998 | 1.03 |
+| 74%+ | 1,222 | 0.969 | 1.04 |
+
+Walked forward weekly from Nov 1 (8,145 games): loss 0.7559 → 0.7541, Brier on 3+ 0.14936 → 0.14911.
+
+Not changed: the matchup terms (a sustained soft spot is worth ~5% over two seasons and the cell and team terms already
+read the opponent), and no list was added (section 9: the five-a-night pick did not repeat on 2025-26). The goals read
+is untouched.
