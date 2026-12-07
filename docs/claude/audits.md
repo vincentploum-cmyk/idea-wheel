@@ -439,4 +439,5 @@
   Rebound chances and potential assists are in PropFinder's game rows (55-82% of them); only the unpriced players' logs can
   be read from outside, so `tools/audit/nba_chances.py` ran on bench players (2025-26): rebounds left on his chances do not
   move the miss; assists left on his potential assists do (−0.07 → +0.37 across the fifths). `?part=logs&team=` on
-  /api/nba/propfinder (`teamLogsFor`) opens every player's rows for the full test.
+  /api/nba/propfinder (`teamLogsFor`, on `main`) opened every player's rows: over 10,864 and 3,144 board rows rebounds stay
+  flat and the assists' gradient shrinks to 0.18 (2025-26) and none (2026-27). The opportunity read stays off.

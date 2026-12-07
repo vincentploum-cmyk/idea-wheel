@@ -85,3 +85,19 @@ volume is there, but he just had a bad night." `tools/audit/nba_volume_luck.py` 
   The board's opportunity read (`OPPORTUNITY_READ`, `oppRatioOf`) is this idea already and waits on a learned weight;
   the live scorecard's `calibration.opportunity` is empty. To test the players who matter, `?part=logs&team=ABBR` on
   /api/nba/propfinder (`teamLogsFor`) returns every player's rows as the board reads them, once it is deployed.
+
+### Every player (same day, after `?part=logs` went to `main`)
+
+520 players, 37,574 regular-season rows (rebound chances on 70-74%, potential assists on 80-85%), joined to 10,864
+board rows of 2025-26 and 3,144 of 2026-27.
+
+| The board's miss by fifth, most over his chances → most left | 2025-26 | 2026-27 |
+| --- | --- | --- |
+| Rebounds left on his last five's chances | +0.55, +0.72, +0.65, +0.58, +0.60 (± 0.07) | +0.31, +0.02, +0.59, +0.33, +0.48 (± 0.17) |
+| Rebound chances a minute against his season | +0.60, +0.60, +0.54, +0.62, +0.74 | +0.28, +0.53, +0.47, +0.25, +0.19 |
+| Assists left on his last five's potential assists | +0.15, +0.25, +0.33, +0.32, +0.33 (± 0.05) | +0.07, +0.16, +0.12, +0.27, +0.09 (± 0.11) |
+| Potential assists a minute against his season | +0.21, +0.31, +0.27, +0.29, +0.30 | +0.20, +0.16, +0.04, +0.12, +0.19 |
+
+Rebounds: flat in both seasons. Assists: the bench players' gradient shrinks to 0.18 over 2025-26 (the players who
+had more assists than their potential assists say come back down a little) and is gone in 2026-27. The opportunity
+read stays off for both; the board's decayed rate already sits where the chances put him.
