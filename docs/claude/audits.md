@@ -442,3 +442,9 @@
   /api/nba/propfinder (`teamLogsFor`, on `main`) opened every player's rows: over 10,864 and 3,144 board rows rebounds stay
   flat and the assists' gradient shrinks to 0.18 (2025-26) and none (2026-27). The opportunity read stays off.
 - `docs/audits/2026-12-06-nhl-shots-outperformers.md`: every skater against the board's shots read on this season's stored rows; no player effect beyond chance, the factors that are left (top-three spot, a line up, ice time up, left wings, home) at 3–6% each, a walked-forward correction that moves the loss in the fourth decimal. No number changed. Sections 6–8: the L5 / L10 / L15 tables rebuilt exactly from the stored season tables (total at game k minus total at game k − w), the sustained spot (top 5 in all four windows, 1.19× the board; one window alone nothing) and aim (under 60% of unblocked attempts on net 1.08×, 74%+ 0.97×; misses = `iff` − `sog` on the stored rows), walked forward.
+- The NBA's unders reverse-engineered (`docs/audits/2026-12-07-nba-unders.md`, `tools/audit/nba_busts.py`; Vincent, 2026-12-07:
+  "what requires a player to not get to his avg"): a bust (60% of the board or less) is one game in seven; 40% of them lost 6+
+  minutes against the board (14% of all games). Before the tip, in both seasons: a number the board raised 15%+ over his
+  season's average, a bench or promoted player, under 24 board minutes, a 10-point underdog; the lowered number busts least.
+  `SEASON_PULL` (a low number 0.3 of the way back to his season's average) helped 2025-26 (PRA 6.191 → 6.158) and not this
+  season: off.
