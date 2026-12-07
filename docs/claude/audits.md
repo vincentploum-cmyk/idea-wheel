@@ -434,3 +434,7 @@
   rebounds; threes at 62%); before the tip only his level repeats across seasons (high number, starter, big, has reached it
   before), not the matchup, pace, line or the opponent's outs. His own position group out leaves the board ~3% low a player;
   replayed (`--cocktail groupOut`) the averages close and the miss is level or worse, so `GROUP_OUT` is off.
+- Volume on a bad night (same audit, `tools/audit/nba_volume_luck.py`; Vincent, 2026-12-07): shots, two-point and three-point
+  attempts a minute and the points / threes "left" on his last five's attempts do not move the board's miss in either season.
+  Potential rebounds and potential assists are in no source we pull (PropFinder's real game rows lack them: the scorecard's
+  "His role" n = 0); the opportunity read waits for a source.

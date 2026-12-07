@@ -59,3 +59,20 @@ not, on anything in the box scores, the lines or the injury report.
 
 The board's `groupOf` for the scenario's same-group reads was shadowed by the positions' G / F / C in `sidesOf`;
 it now reads minutes-scenario.js's (B / G / W) as fitted. Replays unchanged to three decimals.
+
+## Was the volume there on a bad night? (same day)
+
+Vincent: "What about potential rebounds, potential assists, 2 pt attempts and 3 pts attempt. It could be that the
+volume is there, but he just had a bad night." `tools/audit/nba_volume_luck.py` on the same rows.
+
+- **Shot attempts** (box scores, both seasons): his last five games' shots at his season's conversion against what
+  he scored ("points a game left"), and his shots, two-point attempts and three-point attempts a minute against his
+  season's. The board's miss is flat across the fifths of each in both seasons (points left −2.1 … +2.1 a game:
+  miss +0.38 … +0.60 in 2025-26, +0.18 … −0.02 in 2026-27; threes left −0.5 … +0.5: +0.10 … +0.04 and 0.00 … 0.00).
+  The decayed rate and the threes' volume read (`volumeOf`: attempts × his shrunk percentage) already carry it. The
+  big games sit at both ends (cold and hot fifths 7-9% against 5-6% in the middle): streaky shooters, not a bounce.
+- **Potential rebounds and potential assists**: not in the data. PropFinder's game rows do not carry
+  `reboundChances` / `potentialAssists` in a real pull (the scorecard's "His role" predictor: n = 0 on Dec 1-5; a
+  player's extra fields hold `averageReboundDistance` and the quarters only), and ESPN's box scores have neither.
+  The board's opportunity read (`OPPORTUNITY_READ`) is built and waits for them. NBA.com's tracking pages have both
+  per game; not fetched from here.
