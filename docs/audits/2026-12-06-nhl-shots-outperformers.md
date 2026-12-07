@@ -172,3 +172,21 @@ Walked forward weekly from Nov 1 (8,145 games): loss 0.7559 → 0.7541, Brier on
 Not changed: the matchup terms (a sustained soft spot is worth ~5% over two seasons and the cell and team terms already
 read the opponent), and no list was added (section 9: the five-a-night pick did not repeat on 2025-26). The goals read
 is untouched.
+
+## 11. Comparable players against that team at that venue (Vincent: "similar players that played against that team at that venue?")
+
+For each game, the earlier games of other skaters at his position against tonight's opponent (8+ needed), as their
+shots over their read; narrowed to the same venue, to his volume tier (under 1.3 / 1.3–2.2 / over), to his line tier.
+Hottest fifth of comps against the coldest fifth, tonight's shots over the yardstick:
+
+| Comps | 2026-27, over the board | 2025-26, over his average |
+| --- | --- | --- |
+| Everyone at his position, any venue | 1.090 / 1.012 | 1.038 / 0.930 |
+| … same venue | 1.055 / 1.005 | 1.042 / 0.942 |
+| Similar volume, any venue | 1.114 / 1.016 | 1.077 / 0.938 |
+| Similar volume, same venue | 1.082 / 1.005 | 1.049 / 0.960 |
+| Similar volume, the other venue | 1.073 / 1.051 | 1.083 / 0.946 |
+
+Narrowing loses more in sample than it gains: the same-venue read carries over less than the any-venue one in both
+seasons, and in 2025-26 the other venue's comps predicted as well as the same venue's. The widest group is the position
+table the read already has. Nothing built.
