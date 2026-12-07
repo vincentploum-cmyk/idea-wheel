@@ -130,4 +130,27 @@ net 41% / 21% (225); 74%+ on net 29% / 13% (165). Shooters at 3.0+ (207) ran 0.9
 Three weeks of test games and 85 calls: a lead worth wiring in behind a flag and grading nightly, not yet a number to
 replace the board's.
 
+## 9. Last season (Vincent: "can you test it on last season?")
+
+2025-26 regular season, 36,199 skater-games (Nov 10 – Apr 16). PropFinder's daily tables are stored only from Feb 24, so the
+opponent tables here are built from the site's stored rows (their positions, not PropFinder's labels), and the yardstick
+is the skater's own average going in (no board read is stored for that season). The formula of section 8 is applied as
+fitted on 2026-27, nothing refitted.
+
+| | 2025-26 | 2026-27 (same method, Nov 6 – Dec 5) |
+| --- | --- | --- |
+| Opponent top 5 in all four windows, got / own average | 1.053 (1,315) | 1.189 (451) |
+| … in two or three windows | 1.044 – 1.054 | 0.986 – 1.061 |
+| Bottom 5 in all four windows | 0.871 (1,549) | 0.948 (302) |
+| Under 60% of attempts on net (regulars) | 1.083 (2,542) | 1.124 (591) |
+| 74%+ on net | 0.859 (1,589) | 0.851 (571) |
+| The 5 the formula lifts most a night: got / average | 1.007 (620) | 1.299 (110) |
+| … 3+ | 30.6% (all regulars 35.7%) | 41.8% (33.5%) |
+
+- **Aim holds**, the same size in both seasons.
+- **The sustained soft spot is worth about 5%, not 19%**: this season's figure is a hot month. The tough end was the
+  larger effect in 2025-26 (−13%).
+- **The five-a-night list does not repeat**: level with the average last season. It is not a list to bet from.
+- The formula still scores a little better than the plain average in both seasons (loss 0.7376 → 0.7341 in 2025-26).
+
 No model number changed.
