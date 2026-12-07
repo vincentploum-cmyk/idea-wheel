@@ -3,7 +3,7 @@ import { nbaBoard, COCKTAIL, COCKTAIL_BEFORE_STAR_OUT, STAR_OUT } from '../lib/n
 import { applyLineupOuts } from '../lib/picks/injuries';
 import { ladderBoard, tierBoard } from '../lib/picks/boards';
 import { shuffleOf, statOf, actualFor } from '../lib/nba/picks';
-import { nbaBigGames, nbaOutliers } from '../lib/nba/big';
+import { nbaBigGames, nbaOutliers, nbaBlowups, outlierMark, NBA_BLOWUPS } from '../lib/nba/big';
 
 // The star out (Vincent, 2026-11-09, Reaves's 43 the night Doncic sat; docs/audits/2026-11-09-nba-star-out.md): who sits
 // from RotoWire's lineups, every out player of this season by his share of each teammate's memory, the ceiling on the lifts.
@@ -126,6 +126,21 @@ describe('who is not expected to play is off the lists (idle)', () => {
     expect(Object.values(b.big.outliers.rows).map((r) => r.key)).not.toContain('gone');
     expect(Object.values(b.big.rows || {}).map((r) => r.key)).not.toContain('gone');
     expect(Object.values(b.big.outliers.rows).map((r) => r.key)).toContain('r1');
+  });
+  test('beat the board (2026-12-07): the same rows at his projection + 10 points / 6 rebounds / 6 assists / 4 threes, no doubling', () => {
+    expect(outlierMark(6.7, 'reb')).toBe(14);                        // the outlier: double
+    expect(outlierMark(6.7, 'reb', NBA_BLOWUPS.reb)).toBe(13);       // the blowup: + 6
+    expect(outlierMark(24.2, 'pts', NBA_BLOWUPS.pts)).toBe(35);
+    expect(outlierMark(1.9, 'tpm', NBA_BLOWUPS.tpm)).toBe(6);
+    const b = board(COCKTAIL, roster);
+    const ctx = { pf: pfWith(roster), results: {}, statOf, actualFor, season: 2026 };
+    const blow = nbaBlowups(b, ctx); const out = nbaOutliers(b, ctx);
+    const r = blow.rows['r1|LAL|pts'];
+    expect(r.mark).toBe(Math.ceil(r.proj + 10 - 1e-9));
+    expect(r.mark).toBeLessThan(out.rows['r1|LAL|pts'].mark);
+    expect(r.p).toBeGreaterThan(0);
+    for (const id of blow.lists.pts) expect(blow.rows[id].p).toBeGreaterThanOrEqual(0.02);
+    expect(Object.keys(blow.rows).some((id) => id.startsWith('deep|'))).toBe(false);
   });
   test('the Games tab, the boards and the shuffle leave him off', () => {
     const b = board(COCKTAIL, roster);

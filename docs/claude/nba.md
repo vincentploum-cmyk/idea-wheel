@@ -716,3 +716,13 @@
 1 + share × rotation players of a group out (to 3), per his group and stat. From the big-games study (Vincent, 2026-12-07;
 docs/audits/2026-12-07-nba-blowups.md). Not in `COCKTAIL`: it closes the averages and not the miss. `COCKTAIL_GROUP_OUT` and
 `nba-audit.mjs --cocktail groupOut` replay it; the hovers read it through `groupOutText` when a cocktail carries it.
+
+### Beat the board (the Big games tab's third list)
+
+Vincent, 2026-12-07, after the big-games study: "Built the ranking but please keep thing simple". `nbaBlowups`
+(lib/nba/big.js) is `nbaOutliers` with `NBA_BLOWUPS`: the mark is his projection + 10 points / 6 rebounds / 6 assists / 4
+threes, no doubling (`double: false`), the chance his ladder's rung there, else the board's tail through σ(a + b · logit)
+fitted on 2025-26's replayed board (`tools/audit/nba-blowup-fit.mjs`), listed from `BLOWUP_LIST_MIN` = 2%. `board.big.blowups`
+= { rows, lists }; the tab's "Beat the board" switch shows it in the Outliers table (`OutlierRows from="blowups"`, the column
+"Mark"). No new inputs: the study found nothing of the night that predicts one. On 2026-27 the night's ten likeliest landed
+11.4% for points (said 12.4%), 5.0% rebounds (6.0%), 2.5% assists (4.5%), 2.5% threes (3.5%); the legend says so.

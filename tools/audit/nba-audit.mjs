@@ -23,7 +23,7 @@ import { nbaBoard, COCKTAIL, COCKTAIL_GROUP_OUT, COCKTAIL_BEFORE_SCENARIO, COCKT
 import { makeShuffle, pAt } from '../../lib/picks/shuffle.js';
 import { gradeBoard, gradePredictors, summarize, asOf, etDate, PREDICTORS } from '../../lib/picks/scorecard.js';
 import { normName } from '../../lib/nhl-data/names.js';
-import { nbaBigGames, nbaOutliers } from '../../lib/nba/big.js';
+import { nbaBigGames, nbaOutliers, nbaBlowups } from '../../lib/nba/big.js';
 import { OWN_WEIGHTS, ENV_WEIGHT, upperTail } from '../../lib/picks/projection.js';
 import { calibrationOf, playChance, rungFit, calibrated, calibrate } from '../../lib/picks/calibration.js';
 
@@ -261,7 +261,7 @@ for (const slate of slates.filter((d) => d >= from)) {
     fs.mkdirSync(OUT, { recursive: true });
     // The Big games tab's lists, as the site's binding (lib/nba/picks.js buildBoard) puts them on the board.
     const bigCtx = { pf: cut, results, statOf, actualFor, season: SEASON };
-    const big = { ...nbaBigGames(board, bigCtx), outliers: nbaOutliers(board, bigCtx) };
+    const big = { ...nbaBigGames(board, bigCtx), outliers: nbaOutliers(board, bigCtx), blowups: nbaBlowups(board, bigCtx) };
     fs.writeFileSync(path.join(OUT, `nba-${DATE}${TAG}-board.json`), JSON.stringify({ board: { ...board, date: slate, big }, shuffle }));
   }
   if (process.argv.includes('--big')) {

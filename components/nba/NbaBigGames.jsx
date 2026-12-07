@@ -103,13 +103,14 @@ export function outlierWhy(r) {
 
 export { sortOutliers };
 
-function OutlierRows({ board, market, game }) {
+function OutlierRows({ board, market, game, from = 'outliers' }) {
   const [all, setAll] = useState(false);
   const [sort, setSort] = useState({ key: 'p', dir: 'desc' });
   const open = useNbaPlayerCard();
-  const o = board?.big?.outliers;
+  const o = board?.big?.[from];
+  const blow = from === 'blowups';
   const listed = (o?.lists?.[market] || []).map((id) => o.rows[id]).filter((r) => r && (!game || r.game === game));
-  if (!listed.length) return <p className="nhlx-auto-meta ir-ml-empty">No outlier candidate yet: the night needs a PropFinder pull.</p>;
+  if (!listed.length) return <p className="nhlx-auto-meta ir-ml-empty">{blow ? 'Nobody clears the bar for this stat tonight, or the night still needs a PropFinder pull.' : 'No outlier candidate yet: the night needs a PropFinder pull.'}</p>;
   const rows = sortOutliers(listed, sort);
   const onSort = (k) => setSort((cur) => nextSort(cur, k));
   const final = rows.some((r) => r.final);
@@ -129,8 +130,8 @@ function OutlierRows({ board, market, game }) {
             <SortHead k="proj" label={<><span className="ir-out-full">Projected</span><span className="ir-out-short">Proj</span></>} className="is-num" title="Tonight’s projection" {...head} />
             <SortHead k="floor" label="Floor" className="is-num" title="He lands between his floor and his ceiling half the nights" {...head} />
             <SortHead k="ceiling" label="Ceiling" className="is-num" title="He lands between his floor and his ceiling half the nights" {...head} />
-            <SortHead k="mark" label="Outlier" className="is-num" title="About double his projection" {...head} />
-            <SortHead k="p" label="Chance" className="is-num is-lead" title="His chance of the outlier tonight: his card's number for that line" {...head} />
+            <SortHead k="mark" label={blow ? 'Mark' : 'Outlier'} className="is-num" title={blow ? 'His projection plus 10 points, 6 rebounds, 6 assists or 4 threes' : 'About double his projection'} {...head} />
+            <SortHead k="p" label="Chance" className="is-num is-lead" title={blow ? 'His chance of the mark tonight' : "His chance of the outlier tonight: his card's number for that line"} {...head} />
             <SortHead k="book" label="Book" className="is-num" title="The book’s price at the mark, where its ladder has the rung, and the chance over its implied one (sorts by that edge)" {...head} />
             <SortHead k="season" label="Why" className="ir-big-why" title="Sorts by how often he reached the mark this season" {...head} />
             {final ? <SortHead k="got" label="Got" className="is-num" {...head} /> : null}
@@ -168,6 +169,12 @@ const OUT_LEGEND = (
   </p>
 );
 
+const BLOW_LEGEND = (
+  <p className="nhlx-auto-meta ir-bd-legend">
+    The players likeliest to <b>beat their projection by a lot</b> tonight: 10 more points, 6 more rebounds, 6 more assists or 4 more threes. Checked on every such game of the last two seasons: these nights come from a hot game, not from the matchup, so the ranking is his own range and how often he has done it. Long shots: the top ten of a night land about 1 in 9 for points, 1 in 20 for rebounds, 1 in 40 for assists and threes.
+  </p>
+);
+
 const LEGEND = (
   <p className="nhlx-auto-meta ir-bd-legend">
     The players likeliest to have a <b>big game</b> tonight. Checked on 2025-26 and this season’s box scores, what predicts one is his projection plus how often he has done it lately (his last 20 games; for threes, the threes he takes). The matchup, pace and the line did not. Long shots, not safe plays.
@@ -188,7 +195,7 @@ function SoftSpotsView({ board, game }) {
   return <NbaSoftSpots board={cut} sport={{ headshotUrl, teamLogo }} onOpen={onOpen} plain />;
 }
 
-const VIEWS = [['big', 'Big games'], ['outliers', 'Outliers'], ['soft', 'Soft spots']];
+const VIEWS = [['big', 'Big games'], ['outliers', 'Outliers'], ['blowups', 'Beat the board'], ['soft', 'Soft spots']];
 
 /** The Big games tab: per stat the night's likeliest big games, the outliers, the soft spots; `game` cuts it to one game (the head's dropdown). */
 export default function NbaBigGames({ board, game = null, initialView = 'big' }) {
@@ -210,8 +217,8 @@ export default function NbaBigGames({ board, game = null, initialView = 'big' })
             <div className="nhlx-tabs is-pills is-small" role="tablist" aria-label="Stat">
               {kinds.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={current === k} className={`nhlx-tab${current === k ? ' is-active' : ''}`} onClick={() => pick(k)}>{l}</button>)}
             </div>
-            {view === 'big' ? <Rows board={board} market={market} game={game} /> : <OutlierRows board={board} market={outMarket} game={game} />}
-            {view === 'big' ? LEGEND : OUT_LEGEND}
+            {view === 'big' ? <Rows board={board} market={market} game={game} /> : <OutlierRows key={view} board={board} market={outMarket} game={game} from={view === 'blowups' ? 'blowups' : 'outliers'} />}
+            {view === 'big' ? LEGEND : view === 'blowups' ? BLOW_LEGEND : OUT_LEGEND}
           </>
         )}
       </div>
