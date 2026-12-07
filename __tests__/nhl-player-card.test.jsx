@@ -61,6 +61,8 @@ describe('NHL player card: tonight\'s chances and prices', () => {
     // +108 implies 48.1%: the 48% read is no edge; +190 implies 34.5%.
     expect(o.rows[2]).toMatchObject({ implied: 0.481, edge: -0.001 });
     expect(o.rows[4].edge).toBeNull();
+    // The least price each chance is worth: 31% → +223, 48% → +108.
+    expect(o.rows.map((r) => r.fair)).toEqual(['+223', '+1900', '+108', '+317', '+900']);
     expect(o.calibrated).toBe('isotonic');
   });
   test('a price without a read, a read without a price, and neither', () => {

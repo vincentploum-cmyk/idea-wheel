@@ -56,8 +56,9 @@ function Pct({ rate }) {
 
 /**
  * Tonight's five heights (1+ / 2+ goals, 3+ / 4+ / 5+ shots): the chance Best bets prints for him over the book's
- * price on the line (`odds` in the player payload, lib/nhl-data/player-odds.js). A cell opens its market at its line;
- * the chance is green when it beats the price's implied chance.
+ * price on the line (`odds` in the player payload, lib/nhl-data/player-odds.js): the chance, "min" the least price
+ * that chance is worth taking at, then the book's price, green when it is that good and red when it is shorter.
+ * A cell opens its market at its line.
  */
 export function TonightOdds({ odds, market, line, onPick }) {
   if (!odds?.rows?.length) return null;
@@ -70,11 +71,12 @@ export function TonightOdds({ odds, market, line, onPick }) {
           className={`nhlx-pc-odd${market === r.market && line === r.line ? ' is-active' : ''}`}
           aria-pressed={market === r.market && line === r.line}
           onClick={() => onPick(r.market, r.line)}
-          title={`${r.label}: ${r.p == null ? 'no model read for this date' : `${pct(r.p)} on the board${odds.calibrated ? ' (calibrated)' : ''}`}${r.odds == null ? '; no book prices this line' : `; ${fmtOdds(r.odds)} at ${r.book || 'the book'} (implies ${pct(r.implied)})`}`}
+          title={`${r.label}: ${r.p == null ? 'no model read for this date' : `${pct(r.p)} on the board${odds.calibrated ? ' (calibrated)' : ''}, worth taking at ${r.fair || '—'} or better`}${r.odds == null ? '; no book prices this line' : `; ${fmtOdds(r.odds)} at ${r.book || 'the book'} (implies ${pct(r.implied)})`}`}
         >
           <small>{r.label}</small>
-          <b className={r.edge == null ? '' : r.edge > 0 ? 'is-good' : ''}>{pct(r.p)}</b>
-          <span>{fmtOdds(r.odds)}</span>
+          <b>{pct(r.p)}</b>
+          <span className="nhlx-pc-odd-min">min {r.fair || '—'}</span>
+          <span className={`nhlx-pc-odd-book${r.edge == null ? '' : r.edge > 0 ? ' is-good' : ' is-bad'}`}>{fmtOdds(r.odds)}</span>
         </button>
       ))}
     </div>

@@ -1066,8 +1066,9 @@
   for him on the card's date (the board's read, `boardReadsOf(buildPicks(date, { withSkaters: true }))`, found by his NHL
   id, else the model's key: the slate has paid for the board) over the book's price on the same line from the stored
   pull (`skaterPropFor` on `data/propfinder/skater-props/<date>.json`: the goal ladder at 0.5 / 1.5, the shots ladder at
-  2.5 / 3.5 / 4.5; FanDuel's price when FanDuel prices the line, else the best book's, the book on the hover). The
-  chance is green when it beats the price's implied chance (vig left in); a cell opens its market tab at its line; "—"
+  2.5 / 3.5 / 4.5; FanDuel's price when FanDuel prices the line, else the best book's, the book on the hover). Between
+  them "min", the least price the chance is worth taking at (`fair`, `fairOdds`: 39% → +156; Vincent, same day: "I need to
+  know the minimum odds that 39% represents"); the book's price is green when it is that good, red when shorter; a cell opens its market tab at its line; "—"
   for a side that is missing, no strip when he has neither (no game that date). `__tests__/nhl-player-card.test.jsx`.
 - **The B2B badge** (Vincent, 2026-11-23: "Can we add a b2b badge next to the team name for nhl?"): each slate side carries
   `b2b` (`playedLastNight` in `goalies-pure.js`: the goalie book's last game is the day before the date, the same read
