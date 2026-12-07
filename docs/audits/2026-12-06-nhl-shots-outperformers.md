@@ -190,3 +190,37 @@ Hottest fifth of comps against the coldest fifth, tonight's shots over the yards
 Narrowing loses more in sample than it gains: the same-venue read carries over less than the any-venue one in both
 seasons, and in 2025-26 the other venue's comps predicted as well as the same venue's. The widest group is the position
 table the read already has. Nothing built.
+
+## 12. From the other side: what precedes a short night (Vincent: "what is required for a player to not get to a goal / avg shots?")
+
+Forwards averaging 2+ shots going in (10+ games), tables from the stored rows, yardstick his own average. A dud = 0 or 1
+shots. 2025-26: 8,006 games, dud 31.6%, got / average 0.965. 2026-27 (Nov 6 – Dec 5): 1,454, 32.5%, 0.913.
+
+What a dud night was: attempts at 0.59× his usual (0.55× this season); 47% of duds had 0–2 attempts, 32% had 4+ that
+were blocked or missed; ice time 0.6 minutes under his season, and only 26% of duds came with 2+ minutes less. He mostly
+did not shoot; he rarely lost the ice time.
+
+| Going in (2025-26; 2026-27 beside it where the sample allows) | Games | Dud | Got / average |
+| --- | --- | --- | --- |
+| Opponent bottom 5 at his position in all four windows | 318 | 36.8% | 0.835 |
+| Opponent 25–32 for shots allowed overall | 2,000 | 34.6% | 0.897 (0.869) |
+| Opponent 1–8 | 2,046 | 28.7% | 1.017 (0.991) |
+| On the third line tonight | 945 | 37.0% | 0.938 |
+| On the fourth line | 108 | 48.1% | 0.792 |
+| Ice time over his last five 1+ minutes under his season | 1,549 | 34.4% | 0.92 |
+| Away | 4,023 | 32.3% | 0.933 (0.892) |
+| Home | 3,983 | 30.9% | 0.998 (0.935) |
+| Away on a back-to-back | 850 | 32.4% | 0.914 |
+| 72%+ of attempts on net | 930 | 33.1% | 0.900 (0.843) |
+| Opponent on a back-to-back | 1,318 | 28.5% | 1.008 (0.992) |
+| Three or more days off | 484 | 29.1% | 1.019 |
+
+Goals, forwards at 0.3+ a game (6,114 games, scored in 30.1%): third line 21.8%; a line below his usual 27.2%; ice time
+down 1+ minute over five 27.1%; away on a back-to-back 28.2%; 72%+ on net 27.6%; three days off 33.3%. The opponent's
+goals-allowed rank moved nothing (30.5% against the leakiest eight, 31.2% against the tightest), nor did a drought (no
+goal in five: 30.9%).
+
+Against the board this season (section 2) most of this is already in the read (ice time, home, back-to-back, the
+opponent, now aim): what is left is ice time down 2+ minutes over five (0.98× the board against 1.04× for the rest),
+away (1.02× against 1.06×) and the 3.0+ reads (0.93×). No condition takes a regular's dud rate past 37% short of a
+fourth-line slot: a short night is mostly not visible before the game. Nothing built.
