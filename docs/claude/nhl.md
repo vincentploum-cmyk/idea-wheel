@@ -978,6 +978,13 @@
   `node tools/propfinder-seed.mjs <season> <csv…>`). They are descriptive views, not model
   inputs; the slate's defense edges fall back to the per-position opponent tables while a
   team has fewer than 10 stored games at a venue this season.
+- Store read route (`/api/nhl/data/store`, admin session or the sync token, read-only; Vincent, 2026-12-06, after three
+  matchup answers given off box-score reconstructions instead of the site's PropFinder tables: "do whatever it takes to get
+  you access to all data we stored on our website"): `?list=<folder>` names what is under a folder, `?path=<file>` returns
+  one stored file (a `.json` parsed, anything else as bytes); `data/config/` (the sync token's hash) is never served, a
+  climbing path is refused (`checkKey`). The same day `authorize` began taking the sync token on **every GET** (the pages'
+  reads: picks, defense, slate, reads, shuffle, player …); a write still needs `allowToken`. **A study starts from these,
+  never from a rebuilt table.** Test: `__tests__/nhl-store-route.test.js`.
 - Study export (`/api/nhl/data/study-export`, admin session or the sync token since 2026-12-06, read-only, `?from=&to=`; Vincent, 2026-11-24: "do the
   study for this season since you have pre game PropFinder data"): one JSON download of every stored slate's pre-game
   PropFinder reads, `lib/nhl-data/study-export.js` — the defense table by position (All / C / LW / RW / D, per-game
