@@ -6,12 +6,20 @@ import { loadPlayers } from '@/lib/nhl-data/rosters';
 import { playerProfile } from '@/lib/nhl-data/profile';
 import { loadPropfinder, loadOpponentTables, propfinderDefenseTabs, skaterFor } from '@/lib/nhl-data/propfinder';
 import { seasonYear } from '@/lib/nhl-data/propfinder-csv';
+import { buildPicks } from '@/lib/nhl-data/picks';
+import { boardReadsOf } from '@/lib/nhl-data/board-reads';
+import { modelKey } from '@/lib/nhl-data/model-key';
+import { skaterPropsPath, skaterPropFor } from '@/lib/nhl-data/skater-props';
+import { playerOdds, readFor } from '@/lib/nhl-data/player-odds';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 // Admin: one player's game log, splits, hit rates and form (?id=&opp=&venue=&date=); `tonight` is his
-// lineup slot on the date's position snapshot (today by default), the same read the rink draws.
+// lineup slot on the date's position snapshot (today by default), the same read the rink draws; `odds` is the
+// date's 1+ / 2+ goal and 3+ / 4+ / 5+ shot chances as Best bets prints them (the board's read, kept per store state:
+// the slate has paid for it) beside the book's stored price on each line (lib/nhl-data/player-odds.js).
 export async function GET(request) {
   const auth = await authorize(request);
   if (!auth.ok) return auth.response;
@@ -21,7 +29,8 @@ export async function GET(request) {
   const venue = url.searchParams.get('venue') || null;
   if (!id) return Response.json({ error: 'bad id' }, { status: 400 });
   const date = DATE_RE.test(url.searchParams.get('date') || '') ? url.searchParams.get('date') : todayET();
-  const [rows, ref, pf, snapshot] = await Promise.all([loadRows(addDays(todayET(), 1)), loadPlayers(), loadPropfinder().catch(() => ({ skaters: null })), readJson(positionsPath(date)).catch(() => null)]);
+  const [rows, ref, pf, snapshot, props, picks] = await Promise.all([loadRows(addDays(todayET(), 1)), loadPlayers(), loadPropfinder().catch(() => ({ skaters: null })), readJson(positionsPath(date)).catch(() => null), readJson(skaterPropsPath(date)).catch(() => null),
+    buildPicks(date, { withSkaters: true }).catch((err) => { console.error('[nhl-data] player: the picks board failed:', err); return null; })]);
   const mine = rows.filter((r) => r.playerId === id);
   const p = ref.players[id] || null;
   const oppAbbr = /^[A-Z]{3}$/.test(opp || '') ? opp : null;
@@ -37,6 +46,7 @@ export async function GET(request) {
   const name = p?.name || profile.last?.name || String(id);
   const team = p?.team || profile.last?.team || null;
   const tonight = slotOnSnapshot(snapshot, { id, name, team });
+  const odds = playerOdds(readFor(picks ? boardReadsOf(picks) : null, { id, key: modelKey(team, name) }), skaterPropFor(props, name, team));
   return Response.json({
     id,
     name,
@@ -46,6 +56,7 @@ export async function GET(request) {
     onRoster: !!p?.onRoster,
     opp: oppAbbr, venue,
     tonight,
+    odds: odds ? { ...odds, date, pricedAt: props?.at || null } : null,
     ...profile,
     defense,
     // PropFinder's own season rates for the same player (null until an export names them).

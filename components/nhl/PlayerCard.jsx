@@ -6,6 +6,7 @@ import { DefenseAllowed, PosBadge, PfTable } from './pf-ui';
 import TeamGameLog from './TeamGameLog';
 import { PlayerCardContext, usePlayerCard } from './player-card-context';
 import { teamName } from '@/lib/nhl-data/teams';
+import { fmtOdds } from '@/lib/nfl/odds';
 
 // Any table can open a player's profile: const open = usePlayerCard(); open({ id, opp, venue, pos, line, date }).
 // The card's badge and the opponent's defense panel follow the night's lineup slot (RW, 1):
@@ -51,6 +52,33 @@ export function FormChip({ tag, kind, small, hideNeutral }) {
 function Pct({ rate }) {
   if (rate == null) return <span className="nhlx-pct is-none">—</span>;
   return <span className={`nhlx-pct ${rate >= 0.5 ? 'is-good' : 'is-bad'}`}>{pct(rate)}</span>;
+}
+
+/**
+ * Tonight's five heights (1+ / 2+ goals, 3+ / 4+ / 5+ shots): the chance Best bets prints for him over the book's
+ * price on the line (`odds` in the player payload, lib/nhl-data/player-odds.js). A cell opens its market at its line;
+ * the chance is green when it beats the price's implied chance.
+ */
+export function TonightOdds({ odds, market, line, onPick }) {
+  if (!odds?.rows?.length) return null;
+  return (
+    <div className="nhlx-pc-odds" role="group" aria-label="Tonight: the model's chance and the book's price">
+      {odds.rows.map((r) => (
+        <button
+          key={r.key}
+          type="button"
+          className={`nhlx-pc-odd${market === r.market && line === r.line ? ' is-active' : ''}`}
+          aria-pressed={market === r.market && line === r.line}
+          onClick={() => onPick(r.market, r.line)}
+          title={`${r.label}: ${r.p == null ? 'no model read for this date' : `${pct(r.p)} on the board${odds.calibrated ? ' (calibrated)' : ''}`}${r.odds == null ? '; no book prices this line' : `; ${fmtOdds(r.odds)} at ${r.book || 'the book'} (implies ${pct(r.implied)})`}`}
+        >
+          <small>{r.label}</small>
+          <b className={r.edge == null ? '' : r.edge > 0 ? 'is-good' : ''}>{pct(r.p)}</b>
+          <span>{fmtOdds(r.odds)}</span>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /** One split tile: hits/games over the % — click to draw those games. */
@@ -285,6 +313,8 @@ function Card({ req, onClose }) {
                     );
                   })}
                 </div>
+
+                <TonightOdds odds={p.odds} market={market} line={line} onPick={(m, l) => { setMarket(m); setLines((cur) => ({ ...cur, [m]: l })); }} />
 
                 <div className="nhlx-pc-prop">
                   <span className="nhlx-pc-over">OVER</span>

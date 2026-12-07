@@ -44,3 +44,35 @@ describe('NHL player card: the games a split draws', () => {
     expect(graphGames(null, 'season', 'H')).toEqual([]);
   });
 });
+
+describe('NHL player card: tonight\'s chances and prices', () => {
+  const { playerOdds, readFor } = require('@/lib/nhl-data/player-odds');
+  const read = { id: 8480, p3: 0.48, p4: 0.24, p5: 0.1, p1g: 0.31, p2g: 0.05, calibrated: 'isotonic', source: 'run' };
+  const prop = {
+    sog: { line: 2.5, lines: [{ line: 2.5, odds: 108, book: 'FanDuel' }, { line: 3.5, odds: 265, book: 'Fanatics' }, { line: 4.5, odds: null, book: null }] },
+    goal: { line: 0.5, lines: [{ line: 0.5, odds: 190, book: 'FanDuel' }, { line: 1.5, odds: 1296, book: 'FanDuel' }] },
+  };
+  test('the five heights carry the board\'s chance and the book\'s price on the same line', () => {
+    const o = playerOdds(read, prop);
+    expect(o.rows.map((r) => [r.key, r.line, r.p, r.odds, r.book])).toEqual([
+      ['g1', 0.5, 0.31, 190, 'FanDuel'], ['g2', 1.5, 0.05, 1296, 'FanDuel'],
+      ['s3', 2.5, 0.48, 108, 'FanDuel'], ['s4', 3.5, 0.24, 265, 'Fanatics'], ['s5', 4.5, 0.1, null, null],
+    ]);
+    // +108 implies 48.1%: the 48% read is no edge; +190 implies 34.5%.
+    expect(o.rows[2]).toMatchObject({ implied: 0.481, edge: -0.001 });
+    expect(o.rows[4].edge).toBeNull();
+    expect(o.calibrated).toBe('isotonic');
+  });
+  test('a price without a read, a read without a price, and neither', () => {
+    expect(playerOdds(null, prop).rows[0]).toMatchObject({ p: null, odds: 190, edge: null });
+    expect(playerOdds(read, null).rows[0]).toMatchObject({ p: 0.31, odds: null, book: null });
+    expect(playerOdds(null, null)).toBeNull();
+    expect(playerOdds({}, { sog: null, goal: null })).toBeNull();
+  });
+  test('the read is found by the NHL id before the model\'s key', () => {
+    const reads = { 'COL|a': { id: 1, p3: 0.4 }, 'COL|b': { id: 2, p3: 0.5 } };
+    expect(readFor(reads, { id: 2, key: 'COL|a' }).p3).toBe(0.5);
+    expect(readFor(reads, { id: 9, key: 'COL|a' }).p3).toBe(0.4);
+    expect(readFor(null, { id: 1, key: 'x' })).toBeNull();
+  });
+});
