@@ -14,3 +14,12 @@ export const usePlayerCard = () => {
   const date = useContext(SlateDateContext);
   return useCallback((req) => open(date && !req.date ? { ...req, date } : req), [open, date]);
 };
+
+// The opposing goalie's card (saves in his last games, head to head): const openGoalie = useGoalieCard();
+// openGoalie({ id, name, team, vs }) — `team` is his, `vs` the team whose rink it is.
+export const GoalieCardContext = createContext(() => {});
+export const useGoalieCard = () => {
+  const open = useContext(GoalieCardContext);
+  const date = useContext(SlateDateContext);
+  return useCallback((req) => open(date && !req.date ? { ...req, date } : req), [open, date]);
+};

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Headshot, TeamLogo } from './media';
 import { DefenseAllowed, PosBadge, PfTable } from './pf-ui';
 import TeamGameLog from './TeamGameLog';
-import { PlayerCardContext, usePlayerCard } from './player-card-context';
+import { PlayerCardContext, GoalieCardContext, usePlayerCard } from './player-card-context';
+import { GoalieCard } from './GoalieCard';
 import { teamName } from '@/lib/nhl-data/teams';
 import { expectedToiAt } from '@/lib/nhl-data/expected-toi-pure';
 
@@ -13,6 +14,7 @@ import { expectedToiAt } from '@/lib/nhl-data/expected-toi-pure';
 // the `pos` / `line` the opener passed when it carries a line, else the position snapshot for
 // `date` (the panel's slate date, today by default); the roster position is noted when it differs.
 export { usePlayerCard };
+export { useGoalieCard } from './player-card-context';
 
 // [key, tab label, prop label, stat key, lines, default line] — PropFinder's market order.
 const MARKETS = [
@@ -421,12 +423,18 @@ export function PlayerCardHost({ children }) {
   const [req, setReq] = useState(null);
   const open = useCallback((r) => { if (r?.id) setReq(cardRequest(r)); }, []);
   const close = useCallback(() => setReq(null), []);
+  const [goalie, setGoalie] = useState(null);
+  const openGoalie = useCallback((r) => { if (r?.id || r?.name) setGoalie(r); }, []);
+  const closeGoalie = useCallback(() => setGoalie(null), []);
   return (
     <PlayerCardContext.Provider value={open}>
+     <GoalieCardContext.Provider value={openGoalie}>
       {children}
+      {goalie && <GoalieCard key={`${goalie.id || goalie.name}|${goalie.vs || ''}|${goalie.date || ''}`} req={goalie} onClose={closeGoalie} />}
       {/* Keyed by what the card fetches: another skater (a row of the game log inside the card) mounts a fresh card,
           with its loading state, the default tab, line and split, and no error carried over. */}
       {req && <Card key={`${req.id}|${req.opp || ''}|${req.venue || ''}|${req.date || ''}`} req={req} onClose={close} />}
+     </GoalieCardContext.Provider>
     </PlayerCardContext.Provider>
   );
 }

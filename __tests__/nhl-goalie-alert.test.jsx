@@ -56,3 +56,18 @@ describe('the goalie in the other net', () => {
     expect(g.reasons.join(' ')).toMatch(/over his last 5 starts/);
   });
 });
+
+describe('the goalie on the rink (Vincent, 2026-12-08)', () => {
+  test('drawn for any named goalie, strong or weak, with his surname; none without one', async () => {
+    const { RinkGoalie } = await import('@/components/nhl/Rink');
+    const g = opposingGoalie({ book, rw: null, opp: 'T11', date: '2026-11-14' });
+    const html = renderToStaticMarkup(<RinkGoalie g={g} opp="T11" team="T00" onOpen={() => {}} />);
+    expect(html).toContain('nhlx-rk-goalie');
+    expect(html).toContain('<span>');
+    expect(html).toContain('head to head against T00');
+    expect(html).not.toContain('is-weak');
+    expect(renderToStaticMarkup(<RinkGoalie g={null} opp="T11" team="T00" onOpen={() => {}} />)).toBe('');
+    const weak = opposingGoalie({ book, rw: null, opp: 'T00', date: '2026-11-14' });
+    expect(renderToStaticMarkup(<RinkGoalie g={weak} opp="T00" team="T11" onOpen={() => {}} />)).toContain('is-weak');
+  });
+});

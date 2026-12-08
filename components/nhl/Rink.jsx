@@ -5,7 +5,7 @@ import { Flags, ICON, TopSpotBadge, B2bBadge, PointBadge } from './flags';
 import { SOFT_TOP } from '@/lib/nhl-data/picks-pure';
 import { Headshot, TeamLogo, headshotUrl } from './media';
 import { TeamLink } from './links';
-import { usePlayerCard } from './PlayerCard';
+import { usePlayerCard, useGoalieCard } from './PlayerCard';
 import { PropfinderDefense } from './Propfinder';
 import { rankThird } from './pf-ui';
 import { defaultDefenseTab, defenseBandFromTab, defenseTabText, shotsEnvRank, shotsEnvText, goalsEnvRank } from '@/lib/nhl-data/propfinder-csv';
@@ -418,6 +418,18 @@ export function GoalieAlert({ g, opp }) {
   );
 }
 
+/** The goalie this side shoots at, in the net at the top of the ice; a click opens his card (saves, head to head). */
+export function RinkGoalie({ g, opp, team, onOpen }) {
+  if (!g?.name) return null;
+  const pct = g.pct == null ? null : Number(g.pct).toFixed(3).replace(/^0/, '');
+  return (
+    <button type="button" className={`nhlx-rk-goalie${g.weak ? ' is-weak' : ''}`} onClick={() => onOpen({ id: g.id, name: g.name, team: opp, vs: team })}
+      title={`${opp}'s goalie: ${g.name}${pct ? ` ${pct}` : ''} · click for his saves and head to head against ${team}`}>
+      <i>G</i><span>{g.name.split(' ').slice(-1)[0]}</span>
+    </button>
+  );
+}
+
 export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, modelRun = null, metric = 'sog', onMetric = null, pfKey: controlledKey = undefined, onPfKey = null, startTimeUTC = null }) {
   // The lines' source as a pill: the slate's read, else read here from the side's source and the game's start.
   const lineup = side.lineup || lineupRead(side, startTimeUTC);
@@ -467,6 +479,7 @@ export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, m
   const metricWord = metric === 'g' ? 'scoring chances (ISCF)' : 'shots (Shots, ICF and IFF ranks, 2 : 1 : 1)';
   const clipId = `rink-${side.team}-${side.opp}`;
   const open = usePlayerCard();
+  const openGoalie = useGoalieCard();
   return (
     <section className="nhlx-rk-card" aria-label={`${side.team} lineup on the rink`} title={`${numSrc} Ice tinted by the ${metricWord} ${side.opp} allows ${windowText} to each position (rank 1 = most permissive) · ${sourceText(side)}`}>
       <ModelPlays side={side} actualFor={actual ? actualFor : null} />
@@ -515,6 +528,7 @@ export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, m
         <BandLabel pos="D" d={defAt('D')} fg={side.defense?.D?.firstGoal || null} opp={side.opp} view={v} windowText={windowText} teamCount={teamCount} x={50} y={100} metric={metric} />
         {F_Y.map((y, i) => <div key={`l${i}`} className="nhlx-rk-tag" style={{ top: `${pct(y - 8.3)}%` }}>Line {i + 1}</div>)}
         {D_Y.map((y, i) => <div key={`d${i}`} className="nhlx-rk-tag" style={{ top: `${pct(y - 8.3)}%` }}>Pair {i + 1}</div>)}
+        <RinkGoalie g={side.oppGoalie} opp={side.opp} team={side.team} onOpen={openGoalie} />
         {placed.map(({ p, x, y }) => <Chip key={`${p.team}-${p.name}`} p={p} x={x} y={y} minGp={minGp} played={!!actual} actual={actualFor(p)} metric={metric} picked={isPicked(p)} lines={side.lines?.[metric] || null} />)}
       </div>
       {extras.length > 0 && (

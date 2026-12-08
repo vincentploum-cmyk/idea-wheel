@@ -602,6 +602,15 @@
   happens (38.2% said, 35.1% hit, 4,826 skater-games), so every over at its price returned −15.5% and every under −1.4%. A gap
   of 5–8 points to FanDuel's printed price is the margin plus that, and stays. FanDuel's real prices are stored from 2026-12-07
   only: grade the edge on them once a few weeks are in (`edgeReport`).
+- **The goalie on the rink and his card** (`RinkGoalie` in `Rink.jsx`, `GoalieCard.jsx`, `lib/nhl-data/goalie-card.js`,
+  `GET /api/nhl/data/goalie`; Vincent, 2026-12-08: "I need the opponents goalkeeper on the rink and when clicking on the
+  keeper, I need to see how many saves he made in the last games and also h2h"). Every rink draws the goalie its side shoots
+  at (`side.oppGoalie`, the alert's read: RotoWire's named starter, else the likely one) as a "G surname" pill over the net at
+  the top of the ice, ringed when the alert calls him weak. A click opens the card (`PlayerCardHost` holds both; `useGoalieCard()`
+  in `player-card-context.js`): tiles for his last 5, last 10, his games against the team whose rink it is and every stored
+  game, then two tables (last 10 games; head to head, this season and last) of saves, shots against, goals against, save % and
+  start / relief. The route reads the stored goalie rows (`loadGoalieRows`); a goalie with no id on the book is found by name
+  and team. Plain sums, no model.
 - **The edge over the book, graded** (`lib/nhl-data/skater-props.js`, `prop-lines.js`, `edge-pure.js`, `edge.js`; Vincent,
   2026-10-31: "run that edge audit for shots and goals" — no skater price had ever been stored, so nothing could be graded
   against the book; the goalies' saves lines were the only prices read). **The book's lines on the skaters**: the pull reads
