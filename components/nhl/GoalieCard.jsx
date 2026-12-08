@@ -7,17 +7,20 @@ import { PfTable } from './pf-ui';
 const pct3 = (v) => (v == null ? '—' : Number(v).toFixed(3).replace(/^0/, '.'));
 const dateText = (d) => { const [y, m, day] = String(d).split('-'); return `${Number(m)}/${Number(day)}/${String(y).slice(2)}`; };
 
-function Totals({ label, t }) {
+// Saves against the line: green over it, red under it, plain on it.
+const saveTone = (sv, line) => (line == null || sv === line ? '' : sv > line ? 'is-over' : 'is-under');
+
+function Totals({ label, t, line }) {
   return (
     <div className="nhlx-gc-tile">
       <small>{label}</small>
-      <b>{t?.games ? `${t.svPerGame} saves` : '—'}</b>
+      <b className={`nhlx-gc-sv ${t?.games ? saveTone(t.svPerGame, line) : ''}`}>{t?.games ? `${t.svPerGame} saves` : '—'}</b>
       <span>{t?.games ? `${t.games} game${t.games === 1 ? '' : 's'} · ${t.saPerGame} shots · ${pct3(t.pct)}` : 'no games'}</span>
     </div>
   );
 }
 
-function GameTable({ games, empty }) {
+function GameTable({ games, empty, line }) {
   if (!games?.length) return <div className="nhlx-empty">{empty}</div>;
   return (
     <PfTable>
@@ -27,7 +30,7 @@ function GameTable({ games, empty }) {
           <tr key={`${g.date}-${g.opp}`}>
             <td>{dateText(g.date)}</td>
             <td>{g.venue === 'A' ? '@' : 'vs'} {g.opp}</td>
-            <td><b>{g.sv}</b></td>
+            <td><b className={`nhlx-gc-sv ${saveTone(g.sv, line)}`}>{g.sv}</b></td>
             <td>{g.sa}</td>
             <td>{g.ga}</td>
             <td>{pct3(g.pct)}</td>
@@ -80,15 +83,16 @@ export function GoalieCard({ req, onClose }) {
         {g?.found && (
           <div className="nhlx-gc-body">
             <div className="nhlx-gc-tiles">
-              <Totals label="Last 5" t={g.l5} />
-              <Totals label="Last 10" t={g.l10} />
-              <Totals label={`vs ${req.vs || 'opponent'} (h2h)`} t={g.h2hTotals} />
-              <Totals label="Stored games" t={g.all} />
+              <Totals label="Last 5" t={g.l5} line={g.line} />
+              <Totals label="Last 10" t={g.l10} line={g.line} />
+              <Totals label={`vs ${req.vs || 'opponent'} (h2h)`} t={g.h2hTotals} line={g.line} />
+              <Totals label="Stored games" t={g.all} line={g.line} />
             </div>
+            <p className="nhlx-gc-line">{g.line != null ? <>Saves line tonight: <b>{g.line}</b>{g.lineBook ? ` (${g.lineBook})` : ''} · <i className="nhlx-gc-sv is-over">green</i> over it, <i className="nhlx-gc-sv is-under">red</i> under</> : 'No saves line from the book for tonight, so the saves stay uncoloured.'}</p>
             <h4>Last {g.recent.length} games</h4>
-            <GameTable games={g.recent} empty="No games." />
+            <GameTable games={g.recent} line={g.line} empty="No games." />
             <h4>Head to head{req.vs ? ` vs ${req.vs}` : ''}</h4>
-            <GameTable games={g.h2h} empty={`${name} has no stored game against ${req.vs || 'this team'} (this season and last).`} />
+            <GameTable games={g.h2h} line={g.line} empty={`${name} has no stored game against ${req.vs || 'this team'} (this season and last).`} />
           </div>
         )}
       </div>
