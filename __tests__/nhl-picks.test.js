@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { studyWeight, studyWeightGoals, blendRates, project, TEAM_SHOTS_FIT, GOALS_FIT, LEAGUE_PP_SOG, fromModel, blendProjection, formOf, isSoftThird, FORM, poissonAtLeast, fairOdds, shotsAllowed, positionAllowed, isBackToBack, pickGame, notesFor, seasonYearOf, SHOTS_FLOOR, LEAGUE_POS, withActuals, hitOf } from '../lib/nhl-data/picks';
+import { studyWeight, studyWeightGoals, blendRates, shotRate, project, TEAM_SHOTS_FIT, GOALS_FIT, LEAGUE_PP_SOG, fromModel, blendProjection, formOf, isSoftThird, FORM, poissonAtLeast, fairOdds, shotsAllowed, positionAllowed, isBackToBack, pickGame, notesFor, seasonYearOf, SHOTS_FLOOR, LEAGUE_POS, withActuals, hitOf } from '../lib/nhl-data/picks';
 
 const game = (sog, icf = sog * 1.8, g = 0.3, iscf = 1.5, toi = 17) => ({ sog, icf, g, iscf, toi });
 
@@ -43,7 +43,8 @@ describe('tonight’s picks', () => {
     expect(project(r, { home: false, oppPos: tough, pos: 'C' }).p1g).toBeLessThan(p.p1g);
     expect(project(r, { home: false, oppPos: soft, pos: 'C', b2b: true }).lamS).toBeLessThan(p.lamS);
     expect(project(r, { home: false, oppPos: soft, pos: 'C', b2b: true }).lamG).toBeLessThan(p.lamG);
-    expect(project({ ...r, toiL5: 22 }, { home: false, oppPos: soft, pos: 'C' }).lamS).toBeGreaterThan(p.lamS);
+    // …and so does a better line: the shots read takes his line's normal shots, not his last five games' minutes (2026-12-08).
+    expect(project(r, { home: false, oppPos: soft, pos: 'C', line: 1 }).lamS).toBeGreaterThan(project(r, { home: false, oppPos: soft, pos: 'C', line: 4 }).lamS);
     // One standard deviation of the position read (~0.25 shots per skater) is worth about 10% of the rate.
     expect(project(r, { home: false, oppPos: { sog: 1.95, g: 0.2 }, pos: 'C' }).lamS / project(r, { home: false, oppPos: { sog: 1.7, g: 0.2 }, pos: 'C' }).lamS).toBeCloseTo(1.1, 1);
     // Without a read for the opponent the league figure for the position stands in.
@@ -56,17 +57,19 @@ describe('tonight’s picks', () => {
     const hot = blendRates(Array.from({ length: 11 }, () => game(4.4, 8, 0.82, 4.3, 21)), Array.from({ length: 82 }, () => game(3.4, 6.5, 0.48, 3.3, 21)));
     const full = blendRates(Array.from({ length: 82 }, () => game(4.4, 8, 0.82, 4.3, 21)), []);
     expect(project(hot, { home: true, pos: 'LW' }).lamG / project(full, { home: true, pos: 'LW' }).lamG).toBeCloseTo(0.945, 2);
-    // …and his shots read goes back to last season's rate at n / (n + 18): eleven games at 4.4 over a 3.4 season read under 82 games at 4.4.
-    expect(project(hot, { home: true, pos: 'LW' }).lamS).toBeLessThan(project(full, { home: true, pos: 'LW' }).lamS);
-    expect(hot.shots.sog).toBeCloseTo((11 / 29) * 4.4 + (18 / 29) * 3.4, 6);
-    expect(hot.shots.icf).toBeCloseTo((11 / 29) * 8 + (18 / 29) * 6.5, 6);
-    expect(hot.sog).toBeCloseTo(4.4, 9);                                 // every other reader keeps this season's rate
-    expect(full.shots.sog).toBeCloseTo(4.4, 9);                          // no last season on record: this season's alone
-    // A quiet start on a bigger last season reads up (Burakovsky, 2026-12-08: 0.54 a game over 13, 1.07 last season).
+    // His shots a game are a weighted average of this season's, last season's and his line's (SHOT_RATE_MIX); goals read as before.
+    expect(shotRate(hot, 'LW', 2)).toBeCloseTo((0.30 * 4.4 + 0.48 * 3.4 + 0.22 * 1.96) / 1.0, 6);
+    expect(shotRate(hot, 'LW', null)).toBeCloseTo((0.30 * 4.4 + 0.48 * 3.4) / 0.78, 6);
+    expect(shotRate(full, 'LW', null)).toBeCloseTo(4.4, 6);                 // no last season: this season's alone
+    expect(shotRate(blendRates([], Array.from({ length: 82 }, () => game(3.4))), 'C', 2)).toBeCloseTo((0.78 * 3.4 + 0.22 * 1.96) / 1.0, 6);   // a rate standing in from last season
+    expect(hot.sog).toBeCloseTo(4.4, 9);                                  // every other reader keeps this season's rate
+    // Burakovsky, 2026-12-08: 0.54 a game over 13, 1.07 last season, posted on line 1: a first-line forward's shots, not a fourth-liner's 0.64.
     const quiet = blendRates(Array.from({ length: 13 }, () => game(0.54, 1.2, 0.05, 0.4, 11.2)), Array.from({ length: 82 }, () => game(1.07, 2.2, 0.15, 0.9, 15.6)));
-    const alone = { ...quiet, shots: undefined };
-    expect(project(quiet, { home: true, pos: 'LW' }).lamS).toBeGreaterThan(project(alone, { home: true, pos: 'LW' }).lamS * 1.2);
-    expect(project(quiet, { home: true, pos: 'LW' }).lamG).toBe(project(alone, { home: true, pos: 'LW' }).lamG);   // goals untouched
+    const onOne = project(quiet, { home: true, pos: 'LW', line: 1 });
+    expect(onOne.lamS).toBeGreaterThan(1.1);
+    expect(onOne.p3).toBeGreaterThan(0.1);
+    expect(onOne.lamS).toBeGreaterThan(project(quiet, { home: true, pos: 'LW', line: 4 }).lamS * 1.25);
+    expect(onOne.lamG).toBe(project(quiet, { home: true, pos: 'LW' }).lamG);   // goals do not read the line
     // A league-average top-six forward lands near the league's figures.
     const avg = blendRates([], Array.from({ length: 82 }, () => game(1.73, 3.1, 0.23, 1.2, 16.3)));
     expect(project(avg, { home: false, oppPos: LEAGUE_POS.C, pos: 'C' }).lamS).toBeCloseTo(1.73, 0);

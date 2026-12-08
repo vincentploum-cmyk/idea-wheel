@@ -580,20 +580,28 @@
   "Read from" as its Poisson tail; `raw` on the read for the hover). Learned again by every season-range `buildScorecard`
   (`saveCalibration` beside `saveBestRead`: the History tab's first grade, the morning refresh), never rewritten
   unchanged. Hover a chance on Best bets or the shuffle for the figure as stated.
-- **The shots read goes back to last season** (`SHOT_RATE_PRIOR` = 18, `shots` on `blendRates`, read by `project`'s λ
-  shots and `aimTerm`; Vincent, 2026-12-07 / 08, a week of cards far under FanDuel's prices — Nelson 34% against +130,
-  Werenski 49% against −156, Burakovsky 4% on a first line: "the gap is still way too big. I can't work the website like
-  that"). The 2026-10-27 call had the board feed the shots formula this season's shots and attempts alone; the formula
-  was fitted on them shrunk into last season at n / (n + 18). Replayed on 12,826 graded skater-games of 2026-27: Poisson
-  loss 1.5514 → 1.5416, better in both halves and at every games-played band; lifted by 0.3+ shots: read 1.34, shot 1.74
-  (blend 1.79); lowered by 0.15+: read 2.09, shot 1.89 (blend 1.81). **Only the shots read**: the goals read, the notes,
-  the form and every printed rate keep this season's. **FanDuel's shots line** (one slate, 42 skaters, the 3+ price with
-  its 6.5% two-sided margin taken out): expected shots ≈ 0.64 + 0.37 · this season's per game + 0.36 · last season's;
-  the last 5 / 10, recent minutes and position add nothing. Replayed over the season that rule's fair 3+ runs 3 points
-  over what happens (38.2% said, 35.1% hit, 4,826 skater-games), so every over at its price returned −15.5% and every
-  under −1.4%; where the rule and the board disagree the truth sits between. A gap of 5–8 points to FanDuel's printed
-  price is the margin plus that, and stays. FanDuel's real prices are stored from 2026-12-07 only: grade this on them
-  once a few weeks are in (`edgeReport`).
+- **The shots read is a plain average of three rates** (`SHOT_RATE_MIX`, `SLOT_SHOTS`, `shotRate` in `picks-pure.js`, read by
+  `project`'s λ shots; `line` is passed by `picks.js` and the scorecard's `studyRead`; Vincent, 2026-12-07 / 08, a week of cards
+  far under FanDuel's prices — Nelson 34% against +130, Werenski 49% against −156 — then Burakovsky posted on Ottawa's first
+  line with Stützle and Cozens read 0.64 shots and 4% for 3+, a +2400 price: "3 shots for a line 1 player can never be +1300 …
+  just simplify"). The formula before it took his own 0.54 shots, 0.54 attempts and his last five games' 11 minutes at face value,
+  as if a first line's minutes and shots did not come with the line (`SHOTS_FIT` stays for the study doc). Now:
+  **shots a game = 0.30 · this season's + 0.48 · last season's + 0.22 · what his line normally gets** (a skater without a last
+  season reads this season's twice; a rate standing in from last season, `held`, drops this season's; no posted line drops the
+  third), then the opponent's cell and team, home ice (±1.7%), back-to-back and the aim factor as ratios to the league's. Fitted
+  on 12,537 graded skater-games of 2026-27 (Poisson loss): fitted on either half and tested on the other it matched the old
+  formula with all its inputs (1.5417 / 1.5576 against 1.5402 / 1.5688) and, with the opponent and home ice, beat it (1.5399 /
+  1.5559); it reads the 0–1 shots-a-game skaters 7.4% for 3+ (they hit 7.9%, the old read 5.3%), 3+ shots-a-game 56.8% (54.5%,
+  old 58.8%), line-1 forwards promoted on a 0.7-shot profile 13% (they hit 11–14%, the old read 6%). `SLOT_SHOTS` (forward lines
+  1–4: 2.32 / 1.96 / 1.47 / 0.99, defense pairs 1–3: 1.59 / 1.30 / 0.93) is every skater on that posted line over both seasons.
+  Attempts, last-five minutes and the position cell's weight on his own rate are no longer read by the shots; the **goals read
+  keeps all of them** and this season's rates alone, and so does every printed "his rate". The calibration's fits were learned
+  on the old λ (3+: a −0.07, b 0.85 lifts a low chance a point or two): the next morning refresh relearns them on this one.
+  **FanDuel's shots line** (one slate, 42 skaters, the 3+ price with its 6.5% two-sided margin taken out): expected shots ≈ 0.64 +
+  0.37 · this season's + 0.36 · last season's, nothing else; replayed over the season that rule's fair 3+ runs 3 points over what
+  happens (38.2% said, 35.1% hit, 4,826 skater-games), so every over at its price returned −15.5% and every under −1.4%. A gap
+  of 5–8 points to FanDuel's printed price is the margin plus that, and stays. FanDuel's real prices are stored from 2026-12-07
+  only: grade the edge on them once a few weeks are in (`edgeReport`).
 - **The edge over the book, graded** (`lib/nhl-data/skater-props.js`, `prop-lines.js`, `edge-pure.js`, `edge.js`; Vincent,
   2026-10-31: "run that edge audit for shots and goals" — no skater price had ever been stored, so nothing could be graded
   against the book; the goalies' saves lines were the only prices read). **The book's lines on the skaters**: the pull reads
