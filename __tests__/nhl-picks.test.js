@@ -56,7 +56,17 @@ describe('tonight’s picks', () => {
     const hot = blendRates(Array.from({ length: 11 }, () => game(4.4, 8, 0.82, 4.3, 21)), Array.from({ length: 82 }, () => game(3.4, 6.5, 0.48, 3.3, 21)));
     const full = blendRates(Array.from({ length: 82 }, () => game(4.4, 8, 0.82, 4.3, 21)), []);
     expect(project(hot, { home: true, pos: 'LW' }).lamG / project(full, { home: true, pos: 'LW' }).lamG).toBeCloseTo(0.945, 2);
-    expect(project(hot, { home: true, pos: 'LW' }).lamS).toBe(project(full, { home: true, pos: 'LW' }).lamS);   // shots untouched
+    // …and his shots read goes back to last season's rate at n / (n + 18): eleven games at 4.4 over a 3.4 season read under 82 games at 4.4.
+    expect(project(hot, { home: true, pos: 'LW' }).lamS).toBeLessThan(project(full, { home: true, pos: 'LW' }).lamS);
+    expect(hot.shots.sog).toBeCloseTo((11 / 29) * 4.4 + (18 / 29) * 3.4, 6);
+    expect(hot.shots.icf).toBeCloseTo((11 / 29) * 8 + (18 / 29) * 6.5, 6);
+    expect(hot.sog).toBeCloseTo(4.4, 9);                                 // every other reader keeps this season's rate
+    expect(full.shots.sog).toBeCloseTo(4.4, 9);                          // no last season on record: this season's alone
+    // A quiet start on a bigger last season reads up (Burakovsky, 2026-12-08: 0.54 a game over 13, 1.07 last season).
+    const quiet = blendRates(Array.from({ length: 13 }, () => game(0.54, 1.2, 0.05, 0.4, 11.2)), Array.from({ length: 82 }, () => game(1.07, 2.2, 0.15, 0.9, 15.6)));
+    const alone = { ...quiet, shots: undefined };
+    expect(project(quiet, { home: true, pos: 'LW' }).lamS).toBeGreaterThan(project(alone, { home: true, pos: 'LW' }).lamS * 1.2);
+    expect(project(quiet, { home: true, pos: 'LW' }).lamG).toBe(project(alone, { home: true, pos: 'LW' }).lamG);   // goals untouched
     // A league-average top-six forward lands near the league's figures.
     const avg = blendRates([], Array.from({ length: 82 }, () => game(1.73, 3.1, 0.23, 1.2, 16.3)));
     expect(project(avg, { home: false, oppPos: LEAGUE_POS.C, pos: 'C' }).lamS).toBeCloseTo(1.73, 0);

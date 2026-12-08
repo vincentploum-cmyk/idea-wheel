@@ -580,6 +580,20 @@
   "Read from" as its Poisson tail; `raw` on the read for the hover). Learned again by every season-range `buildScorecard`
   (`saveCalibration` beside `saveBestRead`: the History tab's first grade, the morning refresh), never rewritten
   unchanged. Hover a chance on Best bets or the shuffle for the figure as stated.
+- **The shots read goes back to last season** (`SHOT_RATE_PRIOR` = 18, `shots` on `blendRates`, read by `project`'s λ
+  shots and `aimTerm`; Vincent, 2026-12-07 / 08, a week of cards far under FanDuel's prices — Nelson 34% against +130,
+  Werenski 49% against −156, Burakovsky 4% on a first line: "the gap is still way too big. I can't work the website like
+  that"). The 2026-10-27 call had the board feed the shots formula this season's shots and attempts alone; the formula
+  was fitted on them shrunk into last season at n / (n + 18). Replayed on 12,826 graded skater-games of 2026-27: Poisson
+  loss 1.5514 → 1.5416, better in both halves and at every games-played band; lifted by 0.3+ shots: read 1.34, shot 1.74
+  (blend 1.79); lowered by 0.15+: read 2.09, shot 1.89 (blend 1.81). **Only the shots read**: the goals read, the notes,
+  the form and every printed rate keep this season's. **FanDuel's shots line** (one slate, 42 skaters, the 3+ price with
+  its 6.5% two-sided margin taken out): expected shots ≈ 0.64 + 0.37 · this season's per game + 0.36 · last season's;
+  the last 5 / 10, recent minutes and position add nothing. Replayed over the season that rule's fair 3+ runs 3 points
+  over what happens (38.2% said, 35.1% hit, 4,826 skater-games), so every over at its price returned −15.5% and every
+  under −1.4%; where the rule and the board disagree the truth sits between. A gap of 5–8 points to FanDuel's printed
+  price is the margin plus that, and stays. FanDuel's real prices are stored from 2026-12-07 only: grade this on them
+  once a few weeks are in (`edgeReport`).
 - **The edge over the book, graded** (`lib/nhl-data/skater-props.js`, `prop-lines.js`, `edge-pure.js`, `edge.js`; Vincent,
   2026-10-31: "run that edge audit for shots and goals" — no skater price had ever been stored, so nothing could be graded
   against the book; the goalies' saves lines were the only prices read). **The book's lines on the skaters**: the pull reads
