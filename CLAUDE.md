@@ -78,7 +78,7 @@ under ~150 lines.
   `seasonDefense`). (Vincent's call, 2026-10-27.)
 - **This season only** for every NHL fit, study and check (Vincent, 2026-12-04: "I don't care about last season"): fit and
   grade on 2026-27's games; last season's rows stand in only where a skater or team has no game yet this season. The shots read is the
-  exception since 2026-12-08: a plain average of this season's, last season's and his line's shots (`SHOT_RATE_MIX`,
+  exception since 2026-12-08: a weighted average of this season's (counting more as his games pile up), last season's and his line's shots (`SHOT_RATE_MIX`,
   `docs/claude/nhl.md`).
 - Keep the model's math untouched when restyling; port logic changes from the local app into
   `components/nhl/model-core.js` (pipeline) and `NhlModel.jsx` (UI). Thirteen changes went the other way and must

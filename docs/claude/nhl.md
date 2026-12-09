@@ -611,6 +611,24 @@
   game, then two tables (last 10 games; head to head, this season and last) of saves, shots against, goals against, save % and
   start / relief. The route reads the stored goalie rows (`loadGoalieRows`); a goalie with no id on the book is found by name
   and team. Plain sums, no model.
+- **The shots read weighs this season by games** (`SHOT_RATE_MIX`, `curWeight`, `shotRate` in `picks-pure.js`; Vincent,
+  2026-12-09, after Stankoven's 7 shots on NYR and Tkachuk's hat trick: "we were too conservative. That needs to stop").
+  The flat mix (this season 30%, last season 48%, the line 22%) under-read skaters shooting 25%+ above last season (read
+  1.42 a game, took 1.53; 779 games Nov 15 - Dec 7) and over-read those below it (1.52, took 1.43). Now, beside last
+  season's weight 1: this season's 0.57 up to his fifth game, rising straight to 1.80 at his 30th and held there; the
+  line's 0.55; a skater without a last season gives its weight to this season's; then (his last five games' minutes /
+  his season's, held to 0.7 .. 1.3) ^ 0.29. Fitted on 5,253 graded skater-games (Poisson loss over the shipped matchup,
+  `studyS` / the read rebuilt from the stored rows); fitted on either half of the dates and read on the other, 0.75470 /
+  0.77283 against the flat mix refitted the same way, 0.75551 / 0.77342. Where it raised a 4+ chance by 4 points or more:
+  old 33.9%, new 39.5%, landed 39.3% (61 games); 5+: 23.1%, 28.4%, 27.0% (37). It overshoots where it raises the 3+ (33%
+  landed against the old 34% and the new 39%, 181 games): the gain is in the 4+ and 5+. Stankoven (2.96 a game over 28,
+  2.21 last season, line 2) reads 2.42 against 2.27, 3+ 44% against 40%. **Tested and left out**: the team's own shots for
+  (already in each player's rate; worse out of sample), the opponent's last 5 or 10 games against its season, team or at
+  the position (teams allowing 15%+ more over their last five gave up 0.87x the read the next night: NYR's last five
+  ranked 1st to centres while its season ranked 23rd), and a heavier opponent weight. The 4+ and 5+ still land 5-7% over
+  the Poisson tail (511 / 204 against 483 / 189); a wider tail (negative binomial, size ~25) is the next step if wanted.
+  The goals read needs nothing: 1+ / 2+ / 3+ goals 846 / 101 / 10.4 expected, 847 / 102 / 10 landed; the season's ten
+  hat tricks went to skaters read 0.2-1.2% (Tkachuk 0.6% on 2026-12-08).
 - **The edge over the book, graded** (`lib/nhl-data/skater-props.js`, `prop-lines.js`, `edge-pure.js`, `edge.js`; Vincent,
   2026-10-31: "run that edge audit for shots and goals" — no skater price had ever been stored, so nothing could be graded
   against the book; the goalies' saves lines were the only prices read). **The book's lines on the skaters**: the pull reads

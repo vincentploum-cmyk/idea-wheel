@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { studyWeight, studyWeightGoals, blendRates, shotRate, project, TEAM_SHOTS_FIT, GOALS_FIT, LEAGUE_PP_SOG, fromModel, blendProjection, formOf, isSoftThird, FORM, poissonAtLeast, fairOdds, shotsAllowed, positionAllowed, isBackToBack, pickGame, notesFor, seasonYearOf, SHOTS_FLOOR, LEAGUE_POS, withActuals, hitOf } from '../lib/nhl-data/picks';
+import { studyWeight, studyWeightGoals, blendRates, shotRate, curWeight, project, TEAM_SHOTS_FIT, GOALS_FIT, LEAGUE_PP_SOG, fromModel, blendProjection, formOf, isSoftThird, FORM, poissonAtLeast, fairOdds, shotsAllowed, positionAllowed, isBackToBack, pickGame, notesFor, seasonYearOf, SHOTS_FLOOR, LEAGUE_POS, withActuals, hitOf } from '../lib/nhl-data/picks';
 
 const game = (sog, icf = sog * 1.8, g = 0.3, iscf = 1.5, toi = 17) => ({ sog, icf, g, iscf, toi });
 
@@ -57,11 +57,22 @@ describe('tonight’s picks', () => {
     const hot = blendRates(Array.from({ length: 11 }, () => game(4.4, 8, 0.82, 4.3, 21)), Array.from({ length: 82 }, () => game(3.4, 6.5, 0.48, 3.3, 21)));
     const full = blendRates(Array.from({ length: 82 }, () => game(4.4, 8, 0.82, 4.3, 21)), []);
     expect(project(hot, { home: true, pos: 'LW' }).lamG / project(full, { home: true, pos: 'LW' }).lamG).toBeCloseTo(0.945, 2);
-    // His shots a game are a weighted average of this season's, last season's and his line's (SHOT_RATE_MIX); goals read as before.
-    expect(shotRate(hot, 'LW', 2)).toBeCloseTo((0.30 * 4.4 + 0.48 * 3.4 + 0.22 * 1.96) / 1.0, 6);
-    expect(shotRate(hot, 'LW', null)).toBeCloseTo((0.30 * 4.4 + 0.48 * 3.4) / 0.78, 6);
+    // His shots a game are a weighted average of this season's (weighted by his games), last season's and his line's (SHOT_RATE_MIX); goals read as before.
+    const wc11 = 0.57 + (1.80 - 0.57) * 6 / 25;
+    expect(curWeight(3)).toBeCloseTo(0.57, 9);
+    expect(curWeight(30)).toBeCloseTo(1.80, 9);
+    expect(curWeight(60)).toBeCloseTo(1.80, 9);
+    expect(shotRate(hot, 'LW', 2)).toBeCloseTo((wc11 * 4.4 + 3.4 + 0.55 * 1.96) / (wc11 + 1 + 0.55), 6);
+    expect(shotRate(hot, 'LW', null)).toBeCloseTo((wc11 * 4.4 + 3.4) / (wc11 + 1), 6);
     expect(shotRate(full, 'LW', null)).toBeCloseTo(4.4, 6);                 // no last season: this season's alone
-    expect(shotRate(blendRates([], Array.from({ length: 82 }, () => game(3.4))), 'C', 2)).toBeCloseTo((0.78 * 3.4 + 0.22 * 1.96) / 1.0, 6);   // a rate standing in from last season
+    expect(shotRate(blendRates([], Array.from({ length: 82 }, () => game(3.4))), 'C', 2)).toBeCloseTo((3.4 + 0.55 * 1.96) / 1.55, 6);   // a rate standing in from last season
+    // More minutes lately lift the read (his last five over his season, ^0.29, held to 0.7 .. 1.3).
+    expect(shotRate({ ...hot, toiL5: 23.1, toi: 21 }, 'LW', null) / shotRate(hot, 'LW', null)).toBeCloseTo(1.1 ** 0.29, 6);
+    expect(shotRate({ ...hot, toiL5: 40, toi: 20 }, 'LW', null) / shotRate(hot, 'LW', null)).toBeCloseTo(1.3 ** 0.29, 6);
+    // Stankoven, 2026-12-08: 2.96 a game over 28, 2.21 last season, line 2 — this season now carries more than last season's.
+    const stank = blendRates(Array.from({ length: 28 }, () => game(2.96, 5.4, 0.3, 2.0, 16.6)), Array.from({ length: 82 }, () => game(2.21, 4.1, 0.25, 1.6, 15.8)));
+    expect(shotRate(stank, 'C', 2)).toBeGreaterThan(2.5);
+    expect(shotRate(stank, 'C', 2)).toBeLessThan(2.96);
     expect(hot.sog).toBeCloseTo(4.4, 9);                                  // every other reader keeps this season's rate
     // Burakovsky, 2026-12-08: 0.54 a game over 13, 1.07 last season, posted on line 1: a first-line forward's shots, not a fourth-liner's 0.64.
     const quiet = blendRates(Array.from({ length: 13 }, () => game(0.54, 1.2, 0.05, 0.4, 11.2)), Array.from({ length: 82 }, () => game(1.07, 2.2, 0.15, 0.9, 15.6)));
