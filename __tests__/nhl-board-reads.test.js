@@ -2,7 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import { boardReadsOf, boardReadsMeta, withBoardModel, withBoardRows, boardCoverage } from '../lib/nhl-data/board-reads';
 import { modelKey, normName } from '../lib/nhl-data/model-key';
 import { skaterRow } from '../lib/nhl-data/shuffle-pure';
-import { poissonAtLeast } from '../lib/nhl-data/picks-pure';
+import { poissonAtLeast, shotsAtLeast } from '../lib/nhl-data/picks-pure';
 import { calibratedChance } from '../lib/nhl-data/calibration-pure';
 
 // A board candidate as computePicks shapes it: the board's chances (calibrated, the stated ones as `raw`) over the λ.
@@ -47,7 +47,7 @@ describe('the board’s reads', () => {
     expect(mc.p2g).toBeLessThanOrEqual(mc.p1g);
     // The run as stated: its own 2+ … 4+ and 1+ G, and the plain Poisson tails for 5+ and 2+ G, never above the rung below.
     expect(mc.raw).toMatchObject({ p2: 0.85, p3: 0.66, p4: 0.44, p1g: 0.61 });
-    expect(mc.raw.p5).toBe(Math.min(0.44, Math.round(poissonAtLeast(3.4, 5) * 100) / 100));
+    expect(mc.raw.p5).toBe(Math.min(0.44, Math.round(shotsAtLeast(3.4, 5) * 100) / 100));
     expect(mc.raw.p2g).toBe(Math.min(0.61, Math.round(poissonAtLeast(0.36, 2) * 100) / 100));
   });
   test('without a calibration the extra heights are the Poisson tails, capped by the board’s own rung below; the shuffle payload’s shape reads too', () => {

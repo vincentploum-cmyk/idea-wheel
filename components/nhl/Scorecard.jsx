@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { PfTable } from './pf-ui';
 
 // The scorecard on the History tab: the saved runs graded against the stored box
 // scores (/api/nhl/data/scorecard). Tables only; colour marks where the calls landed
@@ -411,6 +412,50 @@ export function csvDownloadOf(res, body) {
   return { name: `nhl_scorecard_${body.from}_${body.to}.csv`, csv: toCsv(body.rows) };
 }
 
+/**
+ * The accuracy check (lib/nhl-data/accuracy-pure.js): the board's read graded by group over the last three weeks,
+ * the groups off by more than 5% and two standard errors listed first, every group's actual over expected below.
+ */
+function AccuracyCheck({ a }) {
+  const [open, setOpen] = useState(false);
+  if (!a) return null;
+  const flagged = new Set(a.flags.map((f) => `${f.group}|${f.value}|${f.market}`));
+  const cell = (g, row, k) => {
+    const c = row.cells[k];
+    if (c?.ratio == null) return <td key={k}>—</td>;
+    const on = flagged.has(`${g.key}|${row.group}|${k}`);
+    const pctOff = Math.round((c.ratio - 1) * 100);
+    return (
+      <td key={k} className={on ? (c.ratio > 1 ? 'nhlx-acc-over' : 'nhlx-acc-under') : ''} title={`${c.expected} expected · ${c.actual} actual · ${c.z} standard errors`}>
+        {pctOff > 0 ? '+' : ''}{pctOff}%
+      </td>
+    );
+  };
+  return (
+    <>
+      <h3 className="nhlx-sc-h">Accuracy check <small>the board’s read by group, {a.from} to {a.to} ({a.n} player-games): flagged when off by more than 5% and 2.5 standard errors (3 for a team)</small></h3>
+      {a.flags.length ? (
+        <ul className="nhlx-acc-flags">
+          {a.flags.map((f) => <li key={`${f.group}|${f.value}|${f.market}`} className={f.ratio > 1 ? 'is-over' : 'is-under'}>{f.text}</li>)}
+        </ul>
+      ) : <p className="nhlx-auto-meta">Nothing off: every group with enough games landed within 5% of the read, or too close to call.</p>}
+      <button type="button" className="nhlx-btn nhlx-btn-ghost nhlx-btn-sm" onClick={() => setOpen((o) => !o)}>{open ? 'Hide the groups' : 'Show every group'}</button>
+      {open ? (
+        <PfTable>
+          <thead><tr><th>Group</th><th>Games</th>{a.markets.map((m) => <th key={m.key}>{m.label}</th>)}</tr></thead>
+          <tbody>
+            <tr><td><b>All</b></td><td>{a.n}</td>{a.markets.map((m) => cell({ key: 'all' }, { group: 'all', cells: a.overall }, m.key))}</tr>
+            {a.groups.flatMap((g) => [
+              <tr key={`h-${g.key}`}><td colSpan={2 + a.markets.length} className="nhlx-acc-group">{g.label}</td></tr>,
+              ...g.rows.map((row) => <tr key={`${g.key}-${row.group}`}><td>{row.group}</td><td>{row.n}</td>{a.markets.map((m) => cell(g, row, m.key))}</tr>),
+            ])}
+          </tbody>
+        </PfTable>
+      ) : null}
+    </>
+  );
+}
+
 export default function Scorecard() {
   const [card, setCard] = useState(null);
   const [err, setErr] = useState('');
@@ -486,6 +531,8 @@ export default function Scorecard() {
       ) : null}
       {card?.players ? (
         <>
+          <AccuracyCheck a={card.accuracy} />
+
           <h3 className="nhlx-sc-h">Markets</h3>
           <MarketsTable markets={card.markets} />
 

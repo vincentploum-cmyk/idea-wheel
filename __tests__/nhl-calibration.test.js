@@ -1,7 +1,7 @@
 import SEED from '../lib/nhl-data/seed/calibration.json';
 import { fitHeight, calibrate, calibratedChance, calibrationOf, calibrationFits, calibrateProjection, readsOf, CAL_MIN } from '../lib/nhl-data/calibration-pure';
 import { chanceAt, readAt } from '../lib/nhl-data/shuffle-pure';
-import { poissonAtLeast } from '../lib/nhl-data/picks-pure';
+import { shotsAtLeast } from '../lib/nhl-data/picks-pure';
 
 const logit = (p) => Math.log(p / (1 - p));
 const sigma = (z) => 1 / (1 + Math.exp(-z));
@@ -38,8 +38,8 @@ describe('calibration: the fit', () => {
     for (const lam of [0.8, 2, 3.5, 5]) {
       const ladder = [1, 2, 3, 4, 5, 6].map((h) => calibratedChance(cal, 'sog', lam, h));
       for (let i = 1; i < ladder.length; i++) expect(ladder[i]).toBeLessThanOrEqual(ladder[i - 1]);
-      // a height without a fit reads its Poisson tail, never above the calibrated one below it
-      expect(ladder[4]).toBeLessThanOrEqual(poissonAtLeast(lam, 5));
+      // a height without a fit reads its shots tail (negative binomial), never above the calibrated one below it
+      expect(ladder[4]).toBeLessThanOrEqual(shotsAtLeast(lam, 5));
     }
   });
 
@@ -87,11 +87,11 @@ describe('calibration: on the board and the shuffle', () => {
     const row = { lamS: 4.2, lamG: 0.6, cal: cal.reads.board, own: { own5: { sog: 4.2, g: 0.6 } } };
     const board = chanceAt(row, 'sog', 3, 'model');
     expect(board).toBeCloseTo(calibratedChance(cal.reads.board, 'sog', 4.2, 3), 3);
-    expect(board).toBeLessThan(poissonAtLeast(4.2, 3));
+    expect(board).toBeLessThan(shotsAtLeast(4.2, 3));
     const read = readAt(row, 'sog', 3, 'model');
     expect(read.p).toBe(board);
-    expect(read.raw).toBeCloseTo(poissonAtLeast(4.2, 3), 3);
-    expect(chanceAt({ ...row, cal: null }, 'sog', 3, 'model')).toBeCloseTo(poissonAtLeast(4.2, 3), 3);
+    expect(read.raw).toBeCloseTo(shotsAtLeast(4.2, 3), 3);
+    expect(chanceAt({ ...row, cal: null }, 'sog', 3, 'model')).toBeCloseTo(shotsAtLeast(4.2, 3), 3);
   });
 });
 

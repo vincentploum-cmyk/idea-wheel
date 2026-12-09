@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { NHL_BARS, READ_FROM, HEIGHTS, POSITIONS, atPosition, heightsOf, ownOf, skaterRow, lambdaOf, chanceAt, readAt, thinsAt, survivorsAt, fallenAt, curveOf, trimDefenseTabs, matchupTabs, matchupTabOf, matchupOf } from '../lib/nhl-data/shuffle-pure';
-import { poissonAtLeast, fairOdds } from '../lib/nhl-data/picks-pure';
+import { poissonAtLeast, shotsAtLeast, fairOdds } from '../lib/nhl-data/picks-pure';
 
 const row = (date, sog, g) => ({ date, sog, g, icf: sog * 1.8, iscf: 1.5, toi: 17 });
 // This season: eight games, 4 / 2 / 5 / 3 / 1 / 4 / 2 / 6 shots, a goal in three of them; last season: twenty games of two shots and no goals.
@@ -61,13 +61,13 @@ describe('the NHL shuffle', () => {
     expect(lambdaOf(r, 'sog', 'study')).toBe(3.9);
     expect(lambdaOf(r, 'sog', 'l5')).toBe(3.2);
     expect(lambdaOf(r, 'g', 'season')).toBe(0.38);
-    expect(chanceAt(r, 'sog', 3)).toBeCloseTo(poissonAtLeast(4.2, 3), 3);
-    expect(chanceAt(r, 'sog', 3, 'l5')).toBeCloseTo(poissonAtLeast(3.2, 3), 3);
+    expect(chanceAt(r, 'sog', 3)).toBeCloseTo(shotsAtLeast(4.2, 3), 3);
+    expect(chanceAt(r, 'sog', 3, 'l5')).toBeCloseTo(shotsAtLeast(3.2, 3), 3);
     expect(chanceAt(r, 'g', 1)).toBeCloseTo(1 - Math.exp(-0.55), 3);
     // A window he does not have falls back to the board's λ.
     const young = skaterRow(cand, { cur: cur.slice(0, 2), prev: [] });
     expect(lambdaOf(young, 'sog', 'season')).toBeNull();
-    expect(chanceAt(young, 'sog', 3, 'season')).toBeCloseTo(poissonAtLeast(4.2, 3), 3);
+    expect(chanceAt(young, 'sog', 3, 'season')).toBeCloseTo(shotsAtLeast(4.2, 3), 3);
     expect(readAt(young, 'sog', 3, 'season')).toMatchObject({ from: 'model', fellBack: true });
     expect(readAt(young, 'sog', 3, 'l5')).toMatchObject({ lambda: 4.2, from: 'model', fellBack: true });   // two games: no last 5
     // The run's matchup goal λ reads the goals bar; the shots bar stays on the board's λ.
@@ -85,7 +85,7 @@ describe('the NHL shuffle', () => {
     const r = skaterRow({ ...cand, actual: { sog: 5, g: 1 } }, { study: { lamS: 3.9, lamG: 0.41 }, cur, prev });
     const at4 = readAt(r, 'sog', 4);
     expect(at4).toMatchObject({ height: 4, lambda: 4.2, from: 'model', fellBack: false, cleared: { n: 4, of: 10 }, season: { n: 4, of: 8 }, got: 5, hit: true });
-    expect(at4.p).toBeCloseTo(poissonAtLeast(4.2, 4), 3);
+    expect(at4.p).toBeCloseTo(shotsAtLeast(4.2, 4), 3);
     expect(at4.fair).toBe(fairOdds(at4.p));
     expect(readAt(r, 'sog', 6)).toMatchObject({ hit: false, cleared: { n: 1, of: 10 } });
     expect(readAt(r, 'g', 2)).toMatchObject({ got: 1, hit: false, cleared: { n: 0, of: 10 } });

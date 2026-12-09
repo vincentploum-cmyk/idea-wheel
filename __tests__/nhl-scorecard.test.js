@@ -191,7 +191,8 @@ describe('scorecard: the study read', () => {
     // the same skater through the board's own pieces
     const cur = []; const prev = rows.filter((r) => r.playerId === 1 && r.date < '2026-07-01');
     const table = positionAllowed(rows.filter((r) => r.date < '2026-07-01' && false), rows.filter((r) => r.date < '2026-07-01'));
-    expect(a).toEqual((({ lamS, lamG }) => ({ lamS, lamG }))(project(blendRates(cur, prev), { home: false, oppPos: table.read('CGY', 'C'), pos: 'C', b2b: false })));
+    const rates = blendRates(cur, prev);
+    expect(a).toEqual({ ...(({ lamS, lamG }) => ({ lamS, lamG }))(project(rates, { home: false, oppPos: table.read('CGY', 'C'), pos: 'C', b2b: false })), cur: rates.curSog ?? null, base: rates.baseSog ?? null, n: rates.n ?? null });
     // the 10th sees the two games before it (player 1 on a back-to-back after the 9th) and nothing from the 10th itself
     const read10 = study.at('2026-10-10');
     const b = read10({ id: 1, team: 'EDM', opp: 'CGY', venue: 'H', pos: 'C' });
@@ -201,7 +202,8 @@ describe('scorecard: the study read', () => {
     const teams10 = shotsAllowed(rows.filter((r) => r.date >= '2026-10-01' && r.date < '2026-10-10'));
     const oppTeam = { sog: teams10.teams.CGY.sog, games: teams10.teams.CGY.games, league: teams10.league };
     expect(oppTeam.games).toBe(2);
-    expect(b).toEqual((({ lamS, lamG }) => ({ lamS, lamG }))(project(blendRates(cur10, prev), { home: true, oppPos: table10.read('CGY', 'C'), pos: 'C', b2b: true, oppTeam })));
+    const rates10 = blendRates(cur10, prev);
+    expect(b).toEqual({ ...(({ lamS, lamG }) => ({ lamS, lamG }))(project(rates10, { home: true, oppPos: table10.read('CGY', 'C'), pos: 'C', b2b: true, oppTeam })), cur: rates10.curSog ?? null, base: rates10.baseSog ?? null, n: rates10.n ?? null });
     expect(b.lamS).not.toBe(a.lamS);
     // no base, under five games: no read; a goalie-ish position: no read; dates must be asked in order
     expect(read10({ id: 3, team: 'EDM', opp: 'CGY', venue: 'H', pos: 'C' })).toBeNull();

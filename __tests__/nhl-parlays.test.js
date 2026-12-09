@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { buildParlays, parlayRules, poolOf, parlayKey, sharedPlayers, expectedHits, parlayHit, legHit, parlayText, placedOf, legOf, PARLAY_CAP, LEG_TYPES, legTypesOf, legRead, legsFor, legLabel } from '../lib/nhl-data/parlays-pure';
-import { pointsOf, withActuals, poissonAtLeast } from '../lib/nhl-data/picks-pure';
+import { pointsOf, withActuals, poissonAtLeast, shotsAtLeast } from '../lib/nhl-data/picks-pure';
 
 // A slate of four games, two skaters a side, a shots leg each and goals legs for a few.
 const GAMES = ['g1', 'g2', 'g3', 'g4'];
@@ -169,7 +169,7 @@ describe('the leg menu (4+ / 5+ SOG, 2+ G, 1+ / 2+ points)', () => {
   });
   test('a leg type reads its height; points read the run’s figures', () => {
     const t = (key) => LEG_TYPES.find((x) => x.key === key);
-    expect(legRead(rows[0], t('sog5')).p).toBeCloseTo(poissonAtLeast(4.2, 5), 3);
+    expect(legRead(rows[0], t('sog5')).p).toBeCloseTo(shotsAtLeast(4.2, 5), 3);
     expect(legRead(rows[0], t('g2')).p).toBeCloseTo(poissonAtLeast(0.6, 2), 3);
     expect(legRead(rows[0], t('pts1'))).toMatchObject({ height: 1, p: 0.66 });
     expect(legRead(rows[0], t('pts2')).p).toBe(0.31);

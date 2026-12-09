@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { studyWeight, studyWeightGoals, blendRates, shotRate, curWeight, project, TEAM_SHOTS_FIT, GOALS_FIT, LEAGUE_PP_SOG, fromModel, blendProjection, formOf, isSoftThird, FORM, poissonAtLeast, fairOdds, shotsAllowed, positionAllowed, isBackToBack, pickGame, notesFor, seasonYearOf, SHOTS_FLOOR, LEAGUE_POS, withActuals, hitOf } from '../lib/nhl-data/picks';
+import { studyWeight, studyWeightGoals, blendRates, shotRate, curWeight, project, TEAM_SHOTS_FIT, GOALS_FIT, LEAGUE_PP_SOG, fromModel, blendProjection, formOf, isSoftThird, FORM, poissonAtLeast, shotsAtLeast, fairOdds, shotsAllowed, positionAllowed, isBackToBack, pickGame, notesFor, seasonYearOf, SHOTS_FLOOR, LEAGUE_POS, withActuals, hitOf } from '../lib/nhl-data/picks';
 
 const game = (sog, icf = sog * 1.8, g = 0.3, iscf = 1.5, toi = 17) => ({ sog, icf, g, iscf, toi });
 
@@ -34,7 +34,7 @@ describe('tonight’s picks', () => {
     const p = project(r, { home: false, oppPos: soft, pos: 'C' });
     expect(p.lamS).toBeGreaterThan(3.1);
     expect(p.lamS).toBeLessThan(3.7);
-    expect(p.p3).toBeCloseTo(poissonAtLeast(p.lamS, 3), 2);
+    expect(p.p3).toBeCloseTo(shotsAtLeast(p.lamS, 3), 2);
     expect(p.p2).toBeGreaterThan(p.p3);
     expect(p.p3).toBeGreaterThan(p.p4);
     // A softer opponent, home ice and more ice time lift the rate; a back-to-back trims it; the top end does not run away.
@@ -153,7 +153,7 @@ describe('tonight’s picks', () => {
     expect(odd.p3).toBeLessThan(0.01);
     expect(odd.p2).toBeGreaterThanOrEqual(odd.p3);
     // A probability the run did not carry is read off its λ; no shots rate, no row.
-    expect(fromModel({ sog: 3, g: 0.4 }).p3).toBeCloseTo(poissonAtLeast(3, 3), 2);
+    expect(fromModel({ sog: 3, g: 0.4 }).p3).toBeCloseTo(shotsAtLeast(3, 3), 2);
     expect(fromModel({ sog: 3, g: 0.4 }).p1g).toBeCloseTo(1 - Math.exp(-0.4), 2);
     // The run's λ keep their three decimals, so the shuffle's tail at 1+ is the run's own 1+ G figure.
     expect(fromModel({ sog: 3.94, g: 0.564 })).toMatchObject({ lamS: 3.94, lamG: 0.564 });
@@ -321,7 +321,7 @@ describe('picks: blending the model with the study', () => {
   test('λ is the weighted mean, the odds its Poisson tails, both sides kept', () => {
     const b = blendProjection(model, study, 0.5);
     expect(b.lamS).toBe(2.5); expect(b.lamG).toBe(0.3); expect(b.blend).toBe(0.5); expect(b.ladder).toBe('blend');
-    expect(b.p3).toBeCloseTo(poissonAtLeast(2.5, 3), 2); expect(b.p4).toBeCloseTo(poissonAtLeast(2.5, 4), 2); expect(b.p1g).toBeCloseTo(1 - Math.exp(-0.3), 2);
+    expect(b.p3).toBeCloseTo(shotsAtLeast(2.5, 3), 2); expect(b.p4).toBeCloseTo(shotsAtLeast(2.5, 4), 2); expect(b.p1g).toBeCloseTo(1 - Math.exp(-0.3), 2);
     expect(b.p2).toBeGreaterThanOrEqual(b.p3); expect(b.p3).toBeGreaterThanOrEqual(b.p4);
     expect(b.model).toMatchObject({ lamS: 3, p3: 0.6 }); expect(b.study).toMatchObject({ lamS: 2, p3: 0.32 });
     expect(blendProjection(model, study, 1).lamS).toBe(2); expect(blendProjection(model, study, 2).lamS).toBe(2);
@@ -379,5 +379,21 @@ describe('picks: form flags and the soft third', () => {
   test('the soft third of a ranked table', () => {
     expect(isSoftThird(1, 32)).toBe(true); expect(isSoftThird(11, 32)).toBe(true); expect(isSoftThird(12, 32)).toBe(false);
     expect(isSoftThird(null, 32)).toBe(false); expect(isSoftThird(3, 0)).toBe(false);
+  });
+});
+
+describe('the shots tail is wider than a Poisson (SHOTS_NB_SIZE, 2026-12-09)', () => {
+  test('same mean, more weight at 4+ and 5+, the 3+ about where it was; goals stay Poisson', async () => {
+    const { shotsAtLeast, tailAtLeast, SHOTS_NB_SIZE } = await import('../lib/nhl-data/picks-pure');
+    expect(SHOTS_NB_SIZE).toBe(25);
+    // mean check: sum of P(X >= k) over k >= 1 is the mean
+    let mean = 0; for (let k = 1; k < 60; k++) mean += shotsAtLeast(2.3, k);
+    expect(mean).toBeCloseTo(2.3, 4);
+    expect(shotsAtLeast(2.3, 5)).toBeGreaterThan(poissonAtLeast(2.3, 5));
+    expect(shotsAtLeast(2.3, 4)).toBeGreaterThan(poissonAtLeast(2.3, 4));
+    expect(Math.abs(shotsAtLeast(2.3, 3) - poissonAtLeast(2.3, 3))).toBeLessThan(0.01);
+    expect(shotsAtLeast(2.3, 0)).toBe(1);
+    expect(tailAtLeast('g', 0.4, 2)).toBe(poissonAtLeast(0.4, 2));
+    expect(tailAtLeast('sog', 2.3, 5)).toBe(shotsAtLeast(2.3, 5));
   });
 });

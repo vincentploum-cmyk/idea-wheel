@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { EDGE_BUCKETS, RELIABLE, markOf, decimalOf, flatReturn, chanceAtHeight, bookRead, bookRecord, edgeReport, reliableOf } from '../lib/nhl-data/edge-pure';
-import { poissonAtLeast } from '../lib/nhl-data/picks-pure';
+import { shotsAtLeast } from '../lib/nhl-data/picks-pure';
 import { calibratedChance } from '../lib/nhl-data/calibration-pure';
 import { summarize, gradeRow, exportRows } from '../lib/nhl-data/scorecard';
 
@@ -15,7 +15,7 @@ describe('the edge over the book', () => {
   });
   test('the chance at a height: the board’s own rung, else the λ through the fits, never above the rung below', () => {
     expect(chanceAtHeight(proj, 'sog', 3)).toBe(0.62);
-    expect(chanceAtHeight(proj, 'sog', 5)).toBe(Math.round(Math.min(poissonAtLeast(3.4, 5), 0.36) * 1000) / 1000);
+    expect(chanceAtHeight(proj, 'sog', 5)).toBe(Math.round(Math.min(shotsAtLeast(3.4, 5), 0.36) * 1000) / 1000);
     const fits = { 4: { a: -0.7, b: 0.5 }, 5: { a: -1, b: 0.5 } };
     expect(chanceAtHeight(proj, 'sog', 5, fits)).toBe(Math.round(Math.min(calibratedChance({ sog: fits }, 'sog', 3.4, 5), 0.36) * 1000) / 1000);
     expect(chanceAtHeight(proj, 'g', 1)).toBe(0.3);

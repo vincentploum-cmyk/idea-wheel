@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { SHARES, DEFAULT_WEIGHTS, LEARN, SCORED, usableFor, lamAt, walkForward, learnWeights, boardWeightsOf, shareText, verdictText } from '../lib/nhl-data/board-weights-pure';
-import { poissonAtLeast } from '../lib/nhl-data/picks-pure';
+import { shotsAtLeast } from '../lib/nhl-data/picks-pure';
 
 function rng(seed = 7) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
 const poisson = (lam, r) => { let k = 0; let p = Math.exp(-lam); let cdf = p; const u = r(); while (u > cdf && k < 20) { k += 1; p *= lam / k; cdf += p; } return k; };
@@ -51,7 +51,7 @@ describe('the board’s weights, learned from the graded nights', () => {
     const thin = walkForward(rows.slice(0, 120 * 7), 'sog', 0, { warmNights: 1 });
     expect(thin.nights).toBe(6);
     const night2 = rows.filter((r) => r.date === '2026-10-09');
-    const stated = night2.reduce((s, r) => s + SCORED.sog.reduce((t, h) => t + (poissonAtLeast(r.lamS, h) - (r.sog >= h ? 1 : 0)) ** 2, 0), 0);
+    const stated = night2.reduce((s, r) => s + SCORED.sog.reduce((t, h) => t + (shotsAtLeast(r.lamS, h) - (r.sog >= h ? 1 : 0)) ** 2, 0), 0);
     expect(walkForward(rows.slice(0, 240), 'sog', 0, { warmNights: 1 }).brier).toBeCloseTo(stated / (120 * 2), 4);
   });
   test('the verdict finds the read behind the nights: the run’s shots, the study’s goals', () => {

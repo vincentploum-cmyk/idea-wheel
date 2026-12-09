@@ -629,6 +629,25 @@
   the Poisson tail (511 / 204 against 483 / 189); a wider tail (negative binomial, size ~25) is the next step if wanted.
   The goals read needs nothing: 1+ / 2+ / 3+ goals 846 / 101 / 10.4 expected, 847 / 102 / 10 landed; the season's ten
   hat tricks went to skaters read 0.2-1.2% (Tkachuk 0.6% on 2026-12-08).
+- **The shots tail is a negative binomial** (`SHOTS_NB_SIZE` = 25, `shotsAtLeast`, `tailAtLeast` in `picks-pure.js`;
+  Vincent, 2026-12-09, "Goal is to improve our accuracy"). A skater's shots spread a little more than a Poisson with the
+  read for its mean: on 5,253 graded skater-games (Nov 15 - Dec 7, the read of 2026-12-09) the Poisson said 483 games of
+  4+ and 189 of 5+, 511 and 204 landed; size 25 (variance λ + λ²/25) says 505 and 209 with the 3+ unchanged (1,129 / 1,131).
+  By likelihood the early half of the dates took 15, the late half 30. Every shots chance reads it: `project`,
+  `blendProjection`, `fromModel`'s fallback, `withSpecialTeams` (picks.js passes `shotsAtLeast`), the calibration's input and
+  fit (`calibration-pure.js`, `board-weights-pure.js`), the shuffle's tails, the edge's heights and the board reads' 5+.
+  Goals stay Poisson (1+ / 2+ / 3+ landed 847 / 102 / 10 against 846 / 101 / 10.4). The Model tab's run (`model-core.js`)
+  is untouched. The calibration stored before the change was fitted on the Poisson input; the morning refresh relearns it.
+- **The accuracy check on the History tab** (`lib/nhl-data/accuracy-pure.js`, `accuracy` on the scorecard, stored with the
+  season build at `data/scorecard/accuracy.json`; `AccuracyCheck` in `Scorecard.jsx`; Vincent, 2026-12-09: "These are things
+  you should see earlier and suggest to me"). The board's read (`row.study`, now carrying his `cur` / `base` / `n` shots
+  going in) graded over the trailing 21 days by line, forward or defenseman, venue, size of the read, this season against
+  last, his last five against the read, opponent and own team, on shots a game, 3+ / 4+ / 5+, goals a game, 1+ / 2+ goals.
+  A group needs 300 games (150 for a team), a 5% gap, 2.5 standard errors (3 for a team; ~400 checks a day) and, on a
+  tail, 20 expected landings. Run on Nov 17 - Dec 7 with the read before 2026-12-09 it flagged four: skaters 25%+ above last
+  season (3+ landed 20% over, shots 8%; fixed the same day), those 10%+ below (6% under) and first-pair defensemen's goals
+  (36% over). The last was a swing, not a bias: the same pairs read 16% high from Oct 20 to Nov 14, 1.05x over both, so
+  nothing changed. **Read the flags when touching the model, and bring any that holds over a second window to Vincent.**
 - **The edge over the book, graded** (`lib/nhl-data/skater-props.js`, `prop-lines.js`, `edge-pure.js`, `edge.js`; Vincent,
   2026-10-31: "run that edge audit for shots and goals" — no skater price had ever been stored, so nothing could be graded
   against the book; the goalies' saves lines were the only prices read). **The book's lines on the skaters**: the pull reads
