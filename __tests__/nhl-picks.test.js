@@ -426,3 +426,31 @@ describe('goals read the opponent\'s chances allowed over its last 15 (RECENT_CH
     expect(a.iscf15League).toBe(25);
   });
 });
+
+describe('Vincent\'s goals rule (MATCHUP_GOALS, 2026-12-09)', () => {
+  test('a line 1-2 forward facing a top-3 team at his position on both L10 and L15 chances allowed gets 1.24x his goals', async () => {
+    const { matchupGoalsBump, MATCHUP_GOALS } = await import('../lib/nhl-data/picks-pure');
+    expect(MATCHUP_GOALS).toEqual({ top: 3, bump: 1.24, windows: [10, 15] });
+    const opp = { sog: 28, games: 20, league: 28, iscfRanks: { C: { 10: 2, 15: 3 }, LW: { 10: 1, 15: 6 }, D: { 10: 1, 15: 1 } } };
+    expect(matchupGoalsBump(opp, 'C', 2)).toBe(1.24);
+    expect(matchupGoalsBump(opp, 'C', 3)).toBe(1);      // third line: no
+    expect(matchupGoalsBump(opp, 'LW', 1)).toBe(1);     // one window only: no
+    expect(matchupGoalsBump(opp, 'D', 1)).toBe(1);      // defensemen: no
+    expect(matchupGoalsBump(opp, 'RW', 1)).toBe(1);     // no ranks: no
+    const r = { n: 20, sog: 2.5, icf: 4.6, iff: 3.8, g: 0.3, iscf: 2.2, toi: 19, toiL5: 19, ppSog: 0.5 };
+    const on = project(r, { home: false, pos: 'C', line: 2, oppTeam: opp });
+    const off = project(r, { home: false, pos: 'C', line: 3, oppTeam: opp });
+    const offNoRule = project(r, { home: false, pos: 'C', line: 3, oppTeam: { ...opp, iscfRanks: null } });
+    expect(off.lamG).toBe(offNoRule.lamG);
+    expect(on.lamS).toBe(project(r, { home: false, pos: 'C', line: 2, oppTeam: { ...opp, iscfRanks: null } }).lamS);   // shots untouched
+    expect(on.lamG / project(r, { home: false, pos: 'C', line: 2, oppTeam: { ...opp, iscfRanks: null } }).lamG).toBeCloseTo(1.24, 1);
+  });
+  test('shotsAllowed ranks every team at giving up chances to each position over its last 10 and 15', () => {
+    const rows = [];
+    const teams = ['SEA', 'ANA', 'NYR', 'BOS'];
+    teams.forEach((opp, i) => { for (let g = 1; g <= 16; g++) rows.push({ date: `2026-11-${String(g).padStart(2, '0')}`, gameId: i * 100 + g, team: 'X', opp, pos: 'C', sog: 2, iscf: 10 - i }); });
+    const a = shotsAllowed(rows);
+    expect(a.teams.SEA.iscfRanks.C).toEqual({ 10: 1, 15: 1 });
+    expect(a.teams.BOS.iscfRanks.C).toEqual({ 10: 4, 15: 4 });
+  });
+});

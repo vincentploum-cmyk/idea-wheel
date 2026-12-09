@@ -648,6 +648,13 @@
   season (3+ landed 20% over, shots 8%; fixed the same day), those 10%+ below (6% under) and first-pair defensemen's goals
   (36% over). The last was a swing, not a bias: the same pairs read 16% high from Oct 20 to Nov 14, 1.05x over both, so
   nothing changed. **Read the flags when touching the model, and bring any that holds over a second window to Vincent.**
+- **Vincent's goals rule** (`MATCHUP_GOALS`, `matchupGoalsBump` in `picks-pure.js`; 2026-12-09, from his 12-08 plays:
+  Toffoli / Wennberg / Stenberg vs SEA, Amadio vs ANA). A line 1-2 forward whose opponent ranks top 3 in chances (iSCF)
+  allowed to his position over BOTH its last 10 and last 15 games gets 1.24x his goals; shots untouched, D and lines 3-4 not.
+  Ranks come from `shotsAllowed().teams[abbr].iscfRanks[pos][10|15]`. Backtest on this season's scorecard: 273 such games,
+  live read 30.7% scored, hit 35.5%; walk-forward from Nov 1 Poisson loss 0.44894 -> 0.44875, Brier 0.12330 -> 0.12327.
+  Top 5 instead of top 3 helped less (0.44881); all skaters or a single window made it worse. His shots rule (opponent L5 #1
+  and L10 top 5 at the position) was checked too: already priced (40% read, 40% hit), so no shots bump.
 - **Goals read the opponent's last-15 chances allowed** (`RECENT_CHANCES`, `recentChancesTerm` in `picks-pure.js`;
   `shotsAllowed` now carries each team's `iscf15` and the league's `iscf15League`, passed on `oppTeam` by `picks.js` and the
   scorecard's `studyRead`; Vincent, 2026-12-09, after Stenberg, Toffoli and Wennberg scored on SEA, #1 at chances allowed
