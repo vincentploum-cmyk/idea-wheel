@@ -176,8 +176,8 @@ describe('tonight’s picks', () => {
       { opp: 'CAR', gameId: 3, sog: 10 }, { opp: 'CAR', gameId: 3, sog: 12 },
     ];
     const a = shotsAllowed(rows);
-    expect(a.teams.BUF).toEqual({ games: 2, sog: 32.5, rank: 1 });
-    expect(a.teams.CAR).toEqual({ games: 1, sog: 22, rank: 2 });
+    expect(a.teams.BUF).toEqual({ games: 2, sog: 32.5, rank: 1, iscf15: null });
+    expect(a.teams.CAR).toEqual({ games: 1, sog: 22, rank: 2, iscf15: null });
     expect(a.league).toBe(27.25);
     expect(a.teamCount).toBe(2);
   });
@@ -395,5 +395,34 @@ describe('the shots tail is wider than a Poisson (SHOTS_NB_SIZE, 2026-12-09)', (
     expect(shotsAtLeast(2.3, 0)).toBe(1);
     expect(tailAtLeast('g', 0.4, 2)).toBe(poissonAtLeast(0.4, 2));
     expect(tailAtLeast('sog', 2.3, 5)).toBe(shotsAtLeast(2.3, 5));
+  });
+});
+
+describe('goals read the opponent\'s chances allowed over its last 15 (RECENT_CHANCES, 2026-12-09)', () => {
+  test('a team leaking chances lately lifts every skater\'s goals, a tight one trims them; shots do not move', async () => {
+    const { recentChancesTerm, RECENT_CHANCES } = await import('../lib/nhl-data/picks-pure');
+    expect(RECENT_CHANCES).toMatchObject({ games: 15, min: 8, w: 0.4 });
+    const r = { n: 20, sog: 2.5, icf: 4.6, iff: 3.8, g: 0.3, iscf: 2.2, toi: 19, toiL5: 19, ppSog: 0.5 };
+    const base = { sog: 28, games: 20, league: 28 };
+    const leaky = project(r, { home: false, pos: 'C', oppTeam: { ...base, iscf15: 30.6, iscf15League: 26.5 } });
+    const plain = project(r, { home: false, pos: 'C', oppTeam: base });
+    const tight = project(r, { home: false, pos: 'C', oppTeam: { ...base, iscf15: 22, iscf15League: 26.5 } });
+    expect(leaky.lamG / plain.lamG).toBeCloseTo((30.6 / 26.5) ** 0.4, 2);   // SEA on 2026-12-08: about 1.06x
+    expect(tight.lamG).toBeLessThan(plain.lamG);
+    expect(leaky.lamS).toBe(plain.lamS);
+    expect(recentChancesTerm({ iscf15: 99, iscf15League: 20 })).toBeCloseTo(0.4 * Math.log(1.6), 9);   // held to 1.6
+    expect(recentChancesTerm({ iscf15: null, iscf15League: 26 })).toBe(0);
+  });
+  test('shotsAllowed carries each team\'s last-15 chances allowed from its 8th game, and the league\'s', () => {
+    const rows = [];
+    for (let g = 1; g <= 20; g++) {
+      rows.push({ date: `2026-11-${String(g).padStart(2, '0')}`, gameId: g, team: 'X', opp: 'SEA', sog: 30, iscf: g > 5 ? 30 : 10 });
+      rows.push({ date: `2026-11-${String(g).padStart(2, '0')}`, gameId: 100 + g, team: 'Y', opp: 'NYI', sog: 25, iscf: 20 });
+    }
+    rows.push({ date: '2026-11-01', gameId: 500, team: 'Z', opp: 'NEW', sog: 20, iscf: 20 });
+    const a = shotsAllowed(rows);
+    expect(a.teams.SEA.iscf15).toBe(30);       // games 6..20 only
+    expect(a.teams.NEW.iscf15).toBeNull();     // one game: under 8
+    expect(a.iscf15League).toBe(25);
   });
 });

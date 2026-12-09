@@ -648,6 +648,16 @@
   season (3+ landed 20% over, shots 8%; fixed the same day), those 10%+ below (6% under) and first-pair defensemen's goals
   (36% over). The last was a swing, not a bias: the same pairs read 16% high from Oct 20 to Nov 14, 1.05x over both, so
   nothing changed. **Read the flags when touching the model, and bring any that holds over a second window to Vincent.**
+- **Goals read the opponent's last-15 chances allowed** (`RECENT_CHANCES`, `recentChancesTerm` in `picks-pure.js`;
+  `shotsAllowed` now carries each team's `iscf15` and the league's `iscf15League`, passed on `oppTeam` by `picks.js` and the
+  scorecard's `studyRead`; Vincent, 2026-12-09, after Stenberg, Toffoli and Wennberg scored on SEA, #1 at chances allowed
+  over its last 15 on PropFinder's table: "the most!"). Over 11,452 graded skater-games (Oct 20 - Dec 7) skaters facing
+  the top third by last-15 chances allowed scored 1.06x the goals read, the bottom third 0.94x. The read's own opponent
+  term (`GOALS_FIT.opp`, this season at his position) stays; on top: (team's last-15 iSCF allowed a game / the league's)
+  ^ 0.40, held to 0.6 .. 1.6, from its 8th game. Fitted on the early half 0.34, the late half 0.46, each better on the
+  other half. The season's table in its place helped one half only; goals allowed (L15 or season) did not help. Shots do
+  not read it. SEA on 2026-12-08 (16% over): 1.06x, Stenberg 27% -> about 30%. Said wrong in chat first ("second-most",
+  from a table rebuilt off the box scores): the site's PropFinder table had SEA #1, the most.
 - **The edge over the book, graded** (`lib/nhl-data/skater-props.js`, `prop-lines.js`, `edge-pure.js`, `edge.js`; Vincent,
   2026-10-31: "run that edge audit for shots and goals" — no skater price had ever been stored, so nothing could be graded
   against the book; the goalies' saves lines were the only prices read). **The book's lines on the skaters**: the pull reads
