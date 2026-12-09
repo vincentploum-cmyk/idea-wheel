@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Headshot, TeamLogo } from './media';
 import { DefenseAllowed, PosBadge, PfTable } from './pf-ui';
 import TeamGameLog from './TeamGameLog';
 import { PlayerCardContext, GoalieCardContext, usePlayerCard } from './player-card-context';
 import { GoalieCard } from './GoalieCard';
+import { Pct, TonightOdds, RateTile, Histogram, num, mdy } from './card-parts';
 import { teamName } from '@/lib/nhl-data/teams';
 import { expectedToiAt } from '@/lib/nhl-data/expected-toi-pure';
 
@@ -15,6 +16,7 @@ import { expectedToiAt } from '@/lib/nhl-data/expected-toi-pure';
 // `date` (the panel's slate date, today by default); the roster position is noted when it differs.
 export { usePlayerCard };
 export { useGoalieCard } from './player-card-context';
+export { TonightOdds };
 
 // [key, tab label, prop label, stat key, lines, default line] — PropFinder's market order.
 const MARKETS = [
@@ -26,8 +28,6 @@ const MARKETS = [
   ['hits', 'Hits', 'Hits', 'hits', [0.5, 1.5, 2.5, 3.5], 1.5],
 ];
 const STAT_COLS = [['gp', 'GP'], ['toi', 'TOI'], ['g', 'G'], ['a', 'A'], ['pts', 'PTS'], ['sog', 'SOG'], ['icf', 'iCF'], ['iff', 'iFF'], ['iscf', 'iSCF'], ['ihdcf', 'iHDCF'], ['hits', 'HIT'], ['blk', 'BLK']];
-const num = (v, d = 1) => (v == null ? '—' : Number(v).toFixed(d));
-const pct = (rate) => (rate == null ? '—' : `${Math.round(rate * 100)}%`);
 // '25-'26 for a game dated in the 2025-26 season.
 const seasonTag = (date) => {
   if (!date) return 'Season';
@@ -35,7 +35,6 @@ const seasonTag = (date) => {
   const start = Number(date.slice(5, 7)) >= 7 ? y : y - 1;
   return `'${String(start).slice(2)}-'${String(start + 1).slice(2)}`;
 };
-const mdy = (iso) => (iso ? `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}/${iso.slice(2, 4)}` : '');
 
 /**
  * Hot / cold chip. `kind` names what the read measures ("shots": 3+ / 4+ SOG nights over the
@@ -48,142 +47,6 @@ export function FormChip({ tag, kind, small, hideNeutral }) {
   const what = kind === 'shots' ? ' shots' : kind === 'goals' ? ' goals' : '';
   const title = kind === 'shots' ? 'Shot form: how often he reached 3+ and 4+ shots over his last five games' : kind === 'goals' ? 'Goal form: games with a goal over his last five, against his usual rate' : undefined;
   return <span className={`nhlx-form ${cls}${small ? ' is-small' : ''}`} title={title}>{tag === 'Hot' ? '🔥 ' : tag === 'Cold' ? '🧊 ' : ''}{tag}{what}</span>;
-}
-
-/** Hit-rate badge: green from 50% up, red below (PropFinder's colouring). */
-function Pct({ rate }) {
-  if (rate == null) return <span className="nhlx-pct is-none">—</span>;
-  return <span className={`nhlx-pct ${rate >= 0.5 ? 'is-good' : 'is-bad'}`}>{pct(rate)}</span>;
-}
-
-/**
- * Tonight's five heights (1+ / 2+ goals, 3+ / 4+ / 5+ shots): the chance Best bets prints for him and under it the
- * least price that chance is worth taking at (`odds` in the player payload, lib/nhl-data/player-odds.js). The book's
- * price is not printed (Vincent, 2026-12-07: "I will see the book price myself"). A cell opens its market at its line.
- */
-export function TonightOdds({ odds, market, line, onPick }) {
-  if (!odds?.rows?.length) return null;
-  return (
-    <div className="nhlx-pc-odds" role="group" aria-label="Tonight: the model's chance and the minimum odds it is worth">
-      {odds.rows.map((r) => (
-        <button
-          key={r.key}
-          type="button"
-          className={`nhlx-pc-odd${market === r.market && line === r.line ? ' is-active' : ''}`}
-          aria-pressed={market === r.market && line === r.line}
-          onClick={() => onPick(r.market, r.line)}
-          title={`${r.label}: ${r.p == null ? 'no model read for this date' : `${pct(r.p)} on the board${odds.calibrated ? ' (calibrated)' : ''}, worth taking at ${r.fair || '—'} or better`}`}
-        >
-          <small>{r.label}</small>
-          <b>{pct(r.p)}</b>
-          <span className="nhlx-pc-odd-min">{r.fair || '—'}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** One split tile: hits/games over the % — click to draw those games. */
-function RateTile({ label, hit, active, onClick, disabled }) {
-  const rate = hit?.rate;
-  const cls = disabled ? 'is-none' : rate == null ? 'is-none' : rate >= 0.5 ? 'is-good' : 'is-bad';
-  return (
-    <button type="button" className={`nhlx-rate ${cls}${active ? ' is-active' : ''}`} onClick={onClick} disabled={disabled} aria-pressed={active}>
-      <small>{label}</small>
-      <b>{hit?.gp ? `${hit.hits}/${hit.gp}` : '—'}</b>
-      <span>{hit?.gp ? pct(rate) : ''}</span>
-    </button>
-  );
-}
-
-/**
- * Per-game columns against the line, drawn PropFinder's way: a flat bar per game, green
- * over the line and red under, the value inside, shot attempts (iCF) as an outline when
- * "Total shots" is on, the average as a line with its pill at the right.
- */
-function Histogram({ games, statKey, line, avgValue, showTotal, unit }) {
-  const [hover, setHover] = useState(null);
-  // The bars share the pane's width (a slot per game, 28px at the least, scrolling beyond that).
-  const box = useRef(null);
-  const [width, setWidth] = useState(720);
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return undefined;
-    const read = () => setWidth(el.clientWidth || 720);
-    read();
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
-    ro?.observe(el);
-    return () => ro?.disconnect();
-  }, []);
-  const n = games.length;
-  const padL = 30; const padR = 70; const padB = 36; const padT = 18; const H = 230;
-  const slot = Math.max(28, Math.min(120, Math.floor((width - padL - padR) / Math.max(n, 1))));
-  const W = padL + n * slot + padR;
-  const totalKey = statKey === 'sog' ? 'icf' : null;
-  const vals = games.map((g) => Number(g[statKey]) || 0);
-  const tots = showTotal && totalKey ? games.map((g) => Number(g[totalKey]) || 0) : [];
-  const max = Math.max(Math.ceil(line) + 1, ...vals, ...tots, 1);
-  const y = (v) => padT + (H - padT - padB) * (1 - v / max);
-  const step = max <= 8 ? 1 : max <= 16 ? 2 : 5;
-  const ticks = Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step);
-  const bw = Math.max(8, slot * 0.78);
-  return (
-    <div className="nhlx-hist">
-      <div className="nhlx-hist-scroll" ref={box}>
-        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: W, minWidth: '100%' }} role="img" aria-label={`${unit} per game, ${n} games`}>
-          {ticks.map((t) => (
-            <g key={t}>
-              <line x1={padL} x2={W - padR + 10} y1={y(t)} y2={y(t)} className="nhlx-hist-grid" />
-              <text x={padL - 8} y={y(t) + 4} className="nhlx-hist-tick" textAnchor="end">{t}</text>
-            </g>
-          ))}
-          <line x1={padL} x2={W - padR + 10} y1={y(0)} y2={y(0)} className="nhlx-hist-base" />
-          {games.map((g, i) => {
-            const v = vals[i];
-            const x = padL + i * slot + (slot - bw) / 2;
-            const top = y(v);
-            const h = Math.max(0, y(0) - top);
-            const over = v > line;
-            const tot = tots[i];
-            return (
-              <g key={`${g.gameId}-${i}`} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
-                <rect x={padL + i * slot} y={padT} width={slot} height={H - padT - padB} fill="transparent" />
-                {tot != null && tot > v && (
-                  <>
-                    <rect x={x} y={y(tot)} width={bw} height={y(0) - y(tot)} className="nhlx-hist-total" />
-                    <text x={x + bw / 2} y={y(tot) - 5} className="nhlx-hist-totlbl" textAnchor="middle">T:{tot}</text>
-                  </>
-                )}
-                {v > 0 ? <rect x={x} y={top} width={bw} height={h} className={over ? 'nhlx-hist-over' : 'nhlx-hist-under'} /> : <rect x={x} y={y(0) - 3} width={bw} height={3} className="nhlx-hist-under" />}
-                {v > 0 && h > 16 ? <text x={x + bw / 2} y={top + 14} className="nhlx-hist-val" textAnchor="middle">{v}</text>
-                  : <text x={x + bw / 2} y={top - 5} className="nhlx-hist-val is-out" textAnchor="middle">{v}</text>}
-                {(slot >= 40 || i % 2 === 0) && (
-                  <>
-                    <text x={x + bw / 2} y={H - padB + 14} className="nhlx-hist-x" textAnchor="middle">{g.venue === 'H' ? 'vs' : '@'} {g.opp}</text>
-                    <text x={x + bw / 2} y={H - padB + 27} className="nhlx-hist-x nhlx-hist-date" textAnchor="middle">{mdy(g.date)}</text>
-                  </>
-                )}
-              </g>
-            );
-          })}
-          <line x1={padL} x2={W - padR + 10} y1={y(line)} y2={y(line)} className="nhlx-hist-line" />
-          {avgValue != null && (
-            <g>
-              <line x1={padL} x2={W - padR + 10} y1={y(avgValue)} y2={y(avgValue)} className="nhlx-hist-avg" />
-              <rect x={W - padR + 12} y={y(avgValue) - 10} width={56} height={20} rx={4} className="nhlx-hist-avgpill" />
-              <text x={W - padR + 40} y={y(avgValue) + 4} className="nhlx-hist-avgtxt" textAnchor="middle">{num(avgValue, 1)} AVG</text>
-            </g>
-          )}
-        </svg>
-      </div>
-      {hover != null && games[hover] && (
-        <div className="nhlx-hist-tip">
-          <b>{games[hover].date} · {games[hover].venue === 'H' ? 'vs' : '@'} {games[hover].opp}{games[hover].result ? ` · ${games[hover].result}` : ''}</b>
-          <span>{games[hover].g} G · {games[hover].a} A · {games[hover].sog} SOG · {games[hover].icf} iCF · {games[hover].iscf} iSCF · {games[hover].hits ?? 0} HIT · {games[hover].blk ?? 0} BLK · {num(games[hover].toi)} min · {games[hover].pos}{games[hover].line ? games[hover].line : ''}</span>
-        </div>
-      )}
-    </div>
-  );
 }
 
 // What the host keeps of an open(): everything the card reads (the opener's slot and the panel's date included).

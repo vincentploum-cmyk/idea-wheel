@@ -611,6 +611,17 @@
   game, then two tables (last 10 games; head to head, this season and last) of saves, shots against, goals against, save % and
   start / relief. The route reads the stored goalie rows (`loadGoalieRows`); a goalie with no id on the book is found by name
   and team. Plain sums, no model.
+  **Projected saves, in the player card's layout** (Vincent, 2026-12-09: "I need to see the projected saves on the
+  goalkeeper card … the layout should be the same as another player's card"): the card is the player card's frame
+  (`nhlx-pc-*`; the shared pieces, `Pct` / `TonightOdds` / `RateTile` / `Histogram`, moved to `components/nhl/card-parts.jsx`):
+  top bar Proj saves / Saves line / Graph avg / Exp shots / Save %, market tabs Saves / Shots Against / Goals Against,
+  the Tonight strip (20+ / 25+ / 30+ / 35+ saves and the book's line, else 40+: chance over the least price), the Over +
+  line block (opens on the book's line, else 24.5; a "Model 58% · min -136" chip for the picked line), the bar graph,
+  the split tiles and splits table (hit rates counted in the card, `hitOf`), and on the right how the projection is
+  built over the two game tables. `proj` in the route's payload is `goalieProjection` (`goalie-card.js`): Best bets'
+  Saves row of his team off the memoised board (`buildPicks(date)`) when the row is his; when the rink names another
+  goalie than the board's likely starter, the row's shots read × 97% × his own shrunk save % (`savesRow` again, the
+  card says so). No new math. Null without a game or a shots read that date.
 - **The shots read weighs this season by games** (`SHOT_RATE_MIX`, `curWeight`, `shotRate` in `picks-pure.js`; Vincent,
   2026-12-09, after Stankoven's 7 shots on NYR and Tkachuk's hat trick: "we were too conservative. That needs to stop").
   The flat mix (this season 30%, last season 48%, the line 22%) under-read skaters shooting 25%+ above last season (read
