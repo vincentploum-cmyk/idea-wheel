@@ -80,6 +80,10 @@ under ~150 lines.
   grade on 2026-27's games; last season's rows stand in only where a skater or team has no game yet this season. The shots read is the
   exception since 2026-12-08: a weighted average of this season's (counting more as his games pile up), last season's and his line's shots (`SHOT_RATE_MIX`,
   `docs/claude/nhl.md`).
+- **Be the one who spots the misses** (Vincent, 2026-12-09: "These are things you should see earlier and suggest to me.
+  Goal is to improve our accuracy"). Before changing or answering about the NHL model, read the morning's accuracy flags
+  (`/api/nhl/data/store?path=data/scorecard/accuracy.json`, the History tab's Accuracy check). Check any flag on a second
+  window, then bring the ones that hold to Vincent with a proposed fix, unasked.
 - Keep the model's math untouched when restyling; port logic changes from the local app into
   `components/nhl/model-core.js` (pipeline) and `NhlModel.jsx` (UI). Thirteen changes went the other way and must
   be ported into `App.jsx` (`node tools/port-model-core.mjs`): read "Porting model changes" at the end of
