@@ -3,7 +3,7 @@
 // projection of a player whose role changed.
 import { describe, expect, test } from '@jest/globals';
 import { countTail, countQuantile, upperTail, lineupText, highLineFit } from '../lib/picks/projection';
-import { nbaBoard, COCKTAIL, COCKTAIL_BEFORE_OUTLIERS, OUTLIERS, LINEUP_MINUTES, HIGH_LINES } from '../lib/nba/picks';
+import { nbaBoard, COCKTAIL, COCKTAIL_BEFORE_EXPERIMENTS, COCKTAIL_BEFORE_OUTLIERS, OUTLIERS, LINEUP_MINUTES, LINEUP_MINUTES_BENCH, HIGH_LINES } from '../lib/nba/picks';
 import { nbaBigChance } from '../lib/nba/big';
 import { tailOf } from '../lib/picks/shuffle';
 
@@ -71,7 +71,7 @@ describe('the ladder and the shuffle read the count tail for the counts', () => 
   });
   test('the site carries both reads', () => {
     expect(COCKTAIL.countTail).toEqual(['reb', 'ast', 'tpm', 'stl', 'blk']);
-    expect(COCKTAIL.lineup).toEqual(LINEUP_MINUTES);
+    expect(COCKTAIL.lineup).toEqual(LINEUP_MINUTES_BENCH);
     expect(LINEUP_MINUTES.model.promoted).toBeGreaterThan(0);
   });
 });
@@ -115,6 +115,7 @@ describe("tonight's starting five", () => {
     expect(sideOf(flat, 'rudy gobert').lineup).toMatchObject({ factor: 0.9, role: 'demoted' });
     expect(lineupText({ lineup: 1.19, role: 'promoted', lineupStatus: 'Expected', lineupMinutes: { tonight: 25, before: 21 } })).toMatch(/starts tonight in RotoWire's expected five, off the bench in most of his last games: 25 minutes tonight against 21 without the lineup/);
     expect(lineupText({ lineup: 0.9, role: 'demoted' })).toMatch(/out of RotoWire's five/);
+    expect(lineupText({ lineup: 0.957, role: 'bench', lineupStatus: 'Expected', lineupMinutes: { tonight: 20.1, before: 21 } })).toMatch(/off the bench tonight, outside RotoWire's expected five/);
     expect(lineupText({ lineup: null })).toBe('');
   });
   test("the teammates out add to the minutes with the five and without it", () => {
@@ -140,9 +141,19 @@ describe("tonight's starting five", () => {
     // ten games this season without the flag and ten starts last season read no role, not demoted.
     const lastSeasonStarter = { ...player('Rudy Gobert', 'MIN', 0, { flag: false }), games: [...logsOf(0, { flag: false }), ...logsOf(10).map((g, i) => ({ ...g, date: `2026-03-${String(30 - i).padStart(2, '0')}`, gameId: `y${i}`, season: 2026 }))] };
     expect(sideOf(build(pfWith([players[0], lastSeasonStarter]), fiveWithLyles), 'rudy gobert').lineup).toBeUndefined();
-    // Off the bench this season (flagged), a starter last season: bench, no factor.
+    // Off the bench this season (flagged), a starter last season: bench role reads lineupMinutes (capped <= 1), without overwriting Min-column arrow.
     const benchNow = { ...player('Rudy Gobert', 'MIN', 0), games: [...logsOf(0), ...logsOf(10).map((g, i) => ({ ...g, date: `2026-03-${String(30 - i).padStart(2, '0')}`, gameId: `y${i}`, season: 2026 }))] };
-    expect(sideOf(build(pfWith([players[0], benchNow]), fiveWithLyles), 'rudy gobert').lineup).toMatchObject({ factor: 1, role: 'bench', share: 0 });
+    const benchSide = sideOf(build(pfWith([players[0], benchNow]), fiveWithLyles), 'rudy gobert');
+    expect(benchSide.lineup).toMatchObject({ role: 'bench', share: 0 });
+    expect(benchSide.lineup.factor).toBeLessThan(1);
+    expect(benchSide.lineup.factor).toBeGreaterThan(0.9);
+    expect(benchSide.lineup.minutes).toBeDefined();
+    expect(benchSide.minutes?.lineup).toBeUndefined();
+    const beforeBench = nbaBoard(COCKTAIL_BEFORE_EXPERIMENTS).buildBoard({ date: '2026-11-06', season: 2027, games, sheets: [], pf: pfWith([players[0], benchNow]), results: {}, lineups: fiveWithLyles });
+    expect(sideOf(beforeBench, 'rudy gobert').lineup).toMatchObject({ factor: 1, role: 'bench', share: 0 });
+    // Low-minute bench player (8 min/game): natural ratio exceeds 1, capped at 1 so bench minutes never inflate.
+    const lowMinBench = { ...player('Rudy Gobert', 'MIN', 0), games: logsOf(0).map((g) => ({ ...g, min: 8 })) };
+    expect(sideOf(build(pfWith([players[0], lowMinBench]), fiveWithLyles), 'rudy gobert').lineup).toMatchObject({ factor: 1, role: 'bench', share: 0 });
     // The board before the read: no lineup on any player.
     const off = nbaBoard(COCKTAIL_BEFORE_OUTLIERS).buildBoard({ date: '2026-11-06', season: 2027, games, sheets: [], pf: pfWith(players), results: {}, lineups: fiveWithLyles });
     expect(sideOf(off, 'trey lyles').lineup).toBeUndefined();

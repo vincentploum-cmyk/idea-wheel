@@ -16,13 +16,13 @@ const saved = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
 afterEach(() => { for (const k of ENV_KEYS) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; } });
 
 describe('the flags', () => {
-  test('shadow by default, each read on its own, anything else is shadow', () => {
+  test('NBA flags default to on, NHL stays shadow, each read on its own, anything else uses its default', () => {
     for (const k of ENV_KEYS) delete process.env[k];
-    expect(modelFlags()).toEqual({ nhlP1pCalibration: 'shadow', nbaVacatedMinutesHalf: 'shadow', nbaPraFromParts: 'shadow' });
+    expect(modelFlags()).toEqual({ nhlP1pCalibration: 'shadow', nbaVacatedMinutesHalf: 'on', nbaPraFromParts: 'on' });
     process.env.NEXT_PUBLIC_NHL_P1P_CALIBRATION = 'ON';
     process.env.NEXT_PUBLIC_NBA_VACATED_MINUTES_HALF = 'off';
     process.env.NEXT_PUBLIC_NBA_PRA_FROM_PARTS = 'yes';
-    expect(modelFlags()).toEqual({ nhlP1pCalibration: 'on', nbaVacatedMinutesHalf: 'off', nbaPraFromParts: 'shadow' });
+    expect(modelFlags()).toEqual({ nhlP1pCalibration: 'on', nbaVacatedMinutesHalf: 'off', nbaPraFromParts: 'on' });
     expect(flagMode('on')).toBe('on');
     expect(flagMode(undefined)).toBe('off');   // a cocktail without the experiment: off
   });
