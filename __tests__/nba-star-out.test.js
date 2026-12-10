@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { nbaBoard, COCKTAIL, COCKTAIL_BEFORE_STAR_OUT, STAR_OUT } from '../lib/nba/picks';
+import { nbaBoard, COCKTAIL, COCKTAIL_BEFORE_STAR_OUT, STAR_OUT_TRIMMED } from '../lib/nba/picks';
 import { applyLineupOuts } from '../lib/picks/injuries';
 import { ladderBoard, tierBoard } from '../lib/picks/boards';
 import { shuffleOf, statOf, actualFor } from '../lib/nba/picks';
@@ -36,11 +36,11 @@ describe('the teammates out, by his share of the memory (outRule overlap)', () =
     const now = side(board(COCKTAIL, [reaves, d], { injuries: out }));
     expect(now.outRead.names).toEqual(['Luka Doncic']);
     const r = now.players.find((x) => x.key === 'austin reaves');
-    // His memory (half-life 15) holds 7 of 10 games with Doncic; 40 × that share over LAL's 120, ^0.7.
+    // His memory (half-life 15) holds 7 of 10 games with Doncic; 40 × that share over LAL's 120, ^0.52.
     const dd = 0.5 ** (1 / 15); let w = 1; let ws = 0; let part = 0;
     for (let i = 0; i < 10; i++) { if (i >= 3) part += w; ws += w; w *= dd; }
-    expect(r.ranges.pts.out).toBeCloseTo((1 + (40 * part) / ws / 120) ** STAR_OUT.pts, 2);
-    expect(r.ranges.pts.out).toBeGreaterThan(1.1);
+    expect(r.ranges.pts.out).toBeCloseTo((1 + (40 * part) / ws / 120) ** STAR_OUT_TRIMMED.pts, 2);
+    expect(r.ranges.pts.out).toBeGreaterThan(1.08);
   });
 
   test('a player who never shared the floor with him gets nothing', () => {
@@ -82,7 +82,7 @@ describe('who sits from RotoWire (applyLineupOuts)', () => {
     const s = side(board(COCKTAIL, [reaves, doncic(() => true), bench('b1'), bench('b2'), bench('b3'), bench('b4')], { lineups }));
     expect(s.out.map((x) => x.name)).toEqual(['Luka Doncic']);
     expect(s.players.find((x) => x.key === 'luka doncic').out).toBe(true);
-    expect(s.players.find((x) => x.key === 'austin reaves').ranges.pts.out).toBeGreaterThan(1.2);
+    expect(s.players.find((x) => x.key === 'austin reaves').ranges.pts.out).toBeGreaterThan(1.15);
   });
 });
 
