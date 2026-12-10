@@ -594,7 +594,13 @@
   in `lib/nba/store.js` reads the stored answer again (a night pulled before the reader kept the starters' details compares
   too) and the board without refreshing; `GET /api/nba/propfinder?part=starters&date`; the data workflow prints its summary
   and every team that differs after each pull. Read only: nothing on the board follows PropFinder's five until a few nights
-  say whose five is right more often. `__tests__/nba-starters-check.test.js`.
+  say whose five is right more often. **Graded 2026-12-10** (Vincent: "run the starters comparison"; the stored answers of
+  Nov 8 – Dec 8 through `?part=starters`, who started from the stored logs' `starter` through `?part=logs`): 402 team-nights
+  compared, 370 the same five. Of the 29 that differ and could be graded, RotoWire's five was closer on 25, PropFinder's on
+  2 (both Dec 2, RotoWire still "expected"), neither on 2; where RotoWire said "expected" 7 / 2 / 2. PropFinder's odd man
+  did not play at all on 9 of them (a star listed while out), it lists four names for some teams, and it never named a
+  promotion (0 `theirPromotions`, 5 `theirDemotions`). Stays read only: nothing follows PropFinder's five. The stored
+  RotoWire five is the night's last fetch, at times after the PropFinder pull. `__tests__/nba-starters-check.test.js`.
 - **Big games** (`#big`, `components/nba/NbaBigGames.jsx`, `lib/nba/big.js`; Vincent, 2026-11-01: "Do the same big games
   study for the NBA"; `docs/audits/2026-11-01-nba-big-games.md`, `tools/audit/nba_big.py`): per stat the night's likeliest
   30+ / 40+ points, 12+ / 15+ rebounds, 10+ / 12+ assists, 5+ / 7+ threes and 40+ / 50+ PRA (`NBA_BIG`, `nbaBigChance`: the

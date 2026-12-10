@@ -728,7 +728,7 @@
   date gets nothing from it. `/NHL/props?sportsbooks=…` (PropFinder's own prop rows: pfRating, matchupRank, hit rates,
   `markets[]`) and `/NHL/games` also answer; `/NHL/v2` answers 404 since at least 2026-12-07, so the injury read fails.
 - **PropFinder probe** (`GET /api/nhl/data/propfinder/probe?path=/NHL/…[&odds=1]`, admin or the sync token, 2026-12-07): one
-  signed-in GET against PropFinder's API answered as sent (`/NHL/`, `/odds/`, `/config/` paths only; `odds=1` trims a
+  signed-in GET against PropFinder's API answered as sent (`/NHL/`, `/NBA/`, `/NFL/` (since 2026-12-10, to look at `/NBA/odds`), `/odds/`, `/config/` paths only; `odds=1` trims a
   players answer to names and odds items). Look at a route or a spelling here before writing a reader for it.
 - **FanDuel's price, and Goal value** (Vincent, 2026-12-07: he took Parayko to score at +1300 on FanDuel, he scored
   twice, and the site had him at +600 from Hard Rock under a Goals table that starts at 35%). **The price read**
