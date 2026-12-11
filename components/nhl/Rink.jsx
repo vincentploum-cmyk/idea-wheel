@@ -365,23 +365,28 @@ const ALLOWS_WORDS = { soft: 'allows a lot of', mid: 'allows an average number o
  * The rink head's headline: first whether tonight's opponent allows the metric or not, as a tinted verdict (its rank
  * third this season: green "allows a lot of shots", amber "an average number", red "few") with its figure a game, its
  * rank and the league's; then the slot it gives the most to with this side's skater there tonight (the Defense tab's
- * by-line read). Either part alone when the other has no record.
+ * by-line read), and the slot it gives the second most to with his skater ("2nd the RW1"; Vincent, 2026-12-11).
+ * Either part alone when the other has no record.
  */
 function SoftestLine({ side, metric = 'sog' }) {
   const open = usePlayerCard();
   const lines = side.lines?.[metric] || null;
   const most = lines?.most || lines?.softest || null;
+  const next = lines?.most ? lines?.next || null : null;
   const a = side.allows || null;
   const rank = a?.rank?.[metric] ?? null;
   if (!most && !rank) return null;
   const unit = metric === 'g' ? 'goals' : 'shots';
   const dp = metric === 'g' ? 2 : 1;
-  const facing = most ? side.skaters.find((p) => p.inLineup && `${p.pos}${p.line || ''}` === most.slot) || null : null;
+  const facingAt = (slot) => side.skaters.find((p) => p.inLineup && `${p.pos}${p.line || ''}` === slot) || null;
   const verdictTone = rank ? zoneTone(rank, a.of) : 'none';
   const span = a?.window ? `its last ${a.window} games` : `its ${a?.gp} games this season`;
   const verdictTitle = rank ? `${side.opp} allows ${num(a[metric], dp)} ${unit} a game over ${span}, #${rank} of ${a.of} (1 = the most allowed; the league ${num(a.league?.[metric], dp)}, every team over the same window). Green = the top third, red = the bottom third. The last 15 games since 2026-11-25: the team read that predicted best this season.` : '';
-  const league = most ? lines?.league?.[most.slot] : null;
-  const title = most ? `${side.opp} gives up ${num(most.value, dp)} ${unit} a game to the skater at ${most.slot}, more than to any other slot, over ${most.n} skater-games this season at both venues; #${most.rank} of ${most.of} teams at that slot${league != null ? ` (the league gives ${num(league, dp)})` : ''}. A cell this early is a dozen skater-games and moves with every night, so it says where the ${unit} went, not where they will go; the chips' slot badges carry every slot's rank.` : '';
+  const slotTitle = (c, which) => {
+    const league = lines?.league?.[c.slot];
+    return `${side.opp} gives up ${num(c.value, dp)} ${unit} a game to the skater at ${c.slot}, ${which}, over ${c.n} skater-games this season at both venues; #${c.rank} of ${c.of} teams at that slot${league != null ? ` (the league gives ${num(league, dp)})` : ''}. A cell this early is a dozen skater-games and moves with every night, so it says where the ${unit} went, not where they will go; the chips' slot badges carry every slot's rank.`;
+  };
+  const facingButton = (p) => p ? <> · tonight <button type="button" className={`nhlx-rk-facing${p.id ? '' : ' is-static'}`} onClick={() => p.id && open({ id: p.id, opp: p.opp, venue: p.venue, pos: p.pos, line: p.line })}>{shortName(p.name)}</button></> : null;
   return (
     <small className="nhlx-rk-line">
       {rank ? (
@@ -390,9 +395,15 @@ function SoftestLine({ side, metric = 'sog' }) {
         </span>
       ) : null}
       {most ? (
-        <span title={title}>
+        <span title={slotTitle(most, 'more than to any other slot')}>
           {rank ? ' · most to the ' : `${side.opp} gives the most ${unit} to the `}<i className="nhlx-rk-slot">{most.slot}</i> ({num(most.value, dp)} a game, #{most.rank} at that slot)
-          {facing ? <> · tonight <button type="button" className={`nhlx-rk-facing${facing.id ? '' : ' is-static'}`} onClick={() => facing.id && open({ id: facing.id, opp: facing.opp, venue: facing.venue, pos: facing.pos, line: facing.line })}>{shortName(facing.name)}</button></> : null}
+          {facingButton(facingAt(most.slot))}
+        </span>
+      ) : null}
+      {next ? (
+        <span title={slotTitle(next, 'the second most of any slot')}>
+          {' · 2nd the '}<i className="nhlx-rk-slot">{next.slot}</i> ({num(next.value, dp)} a game, #{next.rank} at that slot)
+          {facingButton(facingAt(next.slot))}
         </span>
       ) : null}
     </small>

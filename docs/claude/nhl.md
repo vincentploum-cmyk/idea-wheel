@@ -190,6 +190,10 @@
   (`ALLOWS_LAST_N`, `teamAllowsBook(rows, season, { lastN })`, its season to date until it has 15; "· 30.1 a game over its
   last 15"; Vincent: "switch the team and goals reads to L15"), and so does Best bets' team column (`oppRank` / `oppSog`
   off `teamDefenseTab`, PropFinder's L15 All row);
+  **the slot given the second most follows the leader** (Vincent, 2026-12-11: "I need the second ranked as well above the
+  rink for both shots and goals"; `next` beside `most` in `slotBoard` / `linesOf`, the second-highest raw figure a
+  skater a game): "… · most to the C1 (2.9 a game, #3 at that slot) · tonight Celebrini · 2nd the RW1 (2.4 a game, #8 at
+  that slot) · tonight Smith", under Shots and Goals alike; not drawn when the head falls back to the softest slot;
   **the 1 · 2 · 3 period badges beside the PP badge** (Vincent, 2026-11-10, after a look at shots by period: "a simple
   1, 2, 3 next to the player on the board colored in green / amber / red to define the match up (opposing team allows +
   own production)"; `PeriodBadges` in `Rink.jsx`, `.nhlx-rk-per`, `p.periods` from `periodRead(periodBook(rows, season), id,
