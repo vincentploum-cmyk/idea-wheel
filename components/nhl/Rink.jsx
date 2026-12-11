@@ -1,8 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Flags, ICON, TopSpotBadge, B2bBadge, PointBadge } from './flags';
-import { SOFT_TOP } from '@/lib/nhl-data/picks-pure';
+import { Flags, TopSpotBadge, B2bBadge, PointBadge } from './flags';
 import { Headshot, TeamLogo, headshotUrl } from './media';
 import { TeamLink } from './links';
 import { usePlayerCard, useGoalieCard } from './PlayerCard';
@@ -554,27 +553,5 @@ export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, m
         </p>
       )}
     </section>
-  );
-}
-
-export function RinkLegend({ metric = 'sog' }) {
-  const word = metric === 'g' ? 'goals' : 'shots';
-  return (
-    <p className="nhlx-rk-legend nhlx-auto-meta">
-      <span><i className="is-soft" /> favourable: the opponent allows the most {metric === 'g' ? 'scoring chances (ISCF, the read that predicts goals; its goals allowed did not)' : 'shots, read on its Shots, ICF and IFF ranks weighted 2 : 1 : 1'} to that position (top third of the league); switch Shots / Goals above a rink to tint by the other</span>
-      <span><i className="is-mid" /> neutral: ranks 12–21 of 32, or 12–22 when PropFinder tints the ice (its table’s split, the colours of the cells above)</span>
-      <span><i className="is-tough" /> stingy: ranks 22–32, or 23–32 from PropFinder</span>
-      <span>on each player: the model’s projected SOG and goals from the latest saved run for this slate (3+ SOG and 1+ G odds in the tooltip), or a matchup read when no run exists; once the game is final, the actual shots, goals and assists with the model’s number after “m”; click for the player card</span>
-      <span><i className="nhlx-rk-slot is-info nhlx-rk-pt is-legend">1P 55%</i> the model’s points flag: his 1+ point chance tonight, shown when it is 50% or better and he has 2.0+ scoring chances a game and 16+ minutes; about points only, not his form (that is the flame / snowflake)</span>
-      <span><i className="nhlx-rk-lines-pill is-ok is-legend">GameDayTweets</i> under the team: where the lines came from — green, the beat writers’ tweet from the warm-up window (90 minutes before puck drop) or the game; amber, an earlier tweet (projected lines) or NHL.com’s projected lineup; red, a guess (PropFinder’s depth chart, the roster or the last known lineup) until a tweet or preview arrives; hover for the time and the link</span>
-      <span><i className="nhlx-rk-slot is-legend">LW1</i> his line slot tonight; the hover gives the {word} the opponent gives up to that slot per skater a game this season (the Defense tab’s by-line table, both venues), untinted because that table has not predicted shots beyond a skater’s own rate; the rink head names the slot the opponent gives the most to, with its rank against the league there, and who sits at that slot tonight</span>
-      <span><i className="nhlx-rk-slot is-soft nhlx-rk-top is-legend">RW #3</i> a top-{SOFT_TOP} soft spot: the opponent allows one of the five most {word} to his position on PropFinder’s table above the rink, the tab it opens on (the Soft spots list on Best bets)</span>
-      <span><i className="nhlx-pk-flag is-hot is-legend">{ICON.hot}</i> hot going in ({metric === 'g' ? '3+ goals in his last five' : 'his last five at 1.4× his shot rate or more'}) · <i className="nhlx-pk-flag is-cold is-legend">{ICON.cold}</i> cold ({metric === 'g' ? 'no goal in ten games when his rate owed him one' : 'his last five at 0.7× or under'}) ; on the plays above the rink and in the skater table, <i className="nhlx-pk-flag is-soft is-legend">{ICON.soft}</i> marks the opponent in the soft third of the league at his position for {word} on PropFinder’s table above the rink, the tab it opens on (on the ice the band under a chip already shows it); colour only, the numbers already carry his rate</span>
-      <span><i className="nhlx-rk-pp is-soft is-legend">PP</i><i className="nhlx-rk-pp is-mid is-legend">PP</i><i className="nhlx-rk-pp is-tough is-legend">PP</i> on RotoWire’s first power-play unit with 2+ power-play minutes coming tonight, <i className="nhlx-rk-pp is-dim is-legend">PP2</i> the second unit (dimmed under 2 minutes) (the power plays his team should get × a unit skater’s share of each); coloured by the opponent: its power-play {metric === 'g' ? 'goals' : 'shots on goal'} allowed a game to his position this season, green the top third of the league, amber the middle, red the bottom, both how much power play it gives up and where the {metric === 'g' ? 'goals' : 'shots'} go{metric === 'g' ? ' (a handful of goals a team: a thin read)' : ''}; the figures on the hover; colour only, no number moves with it</span>
-      <span><span className="nhlx-rk-per is-legend"><i className="nhlx-rk-per-b is-soft">1</i><i className="nhlx-rk-per-b is-mid">2</i><i className="nhlx-rk-per-b is-tough">3</i></span> the matchup by period: what the opponent gives up in shots in that period (top / bottom third of the league) plus his own shots in it (top / bottom third of his position); green when they lean good, red when they lean bad, amber when they cancel out or sit in the middle; this season, the read on each badge’s hover</span>
-      {metric === 'g'
-        ? <span><i className="nhlx-rk-h2h is-legend">h2h</i> scores on this opponent: more than a goal a game against them over 2+ stored games, or 2+ goals in the one game stored (this season and last)</span>
-        : <span><i className="nhlx-rk-h2h is-legend">h2h</i> fires at this opponent: 4+ shots a game against them over 2+ stored games, or 5+ in the one game stored (this season and last)</span>}
-    </p>
   );
 }

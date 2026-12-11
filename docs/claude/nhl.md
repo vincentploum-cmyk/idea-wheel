@@ -94,7 +94,7 @@
   `shotsEnvRank`; under Goals its ISCF/G rank, `goalsEnvRank`, Goals/G having predicted nothing; both in
   `propfinder-csv.js`, read by `tintRank` in `Rink.jsx` and by `spotFromTab`'s soft flags; the band label reads
   `#8 shots · #13 ISCF`, every column on its hover; before, the SOG-allowed or goals-allowed rank) (the slate-wide
-  Shots / Goals switch above each rink, `metric` state in `MatchupsPanel`; the band labels, legend and the chips'
+  Shots / Goals switch above each rink, `metric` state in `MatchupsPanel`; the band labels and the chips'
   h2h mark follow it: scorers (`h2hHot`) under Goals, shooters (`h2hShotsHot`) under Shots)
   for the window picked above the rink — home / away / L5 / L10 / L5 home / L5 away, opening on L10 since
   2026-10-31 (tonight's venue before, still marked with a dot) —
@@ -194,6 +194,8 @@
   rink for both shots and goals"; `next` beside `most` in `slotBoard` / `linesOf`, the second-highest raw figure a
   skater a game): "… · most to the C1 (2.9 a game, #3 at that slot) · tonight Celebrini · 2nd the RW1 (2.4 a game, #8 at
   that slot) · tonight Smith", under Shots and Goals alike; not drawn when the head falls back to the softest slot;
+  **no legend under the rinks** since 2026-12-11 (Vincent, of the long key under each game: "Remove all this text";
+  `RinkLegend` deleted; the chips and badges keep their hovers);
   **the 1 · 2 · 3 period badges beside the PP badge** (Vincent, 2026-11-10, after a look at shots by period: "a simple
   1, 2, 3 next to the player on the board colored in green / amber / red to define the match up (opposing team allows +
   own production)"; `PeriodBadges` in `Rink.jsx`, `.nhlx-rk-per`, `p.periods` from `periodRead(periodBook(rows, season), id,
