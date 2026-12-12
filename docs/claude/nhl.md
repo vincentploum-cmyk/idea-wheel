@@ -1171,6 +1171,14 @@
   his shots and 30% of his goals per game, 10+ games behind the read).
   The PropFinder-style table pieces (`PfTable`, `SortTh`, `PosBadge`, `Tag`, `UnderlineTabs`,
   `Sel`) live in `pf-ui.jsx` and dress the slate's skater table and League's PropFinder skaters.
+- **The card's shots pick** (Vincent, 2026-12-12: "mark the one in green that is the most likely for shots … as a pick
+  to take? Above 60%? What do we see, lands the most?"; `shotPickKey` / `SHOT_PICK_MIN` = 0.6 in `player-odds.js`,
+  `.nhlx-pc-odd.is-pick`): the highest shots height whose chance is 60%+ is washed green, none below. Graded on the
+  board's reads Oct 10 – Dec 11 (`/api/nhl/data/reads?date=` per date against the stored rows, 14,278 skater-nights; a
+  past date is read with today's calibration, so slightly kind): the printed chance lands as stated (3+ at 40-50% hit
+  44%, 50-60% 54%, 60-70% 61%, 70%+ 74%; 4+ at 50-60% 55%); the highest-height rule landed 57% at a 50% floor (848),
+  61% at 55% (548), 63% at 60% (356, 68% to 11-14 then 55%), 74% at 70% (53); 4+ almost never reaches 60%;
+  `__tests__/nhl-card-shot-pick.test.jsx`.
 - **The card's Tonight strip** (Vincent, 2026-12-07: "I need to see the % and the odds for 1 goal, 2 goals, 3 shots, 4
   shots, 5 shots"; `TonightOdds` in `PlayerCard.jsx`, `playerOdds` / `readFor` in `lib/nhl-data/player-odds.js`, `odds` in
   the player payload): five cells under the market tabs, 1+ G / 2+ G / 3+ / 4+ / 5+ SOG, each the chance Best bets prints

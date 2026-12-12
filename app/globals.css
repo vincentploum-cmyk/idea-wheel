@@ -881,6 +881,9 @@ body.nhlx-modal-open { overflow: hidden; }
 .nhlx-pc-odd b { font-family: var(--font-display); font-size: 18px; line-height: 1.15; color: var(--heading); font-variant-numeric: tabular-nums; }
 .nhlx-pc-odd span { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .nhlx-pc-odd-min { font-size: 14px; font-weight: 700; color: var(--primary); }
+.nhlx-pc-odd.is-pick { background: var(--ok-bg); border-color: var(--ok-line); }
+.nhlx-pc-odd.is-pick b { color: var(--ok-fg); }
+.nhlx-pc-odd.is-pick.is-active { border-color: var(--primary); }
 
 /* OVER  3.5 Shots on Goal   LINE ▾ */
 .nhlx-pc-prop { display: flex; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
