@@ -357,6 +357,26 @@ function BandLabel({ pos, d, fg = null, opp, view, windowText = null, teamCount,
  * season's box scores — so the raw leader is the read and the rank gives it a scale). The per-slot ranks stay on the
  * chips' badges; colour only, no number moves.
  */
+/**
+ * The team's league rank and its last seven results beside its name (Vincent, 2026-12-12: "the ranking of each team …
+ * if they are on a winning streak or not by showing w and L for their last 7 games"): "#4" off the stored standings,
+ * then W / L oldest to latest, green and red, the current streak on the hover. An overtime or shootout loss is an L.
+ */
+export function TeamForm({ form, team }) {
+  if (!form) return null;
+  const { standing, last, streak } = form;
+  const at = standing?.at ? ` (standings of ${standing.at.slice(0, 10)})` : '';
+  const rankTitle = standing ? `${team} is #${standing.rank} of ${standing.of} in the league: ${standing.pts} points, ${standing.record}${at}` : '';
+  const streakText = streak ? `${streak.result === 'W' ? 'won' : 'lost'} ${streak.count} straight` : '';
+  const lastTitle = last?.length ? `${team}'s last ${last.length}, oldest to latest: ${last.map((g) => `${g.result} ${g.venue === 'H' ? 'vs' : '@'} ${g.opp} ${g.date.slice(5)}`).join(' · ')}${streakText ? ` · ${streakText}` : ''}. An overtime or shootout loss counts as an L.` : '';
+  return (
+    <span className="nhlx-rk-form">
+      {standing ? <span className="nhlx-rk-form-rank" title={rankTitle}>#{standing.rank}</span> : null}
+      {last?.length ? <span className="nhlx-rk-form-last" title={lastTitle}>{last.map((g) => <i key={g.gameId} className={g.result === 'W' ? 'is-w' : 'is-l'}>{g.result}</i>)}</span> : null}
+    </span>
+  );
+}
+
 /** The verdict words for an opponent's rank third: 1 = allows the most. */
 const ALLOWS_WORDS = { soft: 'allows a lot of', mid: 'allows an average number of', tough: 'allows few' };
 
@@ -496,7 +516,7 @@ export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, m
       <div className="nhlx-rk-head">
         <TeamLink abbr={side.team} logo={28} />
         <div>
-          <b><TeamLink abbr={side.team}>{side.team}</TeamLink> <B2bBadge team={side.team} b2b={side.b2b} venue={side.venue} /> <small>{side.venue === 'H' ? 'home' : 'away'}{score ? ` · final ${score[0]}–${score[1]} vs ${side.opp} · chips show the game's shots, goals, assists` : ' · attacking upwards'}</small></b>
+          <b><TeamLink abbr={side.team}>{side.team}</TeamLink> <B2bBadge team={side.team} b2b={side.b2b} venue={side.venue} /> <TeamForm form={side.form} team={side.team} /> <small>{side.venue === 'H' ? 'home' : 'away'}{score ? ` · final ${score[0]}–${score[1]} vs ${side.opp} · chips show the game's shots, goals, assists` : ' · attacking upwards'}</small></b>
           {/* The chips' source stays in the title attribute: the head shows the team, where the lines came from and the softest line. */}
           <LineupSource read={lineup} />
           <SoftestLine side={side} metric={metric} />

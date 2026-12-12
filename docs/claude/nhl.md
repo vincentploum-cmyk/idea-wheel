@@ -196,6 +196,15 @@
   that slot) · tonight Smith", under Shots and Goals alike; not drawn when the head falls back to the softest slot;
   **no legend under the rinks** since 2026-12-11 (Vincent, of the long key under each game: "Remove all this text";
   `RinkLegend` deleted; the chips and badges keep their hovers);
+  **the team's league rank and last seven beside its name** (Vincent, 2026-12-12: "the ranking of each team … if they
+  are on a winning streak or not by showing w and L for their last 7 games"; `lib/nhl-data/team-form.js`, pure:
+  `resultsBook(rows, season, date)` = each team's results this season before the slate date, one per game, preseason
+  out; `teamFormOf(book, standings, team)` → `side.form` { last, streak, standing }; `TeamForm` in `Rink.jsx`): "#4"
+  is `leagueRank` off the stored standings snapshot (`data/league/standings.json`, the morning ingest's
+  `refreshLeague`), then W / L oldest to latest, green / red, the games, the current streak and the points on the
+  hover. An overtime or shootout loss is an L (the rows' `result` is the box score's winner), so a streak can run
+  longer than the NHL's own code, which counts OT losses apart; checked 2026-12-12 against the standings: games and
+  wins match for all 32 teams; `__tests__/nhl-team-form.test.jsx`;
   **the 1 · 2 · 3 period badges beside the PP badge** (Vincent, 2026-11-10, after a look at shots by period: "a simple
   1, 2, 3 next to the player on the board colored in green / amber / red to define the match up (opposing team allows +
   own production)"; `PeriodBadges` in `Rink.jsx`, `.nhlx-rk-per`, `p.periods` from `periodRead(periodBook(rows, season), id,

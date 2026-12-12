@@ -1299,6 +1299,12 @@ td .nhlx-rk-slot.nhlx-rk-pt { font-size: 11px; padding: 0 5px; vertical-align: 0
 .nhlx-rk-facing { font: inherit; font-weight: 600; color: var(--primary); background: none; border: 0; padding: 0; cursor: pointer; }
 .nhlx-rk-facing:hover { text-decoration: underline; }
 .nhlx-rk-facing.is-static { color: var(--heading); cursor: default; text-decoration: none; }
+.nhlx-rk-form { display: inline-flex; align-items: center; gap: 6px; vertical-align: 1px; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.nhlx-rk-form-rank { color: var(--heading); }
+.nhlx-rk-form-last { display: inline-flex; gap: 2px; }
+.nhlx-rk-form-last i { font-style: normal; width: 1.25em; text-align: center; border-radius: 3px; line-height: 1.45; }
+.nhlx-rk-form-last i.is-w { color: var(--ok-fg); background: var(--ok-bg); }
+.nhlx-rk-form-last i.is-l { color: var(--bad-fg); background: var(--bad-bg); }
 /* Marks first, then the name; a name the marks leave no room for drops under them, and only one wider than the whole row is ellipsised. */
 .nhlx-rk-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3cqw 0.6cqw; min-width: 0; font-family: var(--font-display); font-weight: 700; font-size: max(12px, 3.3cqw); line-height: 1.1; white-space: nowrap; letter-spacing: -0.01em; }
 .nhlx-rk-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
