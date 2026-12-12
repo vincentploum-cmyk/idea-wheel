@@ -58,7 +58,7 @@ const fmtWhen = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTim
  * built here, or the state in between (`grading`: the first build under way).
  */
 function readNote(card, best, market, from, { stored = null, grading = false } = {}) {
-  const at = market === 'sog' ? '3+ SOG' : '1+ goal';
+  const at = market === 'sog' ? '3+ SOG' : market === 'pts' ? '1+ point' : '1+ goal';
   const on = readLabel(from).toLowerCase();
   if (grading) return `Reading from ${on}. Grading the season’s games against the saved runs for the first time, a minute or so; the green tab follows.`;
   if (!card && !stored) return `Reading from ${on}. The History tab’s scorecard says which read has predicted best; the green tab follows it.`;
@@ -161,9 +161,12 @@ export default function ShufflePanel() {
   const fromLabel = readLabel(from);
   // The Matchup column's tabs: the opponents' PropFinder tables as Matchups draws them above the rinks.
   const mTabs = useMemo(() => matchupTabs(data?.defense), [data]);
-  const mTab = matchupTabOf(matchupKey, mTabs, active);
+  // Points read the goals table in the Matchup column: PropFinder's defense table has no points column.
+  const mMarket = active === 'pts' ? 'g' : active;
+  const mTab = matchupTabOf(matchupKey, mTabs, mMarket);
   const final = rows.some((r) => r.final);
-  const statLabel = active === 'sog' ? 'shots' : 'goals';
+  const statLabel = active === 'sog' ? 'shots' : active === 'pts' ? 'points' : 'goals';
+  const mLabel = mMarket === 'sog' ? 'shots' : 'goals';
   // The board's λ is the projection column; the centre column shows only when the chance is read from somewhere else.
   const showCentre = from !== 'model';
   // Whose λ the board reads, per stat: the share of the study the graded nights say predicts best (`boardWeights` on the
@@ -194,7 +197,7 @@ export default function ShufflePanel() {
       <div className="ir-sh">
       <div className="ir-sh-head">
         <div>
-          <p className="nhlx-auto-meta">A bar for shots and one for goals. The list keeps the skaters whose chance of the bar holds over the floor, off the board’s own λ: the 3+ figure here is the board’s 3+ figure, and 5+ or 6+ is the same λ read further up. No price in the number; the break-even price sits under it.{data?.calibration ? ` The board’s chances are calibrated to what its stated chances have landed this season (${data.calibration.games} graded skater-games${data.calibration.to ? ` through ${data.calibration.to}` : ''}); hover a chance for the figure as stated.` : ''}</p>
+          <p className="nhlx-auto-meta">A bar for shots, one for goals and one for points (the run’s λ points read straight, uncalibrated: its own 1+ figure ran high at the top). The list keeps the skaters whose chance of the bar holds over the floor, off the board’s own λ: the 3+ figure here is the board’s 3+ figure, and 5+ or 6+ is the same λ read further up. No price in the number; the break-even price sits under it.{data?.calibration ? ` The board’s chances are calibrated to what its stated chances have landed this season (${data.calibration.games} graded skater-games${data.calibration.to ? ` through ${data.calibration.to}` : ''}); hover a chance for the figure as stated.` : ''}</p>
         </div>
         <div className="ir-sh-floor">
           <label>Keep skaters at <select className="nhlx-input nhlx-input-sm" value={floor} onChange={(e) => setFloors((f) => ({ ...f, [active]: Number(e.target.value) }))} aria-label={`The ${statLabel} floor`}>{FLOORS.map((f) => <option key={f} value={f}>{Math.round(f * 100)}%</option>)}</select> or better <small className="nhlx-auto-meta">({bar.label.toLowerCase()})</small></label>
@@ -207,7 +210,7 @@ export default function ShufflePanel() {
                 const what = k === 'model' ? modelTitle : k === 'modelOpp' ? 'The run’s goal λ with the opponent in it: his goal rate × what the opponent gives up at his position, his last five, his line and the pace, before the points step the board’s goal figure is read off. Shots stay on the board’s λ.' : k === 'study' ? 'The study’s plain-rate read: his blended rates, home ice, back-to-back and the opponent at his position' : `His average over his ${l.toLowerCase()} stored games as the λ`;
                 const sc = best?.scores?.[k];
                 return (
-                  <button key={k} type="button" role="tab" aria-selected={from === k} className={`nhlx-tab${from === k ? ' is-active' : ''}${best?.best === k ? ' is-best' : ''}`} onClick={() => setPicked(k)} title={sc ? `${what} · scorecard, ${active === 'sog' ? '3+ SOG' : '1+ goal'}: Brier ${sc.brier.toFixed(3)} over ${sc.n} skater-games this season${best.best === k ? ' (the best so far: the panel opens on it)' : ''}` : what}>
+                  <button key={k} type="button" role="tab" aria-selected={from === k} className={`nhlx-tab${from === k ? ' is-active' : ''}${best?.best === k ? ' is-best' : ''}`} onClick={() => setPicked(k)} title={sc ? `${what} · scorecard, ${active === 'sog' ? '3+ SOG' : active === 'pts' ? '1+ point' : '1+ goal'}: Brier ${sc.brier.toFixed(3)} over ${sc.n} skater-games this season${best.best === k ? ' (the best so far: the panel opens on it)' : ''}` : what}>
                     {l}{best?.best === k ? <i>best</i> : null}
                   </button>
                 );
@@ -267,7 +270,7 @@ export default function ShufflePanel() {
                   <thead>
                     <tr>
                       <th>Skater</th>
-                      <th title={`What the opponent allows a game to his position in ${statLabel}${mTab ? ` over ${mTab.text}` : ''} and PropFinder’s rank (1 = allows the most): the table above the rink on Matchups, on the tab picked above; the stored per-skater table stands in, named in the hover, for a team without one`}>Matchup</th>
+                      <th title={`What the opponent allows a game to his position in ${mLabel}${mTab ? ` over ${mTab.text}` : ''} and PropFinder’s rank (1 = allows the most): the table above the rink on Matchups, on the tab picked above; the stored per-skater table stands in, named in the hover, for a team without one`}>Matchup</th>
                       {showCentre ? <th className="is-num" title={`The λ ${statLabel} his chance is read from: ${fromLabel.toLowerCase()} (the board’s λ when he lacks the window)`}>Centre</th> : null}
                       <th className="is-num" title={`His chance of ${height}+ ${statLabel} and the break-even price under it`}>Chance at {height}+</th>
                       <th title="How often he reached the bar: his last ten stored games, and this season">Reached it</th>
@@ -278,29 +281,30 @@ export default function ShufflePanel() {
                   <tbody>
                     {survivors.length ? survivors.map(({ row: c, read: r }) => {
                       // The opponent at his position: PropFinder's table on the tab picked, else the study's per-skater table (named in the hover).
-                      const m = matchupOf(c, data.defense, mTab?.key, active);
-                      const league = LEAGUE_POS[c.pos]?.[active];
+                      const m = matchupOf(c, data.defense, mTab?.key, mMarket);
+                      const league = LEAGUE_POS[c.pos]?.[mMarket];
                       const tone = toneOf(m?.rank, m?.teams);
-                      const dec = m?.source === 'propfinder' || active === 'sog' ? 2 : 3;
+                      const dec = m?.source === 'propfinder' || mMarket === 'sog' ? 2 : 3;
                       const mTitle = !m ? `No defense table for ${c.opp} at ${c.pos}`
-                        : m.source === 'propfinder' ? `${c.opp} allows ${num(m.value, dec)} ${statLabel} a game to ${c.pos} over ${m.tab.text}, #${m.rank} of ${m.teams} · PropFinder’s table, the ${m.tab.label} tab above the rink on Matchups${m.tab.stored ? ' (this window rolled from the stored box scores, as PropFinder counts it)' : ''}`
-                        : `${c.opp} allows ${num(m.value, dec)} ${statLabel} per ${c.pos} a game, #${m.rank} of ${m.teams}${league != null ? ` (league ${num(league, dec)})` : ''} · the stored box scores, this season blended into last season’s, per skater at the position: ${c.opp} has no PropFinder ${m.missing && mTab ? `${mTab.label} ` : ''}table`;
-                      const lam = active === 'sog' ? c.lamS : c.lamG;
-                      const windows = `study ${num(active === 'sog' ? c.study?.lamS : c.study?.lamG)} · last 5 ${num(c.own?.l5?.[active])} · last 10 ${num(c.own?.l10?.[active])} · season ${num(c.own?.season?.[active])} (${c.own?.season?.n ?? 0} games)`;
+                        : m.source === 'propfinder' ? `${c.opp} allows ${num(m.value, dec)} ${mLabel} a game to ${c.pos} over ${m.tab.text}, #${m.rank} of ${m.teams} · PropFinder’s table, the ${m.tab.label} tab above the rink on Matchups${m.tab.stored ? ' (this window rolled from the stored box scores, as PropFinder counts it)' : ''}`
+                        : `${c.opp} allows ${num(m.value, dec)} ${mLabel} per ${c.pos} a game, #${m.rank} of ${m.teams}${league != null ? ` (league ${num(league, dec)})` : ''} · the stored box scores, this season blended into last season’s, per skater at the position: ${c.opp} has no PropFinder ${m.missing && mTab ? `${mTab.label} ` : ''}table`;
+                      const lam = active === 'sog' ? c.lamS : active === 'pts' ? c.points?.lam : c.lamG;
+                      const stD = active === 'sog' ? c.st?.dS : active === 'g' ? c.st?.dG : null;
+                      const windows = `${active === 'pts' ? '' : `study ${num(active === 'sog' ? c.study?.lamS : c.study?.lamG)} · `}last 5 ${num(c.own?.l5?.[active])} · last 10 ${num(c.own?.l10?.[active])} · season ${num(c.own?.season?.[active])} (${c.own?.season?.n ?? 0} games)`;
                       const grade = r.hit == null ? (c.final && c.actual === null ? ' is-dnp' : '') : r.hit ? ' is-hit' : ' is-miss';
                       return (
                         <tr key={c.id} className={`is-click${grade}`} onClick={() => open({ id: c.id, opp: c.opp, venue: c.venue, pos: c.pos, line: c.line, date })}>
                           <td>
                             <div className="nhlx-db-player">
                               <Headshot id={c.id} size={30} />
-                              <span><b>{c.name}<Flags c={c} stat={active} soft={false} /></b><small><span className={`nhlx-pos is-${String(c.pos || '').toLowerCase()}`} title={c.line ? `${c.pos}, line ${c.line} tonight${c.carried ? ' (carried from the last lineup)' : ''}` : `${c.pos || 'position unknown'}, no line slot in tonight’s lineup yet`}>{c.pos}{c.line || ''}</span> {c.team} · {c.venue === 'H' ? 'vs' : 'at'} {c.opp}{c.start ? ` · ${fmtTime(c.start)}` : ''}{c.carried ? ' · carried' : ''}</small></span>
+                              <span><b>{c.name}<Flags c={c} stat={mMarket} soft={false} /></b><small><span className={`nhlx-pos is-${String(c.pos || '').toLowerCase()}`} title={c.line ? `${c.pos}, line ${c.line} tonight${c.carried ? ' (carried from the last lineup)' : ''}` : `${c.pos || 'position unknown'}, no line slot in tonight’s lineup yet`}>{c.pos}{c.line || ''}</span> {c.team} · {c.venue === 'H' ? 'vs' : 'at'} {c.opp}{c.start ? ` · ${fmtTime(c.start)}` : ''}{c.carried ? ' · carried' : ''}</small></span>
                             </div>
                           </td>
                           <td>{m ? <span className={`ir-spot is-${tone}`} title={mTitle}>#{m.rank} {c.pos}</span> : <span className="ir-spot is-none" title={mTitle}>no table</span>}{m?.value != null ? <small className="nhlx-auto-meta" style={{ marginLeft: 6 }} title={mTitle}>{num(m.value, dec)}{m.source === 'stored' ? ' · stored' : ''}</small> : null}</td>
                           {showCentre ? <td className="is-num" title={`Board ${num(lam)} · ${windows}`}><b>{num(r.lambda)}</b>{r.fellBack ? <small>board’s</small> : null}</td> : null}
                           <td className="is-num is-lead" title={r.raw != null ? `The board's read as stated: ${pct(r.raw)}. Shown calibrated to what its stated chances have landed this season.` : undefined}><b>{pct(r.p)}</b><small>{r.fair}</small></td>
                           <td className="small">{r.cleared ? `${r.cleared.n} of last ${r.cleared.of}` : '—'}{r.season?.of ? <small className="nhlx-auto-meta"> · {pct(r.season.n / r.season.of)} this season ({r.season.of})</small> : null}</td>
-                          <td className="is-num" title={`${modelTitle} · ${windows}${c.st && c.stTeam && (active === 'sog' ? c.st.dS : c.st.dG) ? ` · special teams ${(active === 'sog' ? c.st.dS : c.st.dG) > 0 ? '+' : ''}${(active === 'sog' ? c.st.dS : c.st.dG).toFixed(2)} on his λ: ${c.team} should get about ${c.stTeam.ppFor.expected} power plays tonight (${c.stTeam.ppFor.usual} against an average opponent) and kill about ${c.stTeam.ppAgainst.expected} (${c.stTeam.ppAgainst.usual}); ${(active === 'sog' ? c.stTeam.shift.shots : c.stTeam.shift.goals) > 0 ? '+' : ''}${(active === 'sog' ? c.stTeam.shift.shots : c.stTeam.shift.goals).toFixed(2)} ${active === 'sog' ? 'shots' : 'power-play goals'} moved to the power-play units by slot (his slot ${Math.round(c.st.share * 100)}% of them), the side's total untouched` : ''}`}><b>{num(lam)}</b><small>{bar.unit}</small></td>
+                          <td className="is-num" title={`${modelTitle} · ${windows}${c.st && c.stTeam && stD ? ` · special teams ${stD > 0 ? '+' : ''}${stD.toFixed(2)} on his λ: ${c.team} should get about ${c.stTeam.ppFor.expected} power plays tonight (${c.stTeam.ppFor.usual} against an average opponent) and kill about ${c.stTeam.ppAgainst.expected} (${c.stTeam.ppAgainst.usual}); ${(active === 'sog' ? c.stTeam.shift.shots : c.stTeam.shift.goals) > 0 ? '+' : ''}${(active === 'sog' ? c.stTeam.shift.shots : c.stTeam.shift.goals).toFixed(2)} ${active === 'sog' ? 'shots' : 'power-play goals'} moved to the power-play units by slot (his slot ${Math.round(c.st.share * 100)}% of them), the side's total untouched` : ''}`}><b>{num(lam)}</b><small>{bar.unit}</small></td>
                           {final ? <td className="is-num nhlx-pk-got">{r.got === undefined ? <small>—</small> : r.got === null ? <small>DNP</small> : <><b>{r.got}</b><small>{bar.unit}</small></>}</td> : null}
                         </tr>
                       );

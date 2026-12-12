@@ -471,7 +471,16 @@
   The **shuffle** on its own tab (`#shuffle`, `components/nhl/ShufflePanel.jsx` with its own slate-date picker, the
   date riding on every card open; `GET /api/nhl/data/shuffle?date=` → `buildShuffle` in `picks.js`, which is
   `buildPicks(date, { withSkaters: true })` reshaped; the pure readers in `lib/nhl-data/shuffle-pure.js`): a bar for
-  shots (1+ … 8+, starts at 3+, floor 50%) and one for goals (1+ … 4+, 1+, 35%). Every skater of every game is read at every height off the board's own λ (`skaterRow`: lamS / lamG,
+  shots (1+ … 8+, starts at 3+, floor 50%) and one for goals (1+ … 4+, 1+, 35%). **A points bar** since 2026-12-12 (1+ … 3+, 1+, 50%;
+  Vincent: "add the points to the shuffle"): the run's λ points (`row.points.lam`, `pointsOf`) read as its Poisson tail,
+  uncalibrated (`lambdaOf` / `tailOf` for `pts`), his own windows counting goals + assists (`ownOf` → `pts`), the study
+  and Model · matchup reads standing in with the board's (they have no points), the Matchup column on the goals table
+  (`mMarket`, PropFinder has no points column), graded on the box row's `pts`. Not the run's own 1+ / 2+ figures: graded
+  Oct 10 – Dec 11 (14,278 skater-nights, `/api/nhl/data/shuffle?date=` against the stored rows), the run's 1+ landed as
+  stated to 60% but ran high above it (60-70% → 60%, 70-80% → 61%, 80%+ → 73%; Hughes read 97% on 12-12) while the λ's
+  tail held (70-80% → 72%; Brier 0.2134 against 0.2146; 2+ alike at 0.0798). **Open flag**: the parlay builder's points
+  legs and the rinks' 1P badge still read the run's 1+ as stated; proposed to Vincent to read them off the λ's tail too.
+  `__tests__/nhl-shuffle-points.test.js`. Every skater of every game is read at every height off the board's own λ (`skaterRow`: lamS / lamG,
   the study's λ beside them, `ownOf` = his last 5 / 10 / 20 and this season's mean shots and goals from the stored
   rows with how many of his last ten and of this season's games reached each height, the opponent's rank at his
   position, `heat`, `actual` once final), the chance at a height the Poisson tail of the λ (`chanceAt`: 3+ here is

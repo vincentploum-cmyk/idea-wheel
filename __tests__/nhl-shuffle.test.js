@@ -20,19 +20,19 @@ describe('the NHL shuffle', () => {
     expect(atPosition(rows, 'F').map((r) => r.id)).toEqual([1, 2, 4]);
     expect(atPosition(rows, 'G')).toEqual([]);
   });
-  test('two bars, shots 1 to 8 and goals 1 to 4, with their floors', () => {
-    expect(NHL_BARS.map((b) => [b.market, b.start, b.floor])).toEqual([['sog', 3, 0.5], ['g', 1, 0.35]]);
+  test('three bars, shots 1 to 8, goals 1 to 4 and points 1 to 3 (2026-12-12), with their floors', () => {
+    expect(NHL_BARS.map((b) => [b.market, b.start, b.floor])).toEqual([['sog', 3, 0.5], ['g', 1, 0.35], ['pts', 1, 0.5]]);
     expect(heightsOf(NHL_BARS[0])).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(HEIGHTS.g).toEqual([1, 2, 3, 4]);
     expect(READ_FROM.map(([k]) => k)).toEqual(['model', 'modelOpp', 'study', 'l5', 'l10', 'season']);
   });
   test('his own windows and how often he reached each height', () => {
     const own = ownOf(cur, prev);
-    expect(own.l5).toEqual({ sog: 3.2, g: 0.4, n: 5 });        // 3, 1, 4, 2, 6
-    expect(own.l10).toEqual({ sog: 3.1, g: 0.3, n: 10 });      // two of last season's 2s under the eight
-    expect(own.season).toEqual({ sog: 3.38, g: 0.38, n: 8 });
-    expect(own.cleared.l10).toEqual({ sog: [10, 9, 5, 4, 2, 1, 0, 0], g: [3, 0, 0, 0], n: 10 });   // the one-shot game fails 2+
-    expect(own.cleared.season).toEqual({ sog: [8, 7, 5, 4, 2, 1, 0, 0], g: [3, 0, 0, 0], n: 8 });
+    expect(own.l5).toMatchObject({ sog: 3.2, g: 0.4, n: 5 });        // 3, 1, 4, 2, 6
+    expect(own.l10).toMatchObject({ sog: 3.1, g: 0.3, n: 10 });      // two of last season's 2s under the eight
+    expect(own.season).toMatchObject({ sog: 3.38, g: 0.38, n: 8 });
+    expect(own.cleared.l10).toMatchObject({ sog: [10, 9, 5, 4, 2, 1, 0, 0], g: [3, 0, 0, 0], n: 10 });   // the one-shot game fails 2+
+    expect(own.cleared.season).toMatchObject({ sog: [8, 7, 5, 4, 2, 1, 0, 0], g: [3, 0, 0, 0], n: 8 });
     // Two games this season: no season window yet; the rest from last season.
     const thin = ownOf(cur.slice(0, 2), prev);
     expect(thin.season).toBeNull();
