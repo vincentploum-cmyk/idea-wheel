@@ -971,6 +971,12 @@
   the tweet's lineup graphic (OCR)"). The usual timing rules stand: a 4:42 PM card still loses to a 5:34 PM preview
   update until the warm-up window. The response's `pictures` lists what each candidate gave.
   `__tests__/nhl-lineup-image.test.js` (the 11-07 and 11-04 SEA cards' words as read, `__tests__/fixtures/ocr-sea-lineup-*.json`).
+  **An initial joined to the surname reads as the spaced form** (`cleanToken` in `gamedaytweets.js`, 2026-12-12: Vincent,
+  "Lineups are not correct": @darraghfla's FLA morning skate wrote "B.Tkachuk - Bennett - M.Tkachuk", the line matched
+  Bennett alone and was dropped, so the third and fourth lines sat a slot high on the rink; "B.Tkachuk" is now "B. Tkachuk").
+  **A hyphenated first name's surname as written matches too** (`rosterMatcher`: "Charle-Edouard D'Astous" was filed
+  under "edouard dastous" only, so TBL's "D’Astous-Carlson" left him unread; his written surname is a second key).
+  Still unread: a four-name forward row ("Jedlicka – Kelly – O'Connor – MacKinnon", COL by sweater colour) joins two names.
   **Lines written with full stops and jersey nicknames read too** (`splitNames`, `JERSEY` in `gamedaytweets.js`; VAN vs TOR,
   2026-10-31: @BatchHockey's warm-up tweet "DeBrusk. EP40. Boeser." read as nothing and the rink stood on the preview): a
   dash-less line ending in a full stop splits on them (a lone initial joins the next name), and "EP40" is the roster

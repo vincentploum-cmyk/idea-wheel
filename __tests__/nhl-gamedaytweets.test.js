@@ -303,3 +303,30 @@ describe('lines written with full stops and jersey nicknames', () => {
     expect(lines.defense[0][0].id).toBe(VAN[12].id); // the defenseman, #25
   });
 });
+
+// @darraghfla's FLA morning skate, 2026-12-12: "B.Tkachuk - Bennett - M.Tkachuk" (an initial joined to the surname)
+// matched nobody, the line was dropped and the third and fourth lines moved up a slot on the rink.
+describe('an initial joined to the surname', () => {
+  test('"B.Tkachuk" reads as "B. Tkachuk", and the lines keep their slots', () => {
+    const roster = [['Carter Verhaeghe', 'LW'], ['Aleksander Barkov', 'C'], ['Sam Reinhart', 'RW'], ['Brady Tkachuk', 'LW'], ['Sam Bennett', 'C'], ['Matthew Tkachuk', 'RW'],
+      ['Eetu Luostarinen', 'LW'], ['Anton Lundell', 'C'], ['Brad Marchand', 'RW'], ['Garnet Hathaway', 'RW'], ['Lars Eller', 'C'], ['Sandis Vilmanis', 'RW'],
+      ['Gustav Forsling', 'D'], ['Aaron Ekblad', 'D'], ['Niko Mikkola', 'D'], ['Seth Jones', 'D'], ['Uvis Balinskis', 'D'], ['Dmitry Kulikov', 'D']].map(([name, pos], i) => ({ id: i + 1, name, pos }));
+    expect(splitNames('B.Tkachuk - Bennett - M.Tkachuk')).toEqual(['B. Tkachuk', 'Bennett', 'M. Tkachuk']);
+    const text = '#FlaPanthers lines during morning skate in Detroit:\nVerhaeghe - Barkov - Reinhart\nB.Tkachuk - Bennett - M.Tkachuk\nLuostarinen - Lundell - Marchand\nHathaway - Eller - Vilmanis\nForsling - Ekblad\nMikkola - Jones\nBalinskis - Kulikov';
+    const lines = parseLineTweet(text, roster);
+    expect(lines.forwards.map((l) => l.map((p) => p.name).join(' - '))).toEqual([
+      'Carter Verhaeghe - Aleksander Barkov - Sam Reinhart', 'Brady Tkachuk - Sam Bennett - Matthew Tkachuk',
+      'Eetu Luostarinen - Anton Lundell - Brad Marchand', 'Garnet Hathaway - Lars Eller - Sandis Vilmanis']);
+    expect(lines.defense).toHaveLength(3);
+    expect([...lines.forwards.flat(), ...lines.defense.flat()].every((p) => p.id != null)).toBe(true);
+  });
+});
+
+// TBL's warm-up pairs, 2026-12-12: "D’Astous-Carlson" left Charle-Edouard D'Astous unmatched (the hyphenated first name
+// split him into "charle" + "edouard dastous").
+test('a hyphenated first name: the surname as written matches', () => {
+  const match = rosterMatcher([{ id: 1, name: "Charle-Edouard D'Astous", pos: 'D' }, { id: 2, name: 'John Carlson', pos: 'D' }]);
+  expect(match('D’Astous', 'D')).toMatchObject({ id: 1 });
+  expect(match('C. D’Astous', 'D')).toMatchObject({ id: 1 });
+  expect(match('Charle-Edouard D’Astous', 'D')).toMatchObject({ id: 1 });
+});
