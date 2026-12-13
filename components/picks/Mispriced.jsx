@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { fmtOdds } from '@/lib/nfl/odds';
 import { mispricedView, mispricedRows } from '@/lib/picks/mispriced';
+import { useNow } from '@/components/site/use-now';
 
 // The Mispriced tab, shared by the NFL, NBA and NHL pages (Vincent, 2026-12-13: "compare the price of the books with the
 // projected %"): every priced line of a game not yet started where the board's chance beats the chance the price implies,
@@ -11,7 +12,8 @@ import { mispricedView, mispricedRows } from '@/lib/picks/mispriced';
 
 const pct = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 const pts = (v) => (v == null ? '—' : `${v >= 0 ? '+' : '−'}${(Math.abs(v) * 100).toFixed(1)}`);
-const SIDES = [['all', 'All'], ['over', 'Overs'], ['under', 'Unders'], ['yes', 'Yes']];
+// The yes / no bets (no number to go over or under) are named per sport: the NFL's touchdown bets, the NHL's goal scorer.
+const SIDES = (yesLabel) => [['all', 'All'], ['over', 'Overs'], ['under', 'Unders'], ['yes', yesLabel]];
 const EDGES = [[0, 'Any edge'], [0.03, '3+'], [0.05, '5+'], [0.1, '10+']];
 const PAGE = 100;
 /** Ours this far off the books' no-vig chance: the row says to check the news before the price. */
@@ -27,20 +29,22 @@ function Pills({ label, items, value, onPick }) {
   );
 }
 
-export default function Mispriced({ rows, logoOf, record = null, empty = 'No priced line on a game still to start.', now = null }) {
+export default function Mispriced({ rows, logoOf, record = null, empty = 'No priced line on a game still to start.', now = null, yesLabel = 'Yes/no' }) {
   const [side, setSide] = useState('all');
   const [minEdge, setMinEdge] = useState(0.03);
   const [market, setMarket] = useState('all');
   const [alts, setAlts] = useState(false);
   const [shown, setShown] = useState(PAGE);
-  const live = useMemo(() => { const t = now ?? Date.now(); return (rows || []).filter((r) => !(r.start && Date.parse(r.start) <= t)); }, [rows, now]);
+  const tick = useNow();
+  const t = now ?? tick;   // until the clock is read (the first render), every row stands
+  const live = useMemo(() => (t == null ? rows || [] : (rows || []).filter((r) => !(r.start && Date.parse(r.start) <= t))), [rows, t]);
   const markets = useMemo(() => {
     const m = new Map();
     for (const r of live) if (r.edge > 0 && !m.has(r.market)) m.set(r.market, r.label || r.market);
     return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1]));
   }, [live]);
   const view = useMemo(() => mispricedView(live, { minEdge, side, market, alts }), [live, minEdge, side, market, alts]);
-  const sides = SIDES.filter(([k]) => k === 'all' || live.some((r) => r.side === k));
+  const sides = SIDES(yesLabel).filter(([k]) => k === 'all' || live.some((r) => r.side === k));
   const list = view.slice(0, shown);
   return (
     <>
@@ -103,7 +107,7 @@ export default function Mispriced({ rows, logoOf, record = null, empty = 'No pri
 }
 
 /** The NFL / NBA tab: the rows read off the board on the page (`labelOf` the sport's market names). */
-export function BoardMispriced({ board, labelOf, logoOf, record = null }) {
+export function BoardMispriced({ board, labelOf, logoOf, record = null, yesLabel = 'Yes/no' }) {
   const rows = useMemo(() => (board ? mispricedRows(board, { labelOf }) : []), [board, labelOf]);
-  return <Mispriced rows={rows} logoOf={logoOf} record={record} empty={board ? 'No priced line on a game still to start.' : 'Loading…'} />;
+  return <Mispriced rows={rows} logoOf={logoOf} record={record} yesLabel={yesLabel} empty={board ? 'No priced line on a game still to start.' : 'Loading…'} />;
 }

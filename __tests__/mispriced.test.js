@@ -117,12 +117,16 @@ describe('the Mispriced table', () => {
       { id: 'y|1', key: 'y', player: 'Small Edge', team: 'AAA', opp: 'BBB', venue: 'A', pos: 'D', start: '2099-01-01T00:00:00Z', market: 'sog', label: 'Shots', line: 1.5, side: 'over', main: true, p: 0.51, odds: 100, implied: 0.5, noVig: null, edge: 0.01, ev: 0.02, book: null },
       { id: 'z|1', key: 'z', player: 'Started', team: 'AAA', opp: 'BBB', venue: 'A', pos: 'D', start: '2000-01-01T00:00:00Z', market: 'sog', label: 'Shots', line: 1.5, side: 'over', main: true, p: 0.9, odds: 100, implied: 0.5, edge: 0.4, ev: 0.8 },
     ];
-    const html = renderToStaticMarkup(React.createElement(Mispriced, { rows, record: 'Graded: a test record.' }));
+    const html = renderToStaticMarkup(React.createElement(Mispriced, { rows, record: 'Graded: a test record.', now: Date.parse('2026-12-13T12:00:00Z') }));
     expect(html).toContain('Big Edge');
     expect(html).not.toContain('Small Edge');
     expect(html).not.toContain('Started');
     expect(html).toContain('Graded: a test record.');
     expect(html).toContain('+10.0');
     expect(html).toContain('o2.5');
+    // The yes / no pill is named per sport, and drawn only with such a row on the board.
+    const yes = [{ ...rows[0], id: 'g|1', side: 'yes', market: 'anytime_td', label: 'Anytime TD', line: 0.5 }];
+    expect(renderToStaticMarkup(React.createElement(Mispriced, { rows: yes, yesLabel: 'TD scorer', now: Date.parse('2026-12-13T12:00:00Z') }))).toContain('TD scorer');
+    expect(html).not.toContain('Yes/no');
   });
 });

@@ -82,7 +82,7 @@ describe('the Tendencies lean', () => {
       { id: 'a', game: '1', start: '2099-01-01T18:00:00Z', team: 'MIA', opp: 'CHI', home: true, key: 'a', player: 'A Receiver', pos: 'WR', market: 'receptions', side: 'under', line: 2.5, odds: -143, book: 'Betano', books: 20, fair: 0.596, read: 0.708, implied: 0.588, edge: 0.12, lean: 1.75 },
       { id: 'b', game: '2', start: '2000-01-01T18:00:00Z', team: 'NYJ', opp: 'DEN', home: false, key: 'b', player: 'Started Man', market: 'rec_yds', side: 'over', line: 30.5, odds: -110, fair: 0.5, read: 0.6, implied: 0.524, edge: 0.076, lean: 1 },
     ];
-    const html = renderToStaticMarkup(React.createElement(NflLeans, { board: { leans } }));
+    const html = renderToStaticMarkup(React.createElement(NflLeans, { board: { leans }, now: Date.parse('2026-12-13T12:00:00Z') }));
     expect(html).toContain('A Receiver');
     expect(html).toContain('u2.5');
     expect(html).toContain('-143');

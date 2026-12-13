@@ -231,7 +231,8 @@ describe('the minutes and the defaults', () => {
   });
   test('the defaults are the board as it was; the NBA’s cocktail is its own', () => {
     expect(COCKTAIL_DEFAULTS).toMatchObject({ windows: null, hitWeights: WEIGHTS, matchupK: 0, ladderModel: 0.5, empK: 0, spreadA: 0, factorMax: FACTOR_MAX, scope: 'all', volume: true, pull: null });
-    expect(nbaBoard().COCKTAIL).toMatchObject({ ...COCKTAIL, recipe: { ...RECIPE, outRule: 'overlap', out: STAR_OUT_TRIMMED }, lineupOuts: true, ceilingOut: true, withoutSplit: false, pull: null });
+    // `reach: 0` since #237 (2026-12-10): `reachBy` had left 0.3 on PRA, steals and blocks.
+    expect(nbaBoard().COCKTAIL).toMatchObject({ ...COCKTAIL, recipe: { ...RECIPE, outRule: 'overlap', out: STAR_OUT_TRIMMED }, lineupOuts: true, ceilingOut: true, withoutSplit: false, pull: null, reach: 0 });
     expect(nbaBoard().COCKTAIL).toMatchObject(SITE);
     expect(nbaBoard({}).COCKTAIL).toEqual(COCKTAIL_DEFAULTS);
     // The NFL board's tables carry its own damping since the backtest of 2026-11-01 (lib/nfl/picks.js COCKTAIL, k = 8).

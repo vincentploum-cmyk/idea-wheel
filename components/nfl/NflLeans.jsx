@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { teamLogo } from '@/lib/nfl/teams';
 import { fmtOdds } from '@/lib/nfl/odds';
 import { LEAN, LEAN_RECORD } from '@/lib/nfl/tendencies';
+import { useNow } from '@/components/site/use-now';
 
 // The Lean tab (Vincent, 2026-12-13: "The season is almost done and you are telling me to wait"): Team Tendencies' lean on
 // the week's yards / volume lines (lib/nfl/tendencies.js, `board.leans`), the side it leans, the best book's price for it,
@@ -32,9 +33,11 @@ function Record() {
   );
 }
 
-export default function NflLeans({ board }) {
+export default function NflLeans({ board, now: at = null }) {
   const [kind, setKind] = useState('all');
-  const rows = useMemo(() => { const now = Date.now(); return (board?.leans || []).filter((r) => !(r.start && Date.parse(r.start) <= now) && (kind === 'all' || r.side === kind)); }, [board, kind]);
+  const tick = useNow();
+  const now = at ?? tick;   // null on the first render: every row stands until the clock is read
+  const rows = useMemo(() => (board?.leans || []).filter((r) => !(now != null && r.start && Date.parse(r.start) <= now) && (kind === 'all' || r.side === kind)), [board, kind, now]);
   return (
     <>
       <p className="nhlx-auto-meta ir-bd-legend">

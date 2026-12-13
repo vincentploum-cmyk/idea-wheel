@@ -143,7 +143,8 @@ describe('on the board and the shuffle', () => {
 
 describe('the site’s cocktail', () => {
   test('reach 0.3 toward his ceiling (off for points, rebounds, assists and threes), none toward his floor, PropFinder’s rank counted at gp / (gp + 10)', () => {
-    expect(COCKTAIL).toMatchObject({ reach: 0.3, reachDown: 0, reachK: 10 });
+    // The site's reach is 0 since #237 (2026-12-10: `reachBy` had left 0.3 on PRA, steals and blocks); the read itself, below, at 0.3.
+    expect(COCKTAIL).toMatchObject({ reach: 0, reachDown: 0, reachK: 10 });
     // Rebounds read it until 2026-12-02 (the ceiling is off for points, rebounds, assists and threes since: `reachBy`).
     const site = nbaBoard(COCKTAIL_BEFORE_COUNT_SHAPE);
     const now = nbaBoard().ladderOf(streaky, { market: 'reb', season: 2026, lines: [3.5], env: 1.013, reach: reachOf({ value: 10.6, rank: 2 }, 30, { gp: 5, k: COCKTAIL.reachK }) })[0];

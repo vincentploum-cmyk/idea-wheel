@@ -32,7 +32,7 @@ export default function MispricedPanel() {
   return (
     <section className="nhlx-pk" aria-label="Mispriced">
       <p className="nhlx-auto-sub">{data.date} · {data.games?.length ?? 0} games{data.book ? ` · the book’s lines on ${data.book.withSog} shooters and ${data.book.withGoal} scorers` : ''}</p>
-      <Mispriced rows={data.mispriced || []} logoOf={teamLogo} record={recordOf(data.reliable)} empty={data.mispriced ? 'No priced line on a game still to start.' : 'Tonight’s picks carry no prices yet.'} />
+      <Mispriced rows={data.mispriced || []} logoOf={teamLogo} yesLabel="Goal scorer" record={recordOf(data.reliable)} empty={data.mispriced ? 'No priced line on a game still to start.' : 'Tonight’s picks carry no prices yet.'} />
     </section>
   );
 }

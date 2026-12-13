@@ -54,7 +54,7 @@
   compare the price of the books with the projected %"): `#mispriced` on the NFL (after Lean), the NBA (after PRA) and the NHL
   (after Best bets). One table, `components/picks/Mispriced.jsx`: every priced line of a game still to start where the
   chance the board prints beats the best price's implied chance — Price (book, else the books' count), Book %, No-vig (both
-  sides priced), Ours, Edge (points), EV; pills All / Overs / Unders / Yes and Any edge / 3+ (default) / 5+ / 10+, a market
+  sides priced), Ours, Edge (points), EV; pills All / Overs / Unders / the yes-no bets (`yesLabel`: TD scorer on the NFL, Goal scorer on the NHL, Yes/no on the NBA; Vincent, 2026-12-13, on "Yes": "WHAT?") and Any edge / 3+ (default) / 5+ / 10+, a market
   select, an Alternate lines box (main lines only by default), 100 rows then "Show all". **Check news** under Ours when ours is
   `NEWS_GAP` 0.25+ off the no-vig chance (on the NFL's week 14, 60 of the 695 main rows with a no-vig: back-ups now starting).
   Each page sets a graded-record line above the table: the NFL's (weeks 6–14, edges over the price −16.9%), the NBA's (the
