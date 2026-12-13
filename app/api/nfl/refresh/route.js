@@ -1,6 +1,6 @@
 import { authorize, DATE_RE } from '@/lib/nhl-data/util';
 import { readJson, writeJson } from '@/lib/nhl-store';
-import { resolveWeek, ensureSchedule, ensureInjuries, pullPropfinderWeek, boardFor } from '@/lib/nfl/store';
+import { resolveWeek, ensureSchedule, ensureInjuries, pullPropfinderWeek, boardFor, logLeans } from '@/lib/nfl/store';
 import { todayET, addDays } from '@/lib/nfl/week';
 import { injuryChanges } from '@/lib/picks/injury-diff';
 import { scheduledSlotDone } from '@/lib/scheduler';
@@ -67,7 +67,11 @@ async function handle(request) {
       const inj = await ensureInjuries(wk, { force: true, schedule });
       out.injuries = inj.feed ? { at: inj.feed.at, fetched: inj.fetched, rows: inj.feed.rows.length } : { fetched: false };
     }
-    if (auth.ok && only !== 'schedule') out.propfinder = await pullPropfinderWeek(wk, { force: url.searchParams.get('force') === '1' });
+    if (auth.ok && only !== 'schedule') {
+      out.propfinder = await pullPropfinderWeek(wk, { force: url.searchParams.get('force') === '1' });
+      // The Tendencies lean on the new pull, logged before each kickoff (lib/nfl/store.js logLeans).
+      try { out.leans = await logLeans(wk); } catch (err) { console.warn('[nfl] leans log failed:', err.message); out.leans = { error: err.message }; }
+    }
     return Response.json({ ok: true, ...out }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     console.error('[nfl] refresh failed:', err);

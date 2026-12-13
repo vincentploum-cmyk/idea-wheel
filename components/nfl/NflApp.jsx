@@ -10,6 +10,7 @@ import { useHashTab } from '@/components/site/hash-tab';
 import { weekLabel, shiftWeek } from '@/lib/nfl/week';
 import { NflMatchups, NflList, NflBigGames, NflTightEnds } from './NflBoards';
 import NflSources from './NflSources';
+import NflLeans from './NflLeans';
 import NflPlayer from './NflPlayer';
 import PlayerSearch from '@/components/picks/PlayerSearch';
 import { nflSearchList } from '@/lib/picks/player-search';
@@ -27,6 +28,7 @@ const fmtDay = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { wee
 // The tabs as pills, a sportsbook's games page the form (Vincent, the same day).
 const TABS = [
   ['matchups', 'Games'],
+  ['lean', 'Lean'],
   ['tds', 'TDs'],
   ['passing', 'Pass Yards'],
   ['receiving', 'Receiving Yards'],
@@ -35,7 +37,7 @@ const TABS = [
   ['big', 'Big games'],
   ['sources', 'Data sources'],
 ];
-const LIST_TABS = [['matchups', null], ['tds', 'td'], ['passing', 'passing'], ['receiving', 'receiving'], ['rushing', 'rushing'], ['te', 'te'], ['big', 'big']];
+const LIST_TABS = [['matchups', null], ['lean', 'lean'], ['tds', 'td'], ['passing', 'passing'], ['receiving', 'receiving'], ['rushing', 'rushing'], ['te', 'te'], ['big', 'big']];
 const TAB_KEYS = TABS.map(([key]) => key);
 const keyOf = (w) => (w ? `${w.season}|${w.week}|${w.type}` : '');
 
@@ -162,7 +164,7 @@ export default function NflApp({ email }) {
                 {head()}
                 {injNote()}
                 {err ? <div className="nhlx-alert">{err}</div> : null}
-                {mounted(key) ? (board ? (kind === 'big' ? <NflBigGames board={board} /> : kind === 'te' ? <NflTightEnds board={board} /> : kind ? <NflList board={board} kind={kind} /> : <NflMatchups board={board} />) : !err ? <div className="nhlx-empty">Loading the week…</div> : null) : null}
+                {mounted(key) ? (board ? (kind === 'lean' ? <NflLeans board={board} /> : kind === 'big' ? <NflBigGames board={board} /> : kind === 'te' ? <NflTightEnds board={board} /> : kind ? <NflList board={board} kind={kind} /> : <NflMatchups board={board} />) : !err ? <div className="nhlx-empty">Loading the week…</div> : null) : null}
               </section>
             </div>
           </section>

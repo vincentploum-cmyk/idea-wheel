@@ -1,5 +1,5 @@
 import { authorize, DATE_RE } from '@/lib/nhl-data/util';
-import { resolveWeek, boardFor } from '@/lib/nfl/store';
+import { resolveWeek, boardFor, queueLeanLog } from '@/lib/nfl/store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -16,6 +16,8 @@ export async function GET(request) {
   try {
     const wk = await resolveWeek({ date: date || undefined, season: url.searchParams.get('season'), week: url.searchParams.get('week'), type: url.searchParams.get('type') });
     const board = await boardFor(wk, { refresh: url.searchParams.get('refresh') !== '0' });
+    // The Tendencies lean's pre-game log (lib/nfl/store.js logLeans), at most every ten minutes a week.
+    try { queueLeanLog(wk, board); } catch (err) { console.warn('[nfl] leans log failed:', err?.message || err); }
     return Response.json(board, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (err) {
     console.error('[nfl] board failed:', err);

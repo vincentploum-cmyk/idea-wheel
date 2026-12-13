@@ -10,7 +10,7 @@ describe('NFL PropFinder pages', () => {
     const get = async (path) => { asked.push(path); if (path.startsWith('/NFL/role-matchups')) return ROLE; throw new Error('404'); };
     const out = await fetchSamples({ slateAbbrs: [], byAbbr: {}, at: '2026-11-08T14:00:00Z', season: 2026, week: 10, get, env: {} });
     expect(asked).toEqual(['/NFL/role-matchups?season=2026', '/NFL/coverage/receiver-splits?season=2026', '/NFL/td-matchups?teamWindow=Season2026&playerYear=2026',
-      '/NFL/td-matchups?teamWindow=Season2026&playerYear=2026&allSplitTypes=true&skipSplits=true', '/NFL/wr-cb-matchups?season=2026&week=10',
+      '/NFL/td-matchups?teamWindow=Season2026&playerYear=2026&allSplitTypes=true&skipSplits=true', '/NFL/wr-cb-matchups?season=2026&week=10', '/NFL/wr-cb-matchups?season=2026&week=11',
       '/NFL/team-share?position=All&period=Full&season=2026&count=season', '/NFL/milestones?category=receivingYards', '/NFL/rushing/slate-board?season=2026', '/NFL/coverage/teams?season=2026',
       '/NFL/coverage/qb-splits?season=2026', '/NFL/edges/board?market=all', expect.stringMatching(/^\/nfl\/props\?.*overUnder=over&.*limit=500$/), expect.stringMatching(/^\/nfl\/props\?.*overUnder=under&.*limit=500$/),
       '/NFL/player-season-totals?&season=2026&seasonType=REG&positions=FB%2CQB%2CRB%2CTE%2CWR', '/NFL/stat-weeks?season=2026',
@@ -24,9 +24,10 @@ describe('NFL PropFinder pages', () => {
     const out = await fetchSamples({ slateAbbrs: [], byAbbr: {}, at: '2026-11-08T14:00:00Z', season: 2026, get: async () => { throw new Error('PropFinder 401'); }, env: {} });
     expect(out.roleMatchups).toMatchObject({ error: 'PropFinder 401', sample: null });
     expect(out.roleMatchups.data).toBeUndefined();
-    expect(Object.keys(out)).toEqual(['roleMatchups', 'coverageReceiverSplits', 'tdMatchups', 'tdMatchupsAllSplits', 'wrCbMatchups', 'teamShare', 'milestonesReceivingYards', 'rushingSlateBoard', 'coverageTeams', 'coverageQbSplits', 'edgesBoard', 'propsOver', 'propsUnder', 'playerSeasonTotals', 'statWeeks', 'teamDefenseOpponent', 'teamDefenseTeam', 'teamDefenseOpponentL3', 'alignmentBoard', 'firstTdMatchups', 'propsFirstTd', 'trenchTeams', 'defenseFunnels', 'tendencies', 'coveragePlayers', 'coverageTeamsPrior', 'coverageReceiverSplitsPrior', 'rushingSlateBoardPrior', 'trenchTeamsPrior', 'defenseFunnelsPrior', 'tendenciesPrior']);
+    expect(Object.keys(out)).toEqual(['roleMatchups', 'coverageReceiverSplits', 'tdMatchups', 'tdMatchupsAllSplits', 'wrCbMatchups', 'wrCbMatchupsNext', 'teamShare', 'milestonesReceivingYards', 'rushingSlateBoard', 'coverageTeams', 'coverageQbSplits', 'edgesBoard', 'propsOver', 'propsUnder', 'playerSeasonTotals', 'statWeeks', 'teamDefenseOpponent', 'teamDefenseTeam', 'teamDefenseOpponentL3', 'alignmentBoard', 'firstTdMatchups', 'propsFirstTd', 'trenchTeams', 'defenseFunnels', 'tendencies', 'coveragePlayers', 'coverageTeamsPrior', 'coverageReceiverSplitsPrior', 'rushingSlateBoardPrior', 'trenchTeamsPrior', 'defenseFunnelsPrior', 'tendenciesPrior']);
     // Without a week the week's route is not asked (a 'no week' note).
     expect(out.wrCbMatchups.error).toBe('no week');
+    expect(out.wrCbMatchupsNext.error).toBe('no week');
   });
   test('the env still names extra routes to sample (not kept)', async () => {
     const out = await fetchSamples({ slateAbbrs: [], byAbbr: {}, at: '2026-11-08T14:00:00Z', season: 2026, get: async () => [{ a: 1 }], env: { PROPFINDER_NFL_SAMPLE_PATHS: 'wrcb=/NFL/x' } });

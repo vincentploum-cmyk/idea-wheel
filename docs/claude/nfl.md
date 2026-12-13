@@ -340,6 +340,22 @@
   55 → 61 on 2026), a back's rushing (68 → 58 → 62) and a quarterback's rushing (69 → 54 → 59, still over on 2026); the ladder and
   the floor / ceiling read it, the outliers keep the pool's. The touchdown list lands (top six 63 → 65% on 2026). The replay's dump
   carries each row's rungs (`tiers`, `floor`, `ceiling`).
+- **The Lean tab: Team Tendencies on the board** (Vincent, 2026-12-13: "The season is almost done and you are telling me to
+  wait"; the audit below). `lib/nfl/tendencies.js` (pure): `tendTeams` reads the `tendencies` page into the digest's `tend`
+  (`digestPages`, `DIGEST_V` 2: a stored digest of another version is rebuilt once, `cfg.digestVersion` in `withPages`);
+  `leanOf` = passing (rec yds, receptions, pass yds / att / cmp / TDs): (16.5 − his offense's PROE rank) / 16 + (the defense's
+  EPA-a-pass rank − 16.5) / 16; rushing (yds, att): the PROE term reversed + the EPA-a-rush rank. `leanRows` (on `board.leans`,
+  `makeBuild`): every main line of the pull's props (`pf.data.players[].props`, both sides, best book each side, the no-vig
+  `fair`) with |lean| ≥ `LEAN.strong` 0.75 on the side it leans, 2+ books, no-vig 20–80%, out players and finals left out;
+  `read` = σ(logit(no-vig) + `LEAN.c` 0.285 × lean) (fitted on weeks 11–14 pooled), `edge` = read − the best price's implied.
+  **Graded off a pre-game log** (a week's stored pull is overwritten by Tuesday's with next week's lines): `logLeans` writes
+  `nfl/<season>/<wk>/leans.json` after every pull (the refresh route's `leans`) and from the board's route at most every 10
+  minutes (`queueLeanLog`), a game taking the newest rows until kickoff and never after (`mergeLeanLog`); `GET /api/nfl/leans`
+  (`leansReport`: every logged row against the stored box score at its line, `leanSummary` overall / overs / unders / pass /
+  rush, by week; `?rows=0`; POST logs now). The page's **Lean** tab (`components/nfl/NflLeans.jsx`, second pill): the games
+  still to start, All / Unders / Overs, price and book, no-vig, read, edge, lean, the logged record and the audit's.
+  `__tests__/nfl-leans.test.js`. WR vs CB: `wrCbMatchupsNext` asks `{nextWeek}` (lib/picks/propfinder.js fills it) so
+  Tuesday's pull keeps the coming week's pairings before its games.
 - **PropFinder's kept pages graded** (Vincent, 2026-12-13: "Then we are not using all propfinder data";
   `docs/audits/2026-12-13-nfl-propfinder-pages.md`, `tools/audit/nfl_pf_ratings.py`, `nfl_pf_ratings_fit.py`, `nfl_pf_pages.py`
   on the week exports and the scorecard rows). A week's stored pages are the next week's games, pulled the Tuesday before:

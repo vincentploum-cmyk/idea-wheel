@@ -53,9 +53,11 @@ move together, and the feature's form was set by hand (only its weight was fitte
   pairing "historical-pregame-snapshot-unavailable"). Never usable as stored; the route needs the next week.
 - The props lists hold the first 500 a side of 640–650 (`totalCount`); the rest needs the page's `cursor`.
 
-## Not changed (Vincent's call)
+## Shipped (Vincent, the same day: "The season is almost done and you are telling me to wait")
 
-1. Log Team Tendencies' lean beside every priced NFL prop as a shadow read (no number on the board moves) and grade it
-   weekly; promote it to the board's chance once 8+ weeks hold.
-2. Fix the WR vs CB pull to ask the upcoming week, then grade it.
-3. The board selection proposal (the book anchor) stands for the stated chance; this lean would ride on top of it.
+- The lean on the board: the **Lean** tab lists every main line whose lean reaches 0.75, on that side, at the best book's
+  price, with the books' no-vig chance moved by 0.285 × the lean (fitted on all four weeks pooled; left out a week at a time
+  it beat the price on weeks 11 and 14, level on 13, a little worse on 12). Built from the pull's both-sided props, not the
+  500-a-side list. Logged before each kickoff and graded (`GET /api/nfl/leans`). `docs/claude/nfl.md`, "The Lean tab".
+- WR vs CB: the pull also asks the coming week (`wrCbMatchupsNext`).
+- Not done: the book anchor on the board's own chances (the board selection audit) stays Vincent's call.
