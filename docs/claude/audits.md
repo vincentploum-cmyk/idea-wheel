@@ -385,6 +385,10 @@
   2026-12-06): 2026's 180 played games with DraftKings' closing lines from ESPN. A season-form points model lost to the line
   on every measure (team points 7.6 against 7.0, the spread called 47%). Shipped: the game row's expected score is the line's,
   with the touchdown engine's touchdowns; no model score of our own.
+- The NFL board's shown plays (`docs/audits/2026-12-13-nfl-board-selection.md`, `tools/audit/nfl-board-selection.mjs`;
+  Vincent, 2026-12-13): the tables' 4,133 plays of weeks 6–14 said 38.8% and landed 26.7%; the NFL prints as stated (no
+  calibration, no book anchor) and beside the price our chance weighs 0 on yards lines. Proposed, not shipped: the anchor
+  pooled by group (the shown plays 27.9% said, 25.8% landed, walk-forward).
 - This season: PropFinder's "allows a lot" and home / away (`docs/audits/2026-11-25-nhl-home-away-and-allows.md`,
   `tools/predictors/pf_allows.py` on the site's study export + the box scores; `home_away.py` and `allows_verdict.py`
   for last season; Vincent, 2026-11-25: "I only care about this season! And based on the stored propfinder data").

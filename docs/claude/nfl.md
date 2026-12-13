@@ -340,6 +340,15 @@
   55 → 61 on 2026), a back's rushing (68 → 58 → 62) and a quarterback's rushing (69 → 54 → 59, still over on 2026); the ladder and
   the floor / ceiling read it, the outliers keep the pool's. The touchdown list lands (top six 63 → 65% on 2026). The replay's dump
   carries each row's rungs (`tiers`, `floor`, `ceiling`).
+- **The shown plays over-say, and the price beats our chance** (Vincent, 2026-12-13: "run the board selection audit";
+  `docs/audits/2026-12-13-nfl-board-selection.md`, `tools/audit/nfl-board-selection.mjs` on the scorecard's weeks 6–14 with
+  `rows=1`): every play lands as said (25.0 / 24.7%), the 4,133 plays in the tables said 38.8% and landed 26.7% (stated 60–70%:
+  48.8%), every week. The NFL board prints as stated: `calibrate` is the NBA store's alone, so no calibration and no book anchor
+  (picks-core.md, "The book anchor"). The anchor's weight on our chance beside the price is 0 on every yards / volume market,
+  0.02–0.18 on touchdowns; walk-forward on weeks 9–13 the shown plays' Brier 0.1732 stated, 0.1585 the price, 0.1547 the
+  anchor pooled by group (said 27.9%, landed 25.8%); the per-market fit as built is too thin for nine weeks (0.1712). No edge
+  rule pays (−15 to −20%). **Nothing changed, his call**: the anchor on the NFL (pooled by group), and before it the slate
+  order (`2026/w6` sorts after `2026/w13` as text in `calibrationOf`'s held-out cut).
 - **The cheat sheet's defense snapshot** (`lib/nfl/snapshot.js`; Vincent, 2026-11-01: "the cheat sheet should be used to
   identify weaknesses in defenses"): each column of the detailed sheet opens with the opponent's defense — coverage shells
   (Man% / Zone%, Cover 0 / 1 / 2 / 3 / 4 / 6, 2-Man) and ranked tiles (Pass Yds/G, Rush Yds/G, Rush Y/Play, the passing
