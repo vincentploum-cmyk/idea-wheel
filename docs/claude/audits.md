@@ -389,6 +389,9 @@
   Vincent, 2026-12-13): the tables' 4,133 plays of weeks 6–14 said 38.8% and landed 26.7%; the NFL prints as stated (no
   calibration, no book anchor) and beside the price our chance weighs 0 on yards lines. Proposed, not shipped: the anchor
   pooled by group (the shown plays 27.9% said, 25.8% landed, walk-forward).
+- The NFL's PropFinder pages graded (`docs/audits/2026-12-13-nfl-propfinder-pages.md`; Vincent, 2026-12-13): pfRating and the
+  hit rates add nothing to the price; Team Tendencies does on both halves (strong side 61% landed against 56%, mostly unders);
+  WR vs CB is stored for the week already played. Proposed, not shipped.
 - This season: PropFinder's "allows a lot" and home / away (`docs/audits/2026-11-25-nhl-home-away-and-allows.md`,
   `tools/predictors/pf_allows.py` on the site's study export + the box scores; `home_away.py` and `allows_verdict.py`
   for last season; Vincent, 2026-11-25: "I only care about this season! And based on the stored propfinder data").

@@ -340,6 +340,15 @@
   55 → 61 on 2026), a back's rushing (68 → 58 → 62) and a quarterback's rushing (69 → 54 → 59, still over on 2026); the ladder and
   the floor / ceiling read it, the outliers keep the pool's. The touchdown list lands (top six 63 → 65% on 2026). The replay's dump
   carries each row's rungs (`tiers`, `floor`, `ceiling`).
+- **PropFinder's kept pages graded** (Vincent, 2026-12-13: "Then we are not using all propfinder data";
+  `docs/audits/2026-12-13-nfl-propfinder-pages.md`, `tools/audit/nfl_pf_ratings.py`, `nfl_pf_ratings_fit.py`, `nfl_pf_pages.py`
+  on the week exports and the scorecard rows). A week's stored pages are the next week's games, pulled the Tuesday before:
+  weeks 10–13's pages graded on weeks 11–14, 2,693 props of the props lists at their own lines. `pfRating`, its hit rates and
+  matchup rank add nothing to the price (the yards overs land *less* as the rating rises). Alignment, Funnels, pace and Line
+  Matchups flip between halves. **Team Tendencies** (PROE rank + the defense's EPA-allowed rank) improves on the price for
+  receiving, rushing and passing on both halves; at ≥ +0.75 for the side 326 props landed 61% against 56% (+10%), mostly unders
+  (74%, 132). **WR vs CB is pulled for the week already played** (`wrCbMatchups` asks `{week}` = the slate's), so it was never
+  usable. Nothing changed: proposed a shadow log of the Tendencies lean and the WR vs CB week fixed.
 - **The shown plays over-say, and the price beats our chance** (Vincent, 2026-12-13: "run the board selection audit";
   `docs/audits/2026-12-13-nfl-board-selection.md`, `tools/audit/nfl-board-selection.mjs` on the scorecard's weeks 6–14 with
   `rows=1`): every play lands as said (25.0 / 24.7%), the 4,133 plays in the tables said 38.8% and landed 26.7% (stated 60–70%:
