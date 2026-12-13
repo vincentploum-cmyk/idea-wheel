@@ -347,8 +347,7 @@
   (picks-core.md, "The book anchor"). The anchor's weight on our chance beside the price is 0 on every yards / volume market,
   0.02–0.18 on touchdowns; walk-forward on weeks 9–13 the shown plays' Brier 0.1732 stated, 0.1585 the price, 0.1547 the
   anchor pooled by group (said 27.9%, landed 25.8%); the per-market fit as built is too thin for nine weeks (0.1712). No edge
-  rule pays (−15 to −20%). **Nothing changed, his call**: the anchor on the NFL (pooled by group), and before it the slate
-  order (`2026/w6` sorts after `2026/w13` as text in `calibrationOf`'s held-out cut).
+  rule pays (−15 to −20%). **Nothing changed, his call**: the anchor on the NFL (pooled by group).
 - **The cheat sheet's defense snapshot** (`lib/nfl/snapshot.js`; Vincent, 2026-11-01: "the cheat sheet should be used to
   identify weaknesses in defenses"): each column of the detailed sheet opens with the opponent's defense — coverage shells
   (Man% / Zone%, Cover 0 / 1 / 2 / 3 / 4 / 6, 2-Man) and ranked tiles (Pass Yds/G, Rush Yds/G, Rush Y/Play, the passing

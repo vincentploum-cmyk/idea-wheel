@@ -65,9 +65,7 @@ Nothing on the board moved. Proposed:
 
 1. **Print the NFL's chances through the book anchor** (`calibrate: true` on the NFL store), fitted per group where a
    market is still thin. The shown plays would read 28% instead of 38% and land 26%.
-2. **Fix the slate order first**: the NFL's slate keys are `2026/w6`, `2026/w13`, and `calibrationOf` sorts them as text
-   (w10–w13 before w6), so its three held-out "newest" slates would be weeks 7–9.
-3. **What the tables show**: with the price known our read is worth nothing on priced yards lines, so a table ranked by
+2. **What the tables show**: with the price known our read is worth nothing on priced yards lines, so a table ranked by
    the stated chance ranks by disagreement with the book. Ranking by the anchored chance, or showing the price beside the
    projection without a "strong" word, is the honest read until a market's weight comes off 0.
-4. The model's work then belongs where no book prices the line, and in the projection's centre (the November audits).
+3. The model's work then belongs where no book prices the line, and in the projection's centre (the November audits).

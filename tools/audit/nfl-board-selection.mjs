@@ -14,7 +14,7 @@ const argOf = (name, dflt) => { const i = process.argv.indexOf(name); return i >
 const MIN_WEEKS = argOf('--min-weeks', 3);
 
 const weeks = fs.readdirSync(dir).map((f) => f.match(/^w(\d+)\.json$/)).filter(Boolean).map((m) => Number(m[1])).sort((a, b) => a - b);
-const pad = (w) => `w${String(w).padStart(2, '0')}`;   // the store's "2026/w6" sorts after "2026/w13" as a string
+const pad = (w) => `w${String(w).padStart(2, '0')}`;   // padded as the store's slate keys ("2026/w06"), so the weeks sort in order
 const graded = [];
 for (const w of weeks) {
   const d = JSON.parse(fs.readFileSync(path.join(dir, `w${w}.json`), 'utf8'));
