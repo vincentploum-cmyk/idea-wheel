@@ -6,7 +6,7 @@
 import { describe, expect, test } from '@jest/globals';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import Mispriced from '../components/picks/Mispriced';
+import Mispriced, { sortMispriced } from '../components/picks/Mispriced';
 import { mispricedRows, mispricedView, noVigOf, priceRow, MISPRICED } from '../lib/picks/mispriced';
 import { mispricedPlays } from '../lib/nhl-data/mispriced-pure';
 
@@ -52,6 +52,10 @@ describe('mispricedRows (NFL / NBA board)', () => {
     expect(byId['a|rec_yds|45.5|under']).toMatchObject({ p: 0.38, odds: -110, noVig: 0.5, label: 'REC_YDS' });
     expect(byId['a|rec_yds|65.5|over']).toMatchObject({ main: false, implied: 0.333, edge: 0.067 });
     expect(byId['a|anytime_td|0.5|yes']).toMatchObject({ label: 'Anytime TD', implied: 0.25, edge: 0.05, book: 'DraftKings' });
+  });
+  test('a skipped market is left off', () => {
+    const skipped = mispricedRows(boardOf([pl]), { now: NOW, skip: new Set(['rec_yds']) });
+    expect(skipped.map((r) => r.market)).toEqual(['anytime_td']);
   });
   test('the biggest edge first', () => {
     for (let i = 1; i < rows.length; i += 1) expect(rows[i - 1].edge).toBeGreaterThanOrEqual(rows[i].edge);
@@ -111,6 +115,14 @@ describe('mispricedPlays (NHL picks)', () => {
 });
 
 describe('the Mispriced table', () => {
+  test('sorts by any column, a row without the figure last', () => {
+    const rows = [{ id: 'a', player: 'B', edge: 0.05, odds: 120, noVig: null }, { id: 'b', player: 'A', edge: 0.1, odds: -110, noVig: 0.5 }, { id: 'c', player: 'C', edge: 0.03, odds: 300, noVig: 0.4 }];
+    expect(sortMispriced(rows).map((r) => r.id)).toEqual(['b', 'a', 'c']);
+    expect(sortMispriced(rows, { key: 'odds', dir: 'desc' }).map((r) => r.id)).toEqual(['c', 'a', 'b']);
+    expect(sortMispriced(rows, { key: 'player', dir: 'asc' }).map((r) => r.id)).toEqual(['b', 'a', 'c']);
+    expect(sortMispriced(rows, { key: 'noVig', dir: 'asc' }).map((r) => r.id)).toEqual(['c', 'b', 'a']);
+  });
+
   test('draws the rows over the 3-point default, the record and the legend', () => {
     const rows = [
       { id: 'x|1', key: 'x', player: 'Big Edge', team: 'AAA', opp: 'BBB', venue: 'H', pos: 'C', start: '2099-01-01T00:00:00Z', market: 'sog', label: 'Shots', line: 2.5, side: 'over', main: true, p: 0.6, odds: 100, implied: 0.5, noVig: 0.48, edge: 0.1, ev: 0.2, book: 'FanDuel' },
@@ -123,6 +135,7 @@ describe('the Mispriced table', () => {
     expect(html).not.toContain('Started');
     expect(html).toContain('Graded: a test record.');
     expect(html).toContain('+10.0');
+    expect(html).toContain('-150');   // ours, 60%, as odds under the chance
     expect(html).toContain('o2.5');
     // The yes / no pill is named per sport, and drawn only with such a row on the board.
     const yes = [{ ...rows[0], id: 'g|1', side: 'yes', market: 'anytime_td', label: 'Anytime TD', line: 0.5 }];

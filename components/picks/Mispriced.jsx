@@ -1,9 +1,10 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { fmtOdds } from '@/lib/nfl/odds';
+import { fmtOdds, fairOdds } from '@/lib/nfl/odds';
 import { mispricedView, mispricedRows } from '@/lib/picks/mispriced';
 import { useNow } from '@/components/site/use-now';
+import { SortHead } from '@/components/picks/OutlierSort';
 
 // The Mispriced tab, shared by the NFL, NBA and NHL pages (Vincent, 2026-12-13: "compare the price of the books with the
 // projected %"): every priced line of a game not yet started where the board's chance beats the chance the price implies,
@@ -14,8 +15,35 @@ const pct = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 const pts = (v) => (v == null ? '—' : `${v >= 0 ? '+' : '−'}${(Math.abs(v) * 100).toFixed(1)}`);
 // The yes / no bets (no number to go over or under) are named per sport: the NFL's touchdown bets, the NHL's goal scorer.
 const SIDES = (yesLabel) => [['all', 'All'], ['over', 'Overs'], ['under', 'Unders'], ['yes', yesLabel]];
-const EDGES = [[0, 'Any edge'], [0.03, '3+'], [0.05, '5+'], [0.1, '10+']];
+// The least edge a row needs: our % over the book's %, in points (+3 pts: ours 55% against the book's 52%).
+const EDGES = [[0, 'Any edge'], [0.03, '+3 pts'], [0.05, '+5 pts'], [0.1, '+10 pts']];
 const PAGE = 100;
+// Every column sorts (Vincent, 2026-12-13: "make the columns sortable"): a click sorts by it in its first direction, a second
+// click flips it, a row without the figure last; the edge, biggest first, until a header is pressed.
+export const MP_SORTS = {
+  player: { v: (r) => r.player, dir: 'asc' },
+  game: { v: (r) => (r.start ? Date.parse(r.start) : null), dir: 'asc' },
+  bet: { v: (r) => `${r.label || r.market} ${String(r.line).padStart(6, '0')}`, dir: 'asc' },
+  odds: { v: (r) => r.odds, dir: 'desc' },
+  implied: { v: (r) => r.implied, dir: 'desc' },
+  noVig: { v: (r) => r.noVig, dir: 'desc' },
+  p: { v: (r) => r.p, dir: 'desc' },
+  edge: { v: (r) => r.edge, dir: 'desc' },
+  ev: { v: (r) => r.ev, dir: 'desc' },
+};
+export function sortMispriced(rows, { key = 'edge', dir = 'desc' } = {}) {
+  const spec = MP_SORTS[key] || MP_SORTS.edge;
+  const sign = dir === 'asc' ? 1 : -1;
+  return rows.map((r, i) => [r, i]).sort(([a, i], [b, j]) => {
+    const x = spec.v(a); const y = spec.v(b);
+    if (x == null && y == null) return i - j;
+    if (x == null) return 1;
+    if (y == null) return -1;
+    const c = typeof x === 'string' ? x.localeCompare(y) : x - y;
+    return c ? sign * c : i - j;
+  }).map(([r]) => r);
+}
+const nextSort = (cur, k) => (cur.key === k ? { key: k, dir: cur.dir === 'asc' ? 'desc' : 'asc' } : { key: k, dir: MP_SORTS[k]?.dir || 'desc' });
 /** Ours this far off the books' no-vig chance: the row says to check the news before the price. */
 export const NEWS_GAP = 0.25;
 const fmtKick = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '');
@@ -35,6 +63,7 @@ export default function Mispriced({ rows, logoOf, record = null, empty = 'No pri
   const [market, setMarket] = useState('all');
   const [alts, setAlts] = useState(false);
   const [shown, setShown] = useState(PAGE);
+  const [sort, setSort] = useState({ key: 'edge', dir: 'desc' });
   const tick = useNow();
   const t = now ?? tick;   // until the clock is read (the first render), every row stands
   const live = useMemo(() => (t == null ? rows || [] : (rows || []).filter((r) => !(r.start && Date.parse(r.start) <= t))), [rows, t]);
@@ -43,13 +72,14 @@ export default function Mispriced({ rows, logoOf, record = null, empty = 'No pri
     for (const r of live) if (r.edge > 0 && !m.has(r.market)) m.set(r.market, r.label || r.market);
     return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1]));
   }, [live]);
-  const view = useMemo(() => mispricedView(live, { minEdge, side, market, alts }), [live, minEdge, side, market, alts]);
+  const view = useMemo(() => sortMispriced(mispricedView(live, { minEdge, side, market, alts }), sort), [live, minEdge, side, market, alts, sort]);
+  const head = { sort, onSort: (k) => setSort((cur) => nextSort(cur, k)) };
   const sides = SIDES(yesLabel).filter(([k]) => k === 'all' || live.some((r) => r.side === k));
   const list = view.slice(0, shown);
   return (
     <>
       <p className="nhlx-auto-meta ir-bd-legend">
-        Every line the books price on a game still to start, where <b>Ours</b> (the chance the board prints) is higher than <b>Book</b>{' '}
+        Every line the books price on a game still to start, where <b>Ours</b> (the chance the board prints, with the odds that chance is worth under it) is higher than <b>Book</b>{' '}
         (the chance the best price implies). <b>No-vig</b> is the books’ own chance with their margin taken out, where both sides are
         priced; <b>Edge</b> is ours over the price in points, <b>EV</b> a unit’s return at the price if ours is right. <b>Check news</b> marks
         ours {Math.round(NEWS_GAP * 100)}+ points off the books’ no-vig chance: most often the books have priced a role change (a
@@ -70,16 +100,19 @@ export default function Mispriced({ rows, logoOf, record = null, empty = 'No pri
       {!view.length ? <p className="nhlx-auto-meta ir-ml-empty">{live.length ? 'No line clears that edge.' : empty}</p> : (
         <>
           <p className="nhlx-auto-meta">{view.length} line{view.length === 1 ? '' : 's'}{view.length > list.length ? `, the first ${list.length} shown` : ''}.</p>
-          <div className="nhlx-db-table-wrap nhlx-pk-table-wrap">
-            <table className="nhlx-db-table nhlx-pk-table ir-ml-table">
+          <div className="nhlx-db-table-wrap nhlx-pk-table-wrap ir-mp-wrap">
+            <table className="nhlx-db-table nhlx-pk-table ir-ml-table ir-mp-table">
               <thead><tr>
-                <th className="ir-slate-rank">#</th><th>Player</th><th>Game</th><th>Bet</th>
-                <th className="is-num" title="The best book’s price for the side">Price</th>
-                <th className="is-num" title="The chance the price implies">Book</th>
-                <th className="is-num" title="The books’ chance with their margin taken out (both sides priced)">No-vig</th>
-                <th className="is-num" title="The chance the board prints">Ours</th>
-                <th className="is-num" title="Ours over the price’s chance, in points">Edge</th>
-                <th className="is-num" title="A unit’s return at the price on our chance">EV</th>
+                <th className="ir-slate-rank">#</th>
+                <SortHead k="player" label="Player" {...head} />
+                <SortHead k="game" label="Game" title="Kickoff / puck drop / tip" {...head} />
+                <SortHead k="bet" label="Bet" {...head} />
+                <SortHead k="odds" label="Price" className="is-num" title="The best book’s price for the side" {...head} />
+                <SortHead k="implied" label="Book" className="is-num" title="The chance the price implies" {...head} />
+                <SortHead k="noVig" label="No-vig" className="is-num" title="The books’ chance with their margin taken out (both sides priced)" {...head} />
+                <SortHead k="p" label="Ours" className="is-num" title="The chance the board prints, and under it the price that chance is worth (its fair odds)" {...head} />
+                <SortHead k="edge" label="Edge" className="is-num" title="Ours over the price’s chance, in points" {...head} />
+                <SortHead k="ev" label="EV" className="is-num" title="A unit’s return at the price on our chance" {...head} />
               </tr></thead>
               <tbody>
                 {list.map((r, i) => (
@@ -91,7 +124,7 @@ export default function Mispriced({ rows, logoOf, record = null, empty = 'No pri
                     <td className="is-num"><b>{fmtOdds(r.odds)}</b>{r.book ? <small>{r.book}</small> : r.books ? <small>{r.books} books</small> : null}</td>
                     <td className="is-num">{pct(r.implied)}</td>
                     <td className="is-num">{pct(r.noVig)}</td>
-                    <td className="is-num"><b>{pct(r.p)}</b>{r.noVig != null && Math.abs(r.p - r.noVig) >= NEWS_GAP ? <small>check news</small> : null}</td>
+                    <td className="is-num"><b>{pct(r.p)}</b><small>{fairOdds(r.p)}{r.noVig != null && Math.abs(r.p - r.noVig) >= NEWS_GAP ? ' · check news' : ''}</small></td>
                     <td className="is-num">{pts(r.edge)}</td>
                     <td className="is-num">{r.ev == null ? '—' : `${r.ev >= 0 ? '+' : '−'}${Math.round(Math.abs(r.ev) * 100)}%`}</td>
                   </tr>
@@ -107,7 +140,7 @@ export default function Mispriced({ rows, logoOf, record = null, empty = 'No pri
 }
 
 /** The NFL / NBA tab: the rows read off the board on the page (`labelOf` the sport's market names). */
-export function BoardMispriced({ board, labelOf, logoOf, record = null, yesLabel = 'Yes/no' }) {
-  const rows = useMemo(() => (board ? mispricedRows(board, { labelOf }) : []), [board, labelOf]);
+export function BoardMispriced({ board, labelOf, logoOf, record = null, yesLabel = 'Yes/no', skip = null }) {
+  const rows = useMemo(() => (board ? mispricedRows(board, { labelOf, skip }) : []), [board, labelOf, skip]);
   return <Mispriced rows={rows} logoOf={logoOf} record={record} yesLabel={yesLabel} empty={board ? 'No priced line on a game still to start.' : 'Loading…'} />;
 }

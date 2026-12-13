@@ -2081,6 +2081,16 @@ div.nhlx-auto-msg > p { margin: 0; }
 .ir-out-table th button:hover, .ir-out-table th.is-sorted button { color: var(--heading); }
 .ir-out-table th button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 2px; }
 .ir-out-table th button i { font-style: normal; margin-left: 3px; color: var(--primary); }
+/* The Mispriced table's sortable headers (components/picks/Mispriced.jsx), as the Outliers'. */
+.ir-mp-table th button { all: unset; cursor: pointer; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; white-space: nowrap; }
+.ir-mp-table th button:hover, .ir-mp-table th.is-sorted button { color: var(--heading); }
+.ir-mp-table th button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 2px; }
+.ir-mp-table th button i { font-style: normal; margin-left: 3px; color: var(--primary); }
+/* Its header frozen while the rows scroll (Vincent, 2026-12-13: "the header should be frozen when scrolling down"): the wrap
+   scrolls sideways, which keeps a sticky header from sticking to the page, so the table scrolls in its own box, a screen tall
+   under the site header, the header row held at its top. */
+.ir-mp-wrap { max-height: calc(100vh - var(--nhlx-header-h, 72px) - 32px); max-height: calc(100dvh - var(--nhlx-header-h, 72px) - 32px); overflow: auto; }
+.ir-mp-table thead th { position: sticky; top: 0; z-index: 2; box-shadow: inset 0 -1px 0 var(--line); }
 .ir-out-table .ir-out-short { display: none; }
 @media (max-width: 700px) {
   .ir-out-table .ir-out-full { display: none; }
