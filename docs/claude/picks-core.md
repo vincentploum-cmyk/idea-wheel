@@ -267,6 +267,18 @@ config and keeps its own markets, teams, feeds and slate key:
   `balance` leaves the market with no book line. Behind it: betJACK's "Player Points" at a median 0.25× the scorer's average
   (first-quarter sized: Gilgeous-Alexander o9.5 moved his projection from 31.1 to 21.7 through the line blend) and the
   prediction markets' lone one-sided rungs (Polymarket, Prophet X, Kalshi). The NFL keeps the old rule.
+- **Quotes that are no price** (Vincent, 2026-12-13, Keenan Allen's receiving ladder at -9900 on every rung: "what is
+  this?"; `lib/picks/prices.js`): an exchange or prediction market with nobody trading a line quotes 99¢ on both sides —
+  Polymarket (USA)'s -9900 / -9900 on all eight of his rungs, his only book — and Prophet X, Novig and others do the same; read
+  as prices they made a 50% no-vig chance, won the main-line pick (the pair nearest a coin flip) and drew -9900 on the
+  ladders. `realPair(odds, underOdds)`: a pair whose sides add past 1 + `PRICE_SANITY.maxHold` (0.3; sportsbook pairs run
+  4–20%, the junk 45–98%) loses its steeper side, and the other too at `maxImplied` 98% (-4900) or steeper; a quote alone from
+  the start stays however steep (a 25-point scorer's o1.5 at -49900 is Betano's real rung), and so does a sane long pair
+  (+1100 / -5641). `saneQuotes(over, under)` reads each book's best pair that way and drops the side it nulls with every
+  quote of that book. Applied in `playerProps` (`priced`, the legacy rows), `propLinesOf` (lib/nhl-data/prop-lines.js: the
+  NHL skaters' and goalies' lines), on the board's stored rungs, main price and PropFinder plays (`lib/picks/board.js`: a pull
+  stored before the check reads clean, the no-vig chance nulled with any side) and in the Lean rows. On the NFL's week-14
+  board: 734 of 17,457 priced rungs touched, both sides gone on 128. `__tests__/prices.test.js`.
 - **The books' own lines, saved** (Vincent, 2026-11-24: "start with saving the real book line"): `bookLineMarkets` on
   `makePropfinder` (the NBA: points, rebounds, assists, threes, PRA) → `bookLines(raw)`: every book's line per player and
   market with the over and the under where the book posts it, its main flag and update time, and `consensusLine` (each book's
