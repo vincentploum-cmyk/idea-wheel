@@ -8,7 +8,7 @@ import { PfTable, PosBadge, SortTh, Tag } from './pf-ui';
 import { Flags, B2bBadge } from './flags';
 import { TeamLink } from './links';
 import { oppClass } from './MoneyPuck';
-import { Rink, RinkLegend } from './Rink';
+import { Rink } from './Rink';
 import { MatchupProfile } from './MatchupProfile';
 import { defenseCardFromTabs } from '@/lib/nhl-data/propfinder-csv';
 
@@ -446,7 +446,6 @@ export default function MatchupsPanel() {
               <div className="nhlx-rink-pair">
                 {g.rinkSides.map((s) => <Rink key={s.team} side={s} teamCount={slate.teamCount} posFilter={pos} minGp={minGp} log={g.log} modelRun={slate.modelRun} startTimeUTC={g.startTimeUTC || null} metric={metric} onMetric={pickMetric} pfKey={pfKeys[`${g.id}|${s.team}`] ?? null} onPfKey={(k) => setPfKeys((m) => ({ ...m, [`${g.id}|${s.team}`]: k }))} />)}
               </div>
-              <RinkLegend metric={metric} />
               {g.log && <PositionLog game={g} />}
               <details className="nhlx-db-details nhlx-mu-details">
                 <summary>Defense tables and all skaters</summary>

@@ -45,6 +45,14 @@ describe('defense board by line', () => {
     // NJD's is LW2 either way (the rink names it once).
     expect(team('BOS').most).toMatchObject({ slot: 'LW1', rank: 1, value: 5 });
     expect(team('NJD').most).toMatchObject({ slot: 'LW2', value: 4 });
+    // The second-highest raw figure rides beside it (Vincent, 2026-12-11), never the leader again.
+    for (const t of board.teams) {
+      if (!t.next) continue;
+      expect(t.next.slot).not.toBe(t.most.slot);
+      expect(t.next.value).toBeLessThanOrEqual(t.most.value);
+      const others = Object.entries(t.cells).filter(([k, c]) => c && k !== t.most.slot).map(([, c]) => c.value);
+      expect(t.next.value).toBe(Math.max(...others));
+    }
     expect(slotBoard(defenseBySlot(lined), { metric: 'g' }).teams.find((t) => t.abbr === 'NJD').cells.LW2.value).toBeCloseTo(0.333, 3);
     expect(slotBoard(defenseBySlot(lined), { metric: 'sog', minSkaterGames: 4 }).teams[0].cells.LW1).toBeNull();
   });
@@ -54,6 +62,7 @@ describe('defense board by line', () => {
     expect(lines.sog.cells.LW2).toMatchObject({ rank: team('NJD').cells.LW2.rank, of: 2 });
     expect(lines.sog.softest.slot).toBe(team('NJD').softest.slot);
     expect(lines.sog.most.slot).toBe('LW2');
+    expect(lines.sog.next).toEqual(team('NJD').next);
     expect(linesOf(boards, 'BOS').sog).toMatchObject({ softest: { slot: 'D1' }, most: { slot: 'LW1', value: 5 } });
     expect(lines.sog.league.LW1).toBe(board.league.LW1);
     expect(lines.g.cells.LW2.value).toBeCloseTo(0.333, 3);

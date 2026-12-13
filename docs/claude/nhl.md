@@ -94,7 +94,7 @@
   `shotsEnvRank`; under Goals its ISCF/G rank, `goalsEnvRank`, Goals/G having predicted nothing; both in
   `propfinder-csv.js`, read by `tintRank` in `Rink.jsx` and by `spotFromTab`'s soft flags; the band label reads
   `#8 shots · #13 ISCF`, every column on its hover; before, the SOG-allowed or goals-allowed rank) (the slate-wide
-  Shots / Goals switch above each rink, `metric` state in `MatchupsPanel`; the band labels, legend and the chips'
+  Shots / Goals switch above each rink, `metric` state in `MatchupsPanel`; the band labels and the chips'
   h2h mark follow it: scorers (`h2hHot`) under Goals, shooters (`h2hShotsHot`) under Shots)
   for the window picked above the rink — home / away / L5 / L10 / L5 home / L5 away, opening on L10 since
   2026-10-31 (tonight's venue before, still marked with a dot) —
@@ -190,6 +190,21 @@
   (`ALLOWS_LAST_N`, `teamAllowsBook(rows, season, { lastN })`, its season to date until it has 15; "· 30.1 a game over its
   last 15"; Vincent: "switch the team and goals reads to L15"), and so does Best bets' team column (`oppRank` / `oppSog`
   off `teamDefenseTab`, PropFinder's L15 All row);
+  **the slot given the second most follows the leader** (Vincent, 2026-12-11: "I need the second ranked as well above the
+  rink for both shots and goals"; `next` beside `most` in `slotBoard` / `linesOf`, the second-highest raw figure a
+  skater a game): "… · most to the C1 (2.9 a game, #3 at that slot) · tonight Celebrini · 2nd the RW1 (2.4 a game, #8 at
+  that slot) · tonight Smith", under Shots and Goals alike; not drawn when the head falls back to the softest slot;
+  **no legend under the rinks** since 2026-12-11 (Vincent, of the long key under each game: "Remove all this text";
+  `RinkLegend` deleted; the chips and badges keep their hovers);
+  **the team's league rank and last seven beside its name** (Vincent, 2026-12-12: "the ranking of each team … if they
+  are on a winning streak or not by showing w and L for their last 7 games"; `lib/nhl-data/team-form.js`, pure:
+  `resultsBook(rows, season, date)` = each team's results this season before the slate date, one per game, preseason
+  out; `teamFormOf(book, standings, team)` → `side.form` { last, streak, standing }; `TeamForm` in `Rink.jsx`): "#4"
+  is `leagueRank` off the stored standings snapshot (`data/league/standings.json`, the morning ingest's
+  `refreshLeague`), then W / L oldest to latest, green / red, the games, the current streak and the points on the
+  hover. An overtime or shootout loss is an L (the rows' `result` is the box score's winner), so a streak can run
+  longer than the NHL's own code, which counts OT losses apart; checked 2026-12-12 against the standings: games and
+  wins match for all 32 teams; `__tests__/nhl-team-form.test.jsx`;
   **the 1 · 2 · 3 period badges beside the PP badge** (Vincent, 2026-11-10, after a look at shots by period: "a simple
   1, 2, 3 next to the player on the board colored in green / amber / red to define the match up (opposing team allows +
   own production)"; `PeriodBadges` in `Rink.jsx`, `.nhlx-rk-per`, `p.periods` from `periodRead(periodBook(rows, season), id,
@@ -456,7 +471,16 @@
   The **shuffle** on its own tab (`#shuffle`, `components/nhl/ShufflePanel.jsx` with its own slate-date picker, the
   date riding on every card open; `GET /api/nhl/data/shuffle?date=` → `buildShuffle` in `picks.js`, which is
   `buildPicks(date, { withSkaters: true })` reshaped; the pure readers in `lib/nhl-data/shuffle-pure.js`): a bar for
-  shots (1+ … 8+, starts at 3+, floor 50%) and one for goals (1+ … 4+, 1+, 35%). Every skater of every game is read at every height off the board's own λ (`skaterRow`: lamS / lamG,
+  shots (1+ … 8+, starts at 3+, floor 50%) and one for goals (1+ … 4+, 1+, 35%). **A points bar** since 2026-12-12 (1+ … 3+, 1+, 50%;
+  Vincent: "add the points to the shuffle"): the run's λ points (`row.points.lam`, `pointsOf`) read as its Poisson tail,
+  uncalibrated (`lambdaOf` / `tailOf` for `pts`), his own windows counting goals + assists (`ownOf` → `pts`), the study
+  and Model · matchup reads standing in with the board's (they have no points), the Matchup column on the goals table
+  (`mMarket`, PropFinder has no points column), graded on the box row's `pts`. Not the run's own 1+ / 2+ figures: graded
+  Oct 10 – Dec 11 (14,278 skater-nights, `/api/nhl/data/shuffle?date=` against the stored rows), the run's 1+ landed as
+  stated to 60% but ran high above it (60-70% → 60%, 70-80% → 61%, 80%+ → 73%; Hughes read 97% on 12-12) while the λ's
+  tail held (70-80% → 72%; Brier 0.2134 against 0.2146; 2+ alike at 0.0798). **Open flag**: the parlay builder's points
+  legs and the rinks' 1P badge still read the run's 1+ as stated; proposed to Vincent to read them off the λ's tail too.
+  `__tests__/nhl-shuffle-points.test.js`. Every skater of every game is read at every height off the board's own λ (`skaterRow`: lamS / lamG,
   the study's λ beside them, `ownOf` = his last 5 / 10 / 20 and this season's mean shots and goals from the stored
   rows with how many of his last ten and of this season's games reached each height, the opponent's rank at his
   position, `heat`, `actual` once final), the chance at a height the Poisson tail of the λ (`chanceAt`: 3+ here is
@@ -947,6 +971,12 @@
   the tweet's lineup graphic (OCR)"). The usual timing rules stand: a 4:42 PM card still loses to a 5:34 PM preview
   update until the warm-up window. The response's `pictures` lists what each candidate gave.
   `__tests__/nhl-lineup-image.test.js` (the 11-07 and 11-04 SEA cards' words as read, `__tests__/fixtures/ocr-sea-lineup-*.json`).
+  **An initial joined to the surname reads as the spaced form** (`cleanToken` in `gamedaytweets.js`, 2026-12-12: Vincent,
+  "Lineups are not correct": @darraghfla's FLA morning skate wrote "B.Tkachuk - Bennett - M.Tkachuk", the line matched
+  Bennett alone and was dropped, so the third and fourth lines sat a slot high on the rink; "B.Tkachuk" is now "B. Tkachuk").
+  **A hyphenated first name's surname as written matches too** (`rosterMatcher`: "Charle-Edouard D'Astous" was filed
+  under "edouard dastous" only, so TBL's "D’Astous-Carlson" left him unread; his written surname is a second key).
+  Still unread: a four-name forward row ("Jedlicka – Kelly – O'Connor – MacKinnon", COL by sweater colour) joins two names.
   **Lines written with full stops and jersey nicknames read too** (`splitNames`, `JERSEY` in `gamedaytweets.js`; VAN vs TOR,
   2026-10-31: @BatchHockey's warm-up tweet "DeBrusk. EP40. Boeser." read as nothing and the rink stood on the preview): a
   dash-less line ending in a full stop splits on them (a lone initial joins the next name), and "EP40" is the roster
@@ -1156,6 +1186,14 @@
   his shots and 30% of his goals per game, 10+ games behind the read).
   The PropFinder-style table pieces (`PfTable`, `SortTh`, `PosBadge`, `Tag`, `UnderlineTabs`,
   `Sel`) live in `pf-ui.jsx` and dress the slate's skater table and League's PropFinder skaters.
+- **The card's shots pick** (Vincent, 2026-12-12: "mark the one in green that is the most likely for shots … as a pick
+  to take? Above 60%? What do we see, lands the most?"; `shotPickKey` / `SHOT_PICK_MIN` = 0.6 in `player-odds.js`,
+  `.nhlx-pc-odd.is-pick`): the highest shots height whose chance is 60%+ is washed green, none below. Graded on the
+  board's reads Oct 10 – Dec 11 (`/api/nhl/data/reads?date=` per date against the stored rows, 14,278 skater-nights; a
+  past date is read with today's calibration, so slightly kind): the printed chance lands as stated (3+ at 40-50% hit
+  44%, 50-60% 54%, 60-70% 61%, 70%+ 74%; 4+ at 50-60% 55%); the highest-height rule landed 57% at a 50% floor (848),
+  61% at 55% (548), 63% at 60% (356, 68% to 11-14 then 55%), 74% at 70% (53); 4+ almost never reaches 60%;
+  `__tests__/nhl-card-shot-pick.test.jsx`.
 - **The card's Tonight strip** (Vincent, 2026-12-07: "I need to see the % and the odds for 1 goal, 2 goals, 3 shots, 4
   shots, 5 shots"; `TonightOdds` in `PlayerCard.jsx`, `playerOdds` / `readFor` in `lib/nhl-data/player-odds.js`, `odds` in
   the player payload): five cells under the market tabs, 1+ G / 2+ G / 3+ / 4+ / 5+ SOG, each the chance Best bets prints

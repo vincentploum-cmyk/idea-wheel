@@ -51,3 +51,13 @@ test('goals read as goals; the verdict stands alone without a slot record; nothi
   const thin = { ...allows(30, 3), rank: { sog: null, g: null } };
   expect(renderToStaticMarkup(<Rink side={sideWith(null, thin)} teamCount={32} />)).not.toContain('class="nhlx-rk-line"');
 });
+
+// Vincent, 2026-12-11: "I need the second ranked as well above the rink for both shots and goals".
+test('the slot given the second most follows the leader, with its skater tonight, for shots and goals', () => {
+  const next = { slot: 'C3', value: 2.4, n: 13, rank: 8, of: 32 };
+  const sog = renderToStaticMarkup(<Rink side={sideWith({ sog: { gp: 13, cells: {}, most, next, league: { C3: 1.9 } } }, allows(30.6, 3))} teamCount={32} />);
+  expect(text(sog)).toBe('PIT allows a lot of shots · 30.6 a game · #3 of 32 · most to the C1 (2.9 a game, #3 at that slot) · tonight Kapanen · 2nd the C3 (2.4 a game, #8 at that slot) · tonight Danault');
+  expect(sog).toContain('the second most of any slot');
+  const goals = renderToStaticMarkup(<Rink side={sideWith({ g: { gp: 13, cells: {}, most: { slot: 'C1', value: 0.38, n: 13, rank: 9, of: 32 }, next: { slot: 'D1', value: 0.21, n: 13, rank: 4, of: 32 }, league: {} } })} teamCount={32} metric="g" />);
+  expect(text(goals)).toBe('PIT gives the most goals to the C1 (0.38 a game, #9 at that slot) · tonight Kapanen · 2nd the D1 (0.21 a game, #4 at that slot)');
+});
