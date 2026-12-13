@@ -1,0 +1,257 @@
+kickoff_utc,player,team,opp,market,side,line,best_price,book,books,no_vig,lean_read,edge_pts,lean
+2026-12-13T18:00Z,Kaytron Allen,MIA,CHI,rush att,over,7.5,110,Betsafe,11,0.495,0.617,14.1,1.75
+2026-12-13T18:00Z,Chris Bell,MIA,CHI,receptions,under,2.5,-143,Betano,3,0.596,0.708,12.0,1.75
+2026-12-13T18:00Z,Jaylen Wright,MIA,CHI,receptions,under,1.5,-106,Courtside,21,0.505,0.627,11.2,1.75
+2026-12-13T18:00Z,Kaytron Allen,MIA,CHI,rush yds,over,26.5,-106,Prophet X,20,0.503,0.625,11.0,1.75
+2026-12-13T21:25Z,J.J. McCarthy,NYG,SEA,pass att,under,32.5,107,Betano,19,0.517,0.592,10.9,1.06
+2026-12-13T18:00Z,Joe Burrow,CIN,KC,rush att,under,2.5,115,Bovada,14,0.458,0.573,10.8,1.62
+2026-12-13T18:00Z,Greg Dulcich,MIA,CHI,receptions,under,2.5,105,Betano,3,0.469,0.593,10.5,1.75
+2026-12-13T18:00Z,Jaylen Wright,MIA,CHI,rec yds,under,6.5,-107,DraftKings,8,0.498,0.62,10.3,1.75
+2026-12-13T18:00Z,Jaylen Wright,MIA,CHI,rush att,over,8.5,-131,Novig,20,0.551,0.669,10.2,1.75
+2026-12-13T21:05Z,Keaton Mitchell,LAC,LV,rush yds,over,11.5,-101,Prophet X,21,0.499,0.604,10.2,1.5
+2026-12-13T18:00Z,Derrick Henry,BAL,TB,receptions,under,1.5,155,Borgata,26,0.406,0.494,10.2,1.25
+2026-12-13T18:00Z,Will Shipley,PHI,IND,rush yds,over,14.5,-101,DraftKings,8,0.522,0.601,9.8,1.12
+2026-12-13T18:00Z,Stephen Carlson,CHI,MIA,receptions,over,1.5,112,betPARX,31,0.49,0.57,9.8,1.12
+2026-12-13T18:00Z,Andy Dalton,ATL,CLE,pass TDs,under,0.5,157,Betano,30,0.399,0.487,9.8,1.25
+2026-12-13T18:00Z,Kaytron Allen,MIA,CHI,rec yds,under,6.5,-110,Betano,2,0.499,0.621,9.7,1.75
+2026-12-13T18:00Z,Caleb Douglas,MIA,CHI,rec yds,under,35.5,-110,Betano,2,0.499,0.621,9.7,1.75
+2026-12-13T18:00Z,Chris Bell,MIA,CHI,rec yds,under,22.5,-111,Betano,2,0.501,0.623,9.7,1.75
+2026-12-13T18:00Z,Kevin Coleman Jr.,MIA,CHI,rec yds,under,13.5,-114,Betano,2,0.507,0.629,9.6,1.75
+2026-12-13T18:00Z,Joe Burrow,CIN,KC,rush yds,under,7.5,-105,Circa Sports,17,0.494,0.608,9.6,1.62
+2026-12-13T18:00Z,Jacoby Brissett,BAL,TB,pass att,under,34.5,-102,Betano,17,0.513,0.601,9.6,1.25
+2026-12-13T18:00Z,Greg Dulcich,MIA,CHI,rec yds,under,22.5,-108,Betano,2,0.492,0.615,9.5,1.75
+2026-12-13T18:00Z,Chase Brown,CIN,KC,rush yds,under,27.5,-107,Prophet X,5,0.497,0.611,9.4,1.62
+2026-12-13T18:00Z,Jalen Coker,CAR,NO,receptions,over,3.5,-108,Bally Bet,28,0.538,0.612,9.3,1.06
+2026-12-13T18:00Z,Mitchell Evans,CAR,NO,receptions,over,1.5,-109,Novig,20,0.54,0.614,9.2,1.06
+2026-12-13T21:05Z,Omarion Hampton,LAC,LV,rush att,over,17.5,-101,Novig,27,0.488,0.594,9.1,1.5
+2026-12-13T18:00Z,Chase Brown,CIN,KC,rush att,under,8.5,-115,Borgata,27,0.513,0.626,9.1,1.62
+2026-12-13T18:00Z,Samaje Perine,CIN,KC,rush att,under,9.5,-125,Hard Rock,17,0.535,0.646,9.1,1.62
+2026-12-13T18:00Z,Zavion Thomas,CHI,MIA,receptions,over,1.5,-109,Novig,31,0.533,0.611,9.0,1.12
+2026-12-13T18:00Z,Sam Roush,CHI,MIA,receptions,over,1.5,-110,betJACK,31,0.534,0.612,8.8,1.12
+2026-12-13T18:00Z,Jonathan Taylor,IND,PHI,rush yds,over,79.5,-105,Novig,26,0.504,0.601,8.8,1.38
+2026-12-13T18:00Z,Kevin Coleman Jr.,MIA,CHI,receptions,under,1.5,-115,Betano,3,0.501,0.623,8.8,1.75
+2026-12-13T18:00Z,Jalen Tolbert,MIA,CHI,receptions,under,0.5,105,Betano,2,0.452,0.576,8.8,1.75
+2026-12-13T18:00Z,Bucky Irving,TB,BAL,rush att,over,20.5,103,Novig,25,0.492,0.58,8.8,1.25
+2026-12-13T18:00Z,Baker Mayfield,TB,BAL,rush yds,over,15.5,-101,Prophet X,17,0.502,0.59,8.8,1.25
+2026-12-13T18:00Z,Baker Mayfield,TB,BAL,rush att,over,3.5,114,Kalshi,15,0.466,0.555,8.7,1.25
+2026-12-13T18:00Z,Jaylen Wright,MIA,CHI,rush yds,over,28.5,-115,Borgata,4,0.5,0.622,8.7,1.75
+2026-12-13T18:00Z,Omar Cooper Jr.,NYJ,DEN,receptions,under,2.5,125,Betsafe,31,0.473,0.531,8.6,0.81
+2026-12-13T18:00Z,Jonathan Taylor,IND,PHI,rush att,over,18.5,-109,Novig,16,0.511,0.607,8.6,1.38
+2026-12-13T18:00Z,Bijan Robinson,ATL,CLE,rec yds,under,28.5,102,William Hill,8,0.492,0.58,8.5,1.25
+2026-12-13T18:00Z,Rome Odunze,CHI,MIA,receptions,over,3.5,-111,Novig,31,0.533,0.611,8.5,1.12
+2026-12-13T21:05Z,Justin Herbert,LAC,LV,rush yds,over,24.5,-111,Novig,18,0.506,0.611,8.5,1.5
+2026-12-13T18:00Z,Luther Burden III,CHI,MIA,receptions,over,4.5,-101,Novig,31,0.507,0.586,8.4,1.12
+2026-12-13T18:00Z,Anthony Richardson Sr.,IND,PHI,rush yds,over,42.5,-106,Prophet X,12,0.501,0.598,8.3,1.38
+2026-12-13T18:00Z,Drake London,ATL,CLE,receptions,under,4.5,-107,Novig,31,0.512,0.6,8.3,1.25
+2026-12-13T18:00Z,Geno Smith,NYJ,DEN,pass att,under,30.5,107,Betano,13,0.508,0.566,8.2,0.81
+2026-12-13T18:00Z,Saquon Barkley,PHI,IND,rush att,over,13.5,-109,Novig,17,0.525,0.604,8.2,1.12
+2026-12-13T18:00Z,Kyle Pitts Sr.,ATL,CLE,receptions,under,2.5,107,Betano,30,0.475,0.564,8.1,1.25
+2026-12-13T18:00Z,Bijan Robinson,ATL,CLE,receptions,under,3.5,110,Pinnacle,31,0.468,0.557,8.1,1.25
+2026-12-13T21:05Z,Justin Herbert,LAC,LV,rush att,over,4.5,-131,Kalshi,21,0.545,0.647,8.0,1.5
+2026-12-13T18:00Z,Anthony Richardson Sr.,IND,PHI,rush att,over,9.5,110,William Hill,22,0.458,0.556,7.9,1.38
+2026-12-13T18:00Z,Bucky Irving,TB,BAL,rush yds,over,85.5,-104,Prophet X,7,0.501,0.589,7.9,1.25
+2026-12-13T18:00Z,Jahan Dotson,ATL,CLE,rec yds,under,20.5,-110,Fanatics,12,0.515,0.603,7.9,1.25
+2026-12-13T18:00Z,Jahan Dotson,ATL,CLE,receptions,under,1.5,105,Betano,23,0.477,0.566,7.8,1.25
+2026-12-13T18:00Z,Kaytron Allen,MIA,CHI,receptions,under,1.5,-149,Betano,2,0.559,0.676,7.8,1.75
+2026-12-13T18:00Z,Bryce Young,CAR,NO,completions,over,21.5,-101,Novig,27,0.505,0.58,7.8,1.06
+2026-12-13T18:00Z,Ja'Kobi Lane,BAL,TB,receptions,under,2.5,-140,theScore,27,0.576,0.66,7.7,1.25
+2026-12-13T18:00Z,Joe Milton III,PHI,IND,rush att,over,5.5,120,Fanatics,23,0.451,0.531,7.6,1.12
+2026-12-13T18:00Z,Chuba Hubbard,CAR,NO,receptions,over,3.5,140,Novig,28,0.418,0.493,7.6,1.06
+2026-12-13T18:00Z,Justice Hill,BAL,TB,receptions,under,2.5,124,FanDuel,27,0.434,0.523,7.6,1.25
+2026-12-13T18:00Z,Kyle Monangai,CHI,MIA,rec yds,over,6.5,-101,Novig,7,0.499,0.579,7.6,1.12
+2026-12-13T18:00Z,Mark Andrews,BAL,TB,receptions,under,3.5,-148,FanDuel,28,0.588,0.671,7.4,1.25
+2026-12-13T18:00Z,Zay Flowers,BAL,TB,rec yds,under,79.5,-105,theScore,25,0.497,0.585,7.3,1.25
+2026-12-13T18:00Z,Andy Dalton,ATL,CLE,completions,under,15.5,105,Borgata,18,0.472,0.561,7.3,1.25
+2026-12-13T21:25Z,J.J. McCarthy,NYG,SEA,completions,under,17.5,-105,theScore,27,0.51,0.585,7.3,1.06
+2026-12-13T18:00Z,Kenneth Walker III,KC,CIN,rush att,under,18.5,107,Betano,17,0.498,0.556,7.3,0.81
+2026-12-13T18:00Z,Kalif Raymond,CHI,MIA,receptions,over,2.5,123,TwinSpires,31,0.441,0.521,7.2,1.12
+2026-12-13T18:00Z,Samaje Perine,CIN,KC,rush yds,under,31.5,-120,Borgata,5,0.504,0.618,7.2,1.62
+2026-12-13T21:05Z,Ashton Jeanty,LV,LAC,rush att,over,12.5,-107,BetRivers,27,0.517,0.587,7.0,1.0
+2026-12-13T21:25Z,Cam Skattebo,NYG,SEA,receptions,under,1.5,-120,Betano,30,0.542,0.616,7.0,1.06
+2026-12-13T18:00Z,Bo Nix,DEN,NYJ,pass TDs,over,1.5,150,Betsafe,31,0.417,0.47,7.0,0.75
+2026-12-13T21:05Z,Fernando Mendoza,LV,LAC,rush att,over,4.5,-121,Novig,23,0.548,0.617,7.0,1.0
+2026-12-13T18:00Z,Kenyon Sadiq,NYJ,DEN,receptions,under,1.5,170,Betano,27,0.384,0.44,7.0,0.81
+2026-12-13T18:00Z,Derrick Henry,BAL,TB,rec yds,under,10.5,-108,Betano,17,0.5,0.588,6.9,1.25
+2026-12-13T18:00Z,D'Andre Swift,CHI,MIA,receptions,over,2.5,130,Betsafe,26,0.424,0.504,6.9,1.12
+2026-12-13T18:00Z,Jameson Williams,DET,TEN,receptions,over,4.5,134,Novig,29,0.421,0.496,6.9,1.06
+2026-12-13T18:00Z,Jared Goff,DET,TEN,pass TDs,over,2.5,145,Circa Sports,31,0.402,0.476,6.8,1.06
+2026-12-13T18:00Z,Andy Dalton,ATL,CLE,pass yds,under,169.5,-110,theScore,9,0.504,0.592,6.8,1.25
+2026-12-13T21:05Z,Keaton Mitchell,LAC,LV,rush att,over,3.5,-122,Betano,2,0.513,0.618,6.8,1.5
+2026-12-13T18:00Z,Tommy Tremble,CAR,NO,receptions,over,2.5,124,Onyx Odds,30,0.439,0.514,6.8,1.06
+2026-12-13T18:00Z,Kyle Pitts Sr.,ATL,CLE,rec yds,under,21.5,-108,Pinnacle,10,0.499,0.587,6.8,1.25
+2026-12-13T18:00Z,John Metchie III,CAR,NO,rec yds,over,9.5,101,Pinnacle,17,0.49,0.565,6.8,1.06
+2026-12-13T18:00Z,Mark Andrews,BAL,TB,rec yds,under,25.5,-106,betJACK,20,0.494,0.582,6.8,1.25
+2026-12-13T18:00Z,Ja'Kobi Lane,BAL,TB,rec yds,under,26.5,-115,Bovada,2,0.515,0.603,6.8,1.25
+2026-12-13T18:00Z,Justice Hill,BAL,TB,rec yds,under,16.5,-107,Onyx Odds,14,0.496,0.584,6.7,1.25
+2026-12-13T18:00Z,Caleb Williams,CHI,MIA,pass TDs,over,1.5,-125,Betano,31,0.545,0.623,6.7,1.12
+2026-12-13T21:25Z,J.J. McCarthy,NYG,SEA,pass TDs,under,0.5,140,Circa Sports,31,0.409,0.484,6.7,1.06
+2026-12-13T21:05Z,Omarion Hampton,LAC,LV,rush yds,over,71.5,-114,Novig,6,0.494,0.6,6.7,1.5
+2026-12-13T18:00Z,Joe Milton III,PHI,IND,rush yds,over,19.5,-107,Prophet X,25,0.503,0.582,6.5,1.12
+2026-12-13T18:00Z,Saquon Barkley,PHI,IND,rush yds,over,56.5,-107,Novig,7,0.503,0.582,6.5,1.12
+2026-12-13T21:25Z,Isaiah Likely,NYG,SEA,receptions,under,4.5,-115,Courtside,31,0.526,0.6,6.5,1.06
+2026-12-13T18:00Z,Josh Cuevas,BAL,TB,rec yds,under,9.5,-111,Prophet X,18,0.503,0.591,6.5,1.25
+2026-12-13T18:00Z,Jalen Coker,CAR,NO,rec yds,over,49.5,-105,Bally Bet,23,0.502,0.577,6.5,1.06
+2026-12-13T18:00Z,Sam LaPorta,DET,TEN,rec yds,over,42.5,-105,Novig,12,0.502,0.577,6.5,1.06
+2026-12-13T18:00Z,Jacoby Brissett,BAL,TB,completions,under,22.5,-120,DraftKings,23,0.523,0.61,6.5,1.25
+2026-12-13T18:00Z,John Metchie III,CAR,NO,receptions,over,1.5,145,bwin,23,0.398,0.472,6.4,1.06
+2026-12-13T18:00Z,Isaac TeSlaa,DET,TEN,receptions,over,1.5,134,Novig,20,0.416,0.491,6.4,1.06
+2026-12-13T18:00Z,Andy Dalton,ATL,CLE,pass att,under,27.5,101,Novig,10,0.472,0.561,6.3,1.25
+2026-12-13T18:00Z,Stephen Carlson,CHI,MIA,rec yds,over,10.5,-109,Novig,18,0.505,0.584,6.3,1.12
+2026-12-13T18:00Z,Courtland Sutton,DEN,NYJ,rec yds,over,21.5,103,Novig,22,0.502,0.555,6.3,0.75
+2026-12-13T18:00Z,Zavion Thomas,CHI,MIA,rec yds,over,17.5,-107,Novig,24,0.5,0.579,6.3,1.12
+2026-12-13T18:00Z,Jacoby Brissett,BAL,TB,pass TDs,under,1.5,-145,Circa Sports,31,0.57,0.654,6.2,1.25
+2026-12-13T18:00Z,Caleb Williams,CHI,MIA,completions,over,19.5,-105,betJACK,26,0.495,0.575,6.2,1.12
+2026-12-13T18:00Z,Zachariah Branch,ATL,CLE,rec yds,under,7.5,-105,Betano,2,0.486,0.575,6.2,1.25
+2026-12-13T21:25Z,Rashid Shaheed,SEA,NYG,receptions,under,1.5,131,Novig,31,0.437,0.495,6.2,0.81
+2026-12-13T18:00Z,Jared Goff,DET,TEN,pass att,over,33.5,100,Kalshi,17,0.486,0.561,6.1,1.06
+2026-12-13T18:00Z,Josh Cuevas,BAL,TB,receptions,under,1.5,-180,FanDuel,18,0.625,0.704,6.1,1.25
+2026-12-13T18:00Z,Darren Waller,CAR,NO,rec yds,over,22.5,-107,Novig,21,0.503,0.578,6.1,1.06
+2026-12-13T21:05Z,Fernando Mendoza,LV,LAC,rush yds,over,17.5,-104,Prophet X,20,0.5,0.571,6.1,1.0
+2026-12-13T18:00Z,Amon-Ra St. Brown,DET,TEN,receptions,over,6.5,-127,Unibet,28,0.547,0.62,6.1,1.06
+2026-12-13T21:25Z,Darnell Mooney,NYG,SEA,receptions,under,1.5,-115,DraftKings,22,0.521,0.596,6.1,1.06
+2026-12-13T18:00Z,Caleb Williams,CHI,MIA,pass att,over,29.5,-105,William Hill,12,0.493,0.573,6.0,1.12
+2026-12-13T18:00Z,Bryce Young,CAR,NO,pass TDs,over,1.5,-140,Circa Sports,31,0.571,0.643,6.0,1.06
+2026-12-13T18:00Z,Bryce Young,CAR,NO,pass yds,over,249.5,-107,Courtside,25,0.501,0.576,5.9,1.06
+2026-12-13T18:00Z,Kenneth Walker III,KC,CIN,rush yds,under,81.5,101,Novig,20,0.499,0.557,5.9,0.81
+2026-12-13T18:00Z,Zay Flowers,BAL,TB,receptions,under,6.5,-139,Novig,27,0.555,0.64,5.9,1.25
+2026-12-13T18:00Z,Drake London,ATL,CLE,rec yds,under,55.5,-114,Courtside,12,0.503,0.591,5.8,1.25
+2026-12-13T18:00Z,Sam LaPorta,DET,TEN,receptions,over,3.5,-126,Kalshi,31,0.542,0.616,5.8,1.06
+2026-12-15T01:15Z,Mason Rudolph,PIT,JAX,rush yds,under,4.5,-109,Novig,8,0.509,0.58,5.8,1.0
+2026-12-13T18:00Z,D'Andre Swift,CHI,MIA,rec yds,over,13.5,-111,Prophet X,23,0.504,0.583,5.7,1.12
+2026-12-13T18:00Z,Jahmyr Gibbs,DET,TEN,rec yds,over,30.5,-107,Novig,16,0.499,0.574,5.7,1.06
+2026-12-13T21:25Z,Malik Nabers,NYG,SEA,receptions,under,5.5,-110,Bovada,30,0.506,0.581,5.7,1.06
+2026-12-13T18:00Z,Chuba Hubbard,CAR,NO,rec yds,over,22.5,-105,theScore,10,0.494,0.569,5.7,1.06
+2026-12-13T21:25Z,Malik Nabers,NYG,SEA,rec yds,under,61.5,-105,BetMGM,14,0.494,0.569,5.7,1.06
+2026-12-13T18:00Z,Bryce Young,CAR,NO,pass att,over,33.5,-103,Kalshi,14,0.489,0.564,5.7,1.06
+2026-12-13T21:25Z,Malachi Fields,NYG,SEA,rec yds,under,29.5,-107,Novig,24,0.498,0.573,5.6,1.06
+2026-12-13T18:00Z,Sam Roush,CHI,MIA,rec yds,over,13.5,-109,Novig,23,0.498,0.578,5.6,1.12
+2026-12-13T18:00Z,Matt Hibner,BAL,TB,rec yds,under,10.5,-113,Onyx Odds,4,0.498,0.586,5.6,1.25
+2026-12-13T18:00Z,Garrett Wilson,NYJ,DEN,receptions,under,4.5,-110,theScore,31,0.522,0.579,5.5,0.81
+2026-12-13T18:00Z,Kalif Raymond,CHI,MIA,rec yds,over,19.5,-109,Novig,28,0.497,0.577,5.5,1.12
+2026-12-13T18:00Z,Adonai Mitchell,NYJ,DEN,receptions,under,2.5,-107,Courtside,31,0.514,0.571,5.4,0.81
+2026-12-13T21:25Z,Jaxon Smith-Njigba,SEA,NYG,receptions,under,6.5,115,Borgata,31,0.461,0.519,5.4,0.81
+2026-12-13T18:00Z,Devontez Walker,BAL,TB,receptions,under,1.5,-205,Caesars,19,0.649,0.725,5.3,1.25
+2026-12-13T21:25Z,AJ Barner,SEA,NYG,receptions,under,2.5,118,DraftKings,31,0.454,0.512,5.3,0.81
+2026-12-13T18:00Z,Jahmyr Gibbs,DET,TEN,receptions,over,3.5,-121,Unibet,27,0.526,0.6,5.3,1.06
+2026-12-15T01:15Z,Jaylen Warren,PIT,JAX,rush att,under,15.5,-110,Bovada,22,0.506,0.577,5.3,1.0
+2026-12-13T18:00Z,Matt Hibner,BAL,TB,receptions,under,1.5,-189,Onyx Odds,19,0.628,0.707,5.3,1.25
+2026-12-13T18:00Z,Caleb Williams,CHI,MIA,pass yds,over,229.5,-110,Circa Sports,14,0.497,0.577,5.3,1.12
+2026-12-13T18:00Z,Baker Mayfield,TB,BAL,completions,under,19.5,-111,Betano,25,0.526,0.579,5.3,0.75
+2026-12-13T18:00Z,Chris Godwin Jr.,TB,BAL,receptions,under,2.5,-101,Novig,30,0.502,0.555,5.3,0.75
+2026-12-13T18:00Z,Luther Burden III,CHI,MIA,rec yds,over,56.5,-111,Betano,22,0.499,0.579,5.2,1.12
+2026-12-13T18:00Z,Evan Engram,DEN,NYJ,receptions,over,2.5,145,bwin,31,0.408,0.46,5.2,0.75
+2026-12-13T18:00Z,Tetairoa McMillan,CAR,NO,receptions,over,4.5,-139,TwinSpires,24,0.561,0.634,5.2,1.06
+2026-12-13T21:05Z,Mike Washington Jr.,LV,LAC,rush att,over,8.5,100,theScore,24,0.481,0.552,5.2,1.0
+2026-12-13T18:00Z,Braelon Allen,NYJ,DEN,receptions,under,1.5,-128,Betano,28,0.557,0.613,5.2,0.81
+2026-12-13T18:00Z,Caleb Douglas,MIA,CHI,receptions,under,3.5,-124,Polymarket (USA),3,0.482,0.605,5.2,1.75
+2026-12-13T21:25Z,Malachi Fields,NYG,SEA,receptions,under,2.5,-133,Prophet X,31,0.549,0.622,5.2,1.06
+2026-12-13T18:00Z,Tetairoa McMillan,CAR,NO,rec yds,over,68.5,-110,Circa Sports,13,0.5,0.575,5.1,1.06
+2026-12-13T18:00Z,Patrick Mahomes,KC,CIN,rush att,under,2.5,122,Betsafe,15,0.444,0.502,5.1,0.81
+2026-12-13T18:00Z,Brock Wright,DET,TEN,rec yds,over,5.5,-105,Betano,2,0.488,0.563,5.1,1.06
+2026-12-13T21:25Z,Darnell Mooney,NYG,SEA,rec yds,under,16.5,-112,DraftKings,11,0.504,0.579,5.1,1.06
+2026-12-13T18:00Z,Cade Otton,TB,BAL,receptions,under,2.5,125,BetMGM,29,0.442,0.495,5.1,0.75
+2026-12-13T18:00Z,Jameson Williams,DET,TEN,rec yds,over,65.5,-110,Betano,2,0.499,0.574,5.0,1.06
+2026-12-13T21:25Z,Isaiah Likely,NYG,SEA,rec yds,under,45.5,-110,Circa Sports,18,0.499,0.574,5.0,1.06
+2026-12-13T18:00Z,Courtland Sutton,DEN,NYJ,receptions,over,2.5,142,Betsafe,28,0.411,0.464,5.0,0.75
+2026-12-13T18:00Z,Emmett Johnson,KC,CIN,receptions,over,2.5,128,Pinnacle,30,0.435,0.488,4.9,0.75
+2026-12-13T18:00Z,Mitchell Evans,CAR,NO,rec yds,over,16.5,-110,Betano,2,0.498,0.573,4.9,1.06
+2026-12-13T18:00Z,Kenneth Walker III,KC,CIN,receptions,over,2.5,102,Unibet,31,0.491,0.544,4.9,0.75
+2026-12-13T21:25Z,Jaxon Smith-Njigba,SEA,NYG,rec yds,under,99.5,-103,Novig,28,0.499,0.557,4.9,0.81
+2026-12-13T21:05Z,Mike Washington Jr.,LV,LAC,rush yds,over,30.5,-109,Novig,20,0.5,0.571,4.9,1.0
+2026-12-15T01:15Z,Rico Dowdle,PIT,JAX,rush yds,under,30.5,-109,DraftKings,15,0.5,0.571,4.9,1.0
+2026-12-13T18:00Z,Geno Smith,NYJ,DEN,completions,under,18.5,101,Courtside,16,0.489,0.547,4.9,0.81
+2026-12-13T21:25Z,Tyrone Tracy Jr.,NYG,SEA,rec yds,under,5.5,-108,Betano,2,0.493,0.568,4.9,1.06
+2026-12-13T18:00Z,Bucky Irving,TB,BAL,receptions,under,3.5,-133,Betano,31,0.568,0.62,4.9,0.75
+2026-12-13T21:25Z,Cooper Kupp,SEA,NYG,rec yds,under,21.5,-110,DraftKings,6,0.515,0.572,4.9,0.81
+2026-12-13T18:00Z,Devontez Walker,BAL,TB,rec yds,under,13.5,-115,Onyx Odds,9,0.495,0.583,4.8,1.25
+2026-12-13T18:00Z,Will Shipley,PHI,IND,rush att,over,4.5,102,Betano,2,0.463,0.543,4.8,1.12
+2026-12-13T18:00Z,RJ Harvey,DEN,NYJ,receptions,over,3.5,118,FanDuel,30,0.453,0.506,4.8,0.75
+2026-12-13T18:00Z,Patrick Mahomes,KC,CIN,rush yds,under,12.5,-105,Novig,14,0.502,0.56,4.7,0.81
+2026-12-13T18:00Z,Isaac TeSlaa,DET,TEN,rec yds,over,16.5,-110,DraftKings,10,0.495,0.57,4.6,1.06
+2026-12-13T18:00Z,Zachariah Branch,ATL,CLE,receptions,under,1.5,-167,Betano,2,0.589,0.672,4.6,1.25
+2026-12-13T18:00Z,Jacoby Brissett,BAL,TB,pass yds,under,244.5,-112,TwinSpires,12,0.486,0.575,4.6,1.25
+2026-12-13T18:00Z,Patrick Mahomes,KC,CIN,completions,over,22.5,-107,Novig,27,0.51,0.563,4.6,0.75
+2026-12-13T18:00Z,Mason Taylor,NYJ,DEN,receptions,under,2.5,-154,Betano,31,0.598,0.652,4.6,0.81
+2026-12-13T18:00Z,Bo Nix,DEN,NYJ,pass att,over,31.5,-108,Unibet,17,0.512,0.565,4.6,0.75
+2026-12-13T21:25Z,J.J. McCarthy,NYG,SEA,pass yds,under,189.5,-109,Prophet X,8,0.492,0.567,4.6,1.06
+2026-12-13T18:00Z,Rome Odunze,CHI,MIA,rec yds,over,52.5,-109,Novig,14,0.487,0.567,4.5,1.12
+2026-12-13T21:25Z,Zach Charbonnet,SEA,NYG,receptions,under,2.5,-145,Novig,30,0.582,0.637,4.5,0.81
+2026-12-13T18:00Z,Emeka Egbuka,TB,BAL,receptions,under,3.5,110,Borgata,30,0.468,0.521,4.5,0.75
+2026-12-13T18:00Z,Patrick Mahomes,KC,CIN,pass TDs,over,1.5,-114,TwinSpires,31,0.525,0.578,4.5,0.75
+2026-12-13T18:00Z,Amon-Ra St. Brown,DET,TEN,rec yds,over,84.5,-112,DraftKings,11,0.498,0.573,4.5,1.06
+2026-12-13T18:00Z,Jonah Coleman,DEN,NYJ,receptions,over,2.5,124,Kalshi,31,0.438,0.491,4.5,0.75
+2026-12-13T18:00Z,Josh Downs,KC,CIN,receptions,over,4.5,130,Pinnacle,28,0.426,0.479,4.4,0.75
+2026-12-13T18:00Z,Breece Hall,NYJ,DEN,rec yds,under,16.5,-111,Betano,9,0.512,0.569,4.3,0.81
+2026-12-13T18:00Z,Jaylen Waddle,DEN,NYJ,receptions,over,3.5,102,betJACK,31,0.485,0.538,4.3,0.75
+2026-12-13T18:00Z,Braelon Allen,NYJ,DEN,rec yds,under,7.5,-105,Bovada,15,0.497,0.555,4.2,0.81
+2026-12-13T18:00Z,Xavier Worthy,KC,CIN,rec yds,over,19.5,-104,Bally Bet,29,0.499,0.552,4.2,0.75
+2026-12-13T21:25Z,Sam Darnold,SEA,NYG,completions,under,18.5,-117,Prophet X,27,0.523,0.58,4.1,0.81
+2026-12-13T18:00Z,Travis Kelce,KC,CIN,receptions,over,3.5,-129,Novig,30,0.552,0.604,4.1,0.75
+2026-12-13T18:00Z,Garrett Wilson,NYJ,DEN,rec yds,under,53.5,-107,Prophet X,14,0.5,0.558,4.1,0.81
+2026-12-13T18:00Z,Cyrus Allen,KC,CIN,receptions,over,1.5,175,Fanatics,23,0.354,0.404,4.1,0.75
+2026-12-13T18:00Z,Breece Hall,NYJ,DEN,receptions,under,2.5,-122,Betano,31,0.533,0.59,4.0,0.81
+2026-12-13T18:00Z,Bo Nix,DEN,NYJ,completions,over,20.5,103,Novig,19,0.479,0.532,4.0,0.75
+2026-12-13T18:00Z,Patrick Mahomes,KC,CIN,pass att,over,34.5,-109,DraftKings,18,0.507,0.56,3.9,0.75
+2026-12-13T21:25Z,Sam Darnold,SEA,NYG,pass att,under,29.5,-105,DraftKings,16,0.493,0.551,3.9,0.81
+2026-12-13T18:00Z,Evan Engram,DEN,NYJ,rec yds,over,18.5,-107,Novig,17,0.502,0.555,3.8,0.75
+2026-12-13T18:00Z,Rashee Rice,KC,CIN,receptions,over,3.5,-134,Novig,31,0.559,0.611,3.8,0.75
+2026-12-15T01:15Z,Jaylen Warren,PIT,JAX,rush yds,under,57.5,-111,Betano,14,0.493,0.564,3.8,1.0
+2026-12-13T18:00Z,Noah Gray,KC,CIN,receptions,over,1.5,-137,Kalshi,23,0.564,0.616,3.8,0.75
+2026-12-15T01:15Z,Trevor Lawrence,JAX,PIT,rush yds,under,9.5,-105,theScore,22,0.492,0.55,3.8,0.81
+2026-12-13T21:05Z,Ashton Jeanty,LV,LAC,rush yds,over,43.5,-110,TwinSpires,12,0.49,0.561,3.7,1.0
+2026-12-13T18:00Z,Jonathon Brooks,CAR,NO,receptions,over,0.5,-154,Betano,2,0.571,0.643,3.7,1.06
+2026-12-13T18:00Z,Baker Mayfield,TB,BAL,pass att,under,29.5,-110,theScore,17,0.507,0.56,3.6,0.75
+2026-12-13T18:00Z,Jaylen Waddle,DEN,NYJ,rec yds,over,40.5,-107,Novig,15,0.5,0.553,3.6,0.75
+2026-12-13T18:00Z,Geno Smith,NYJ,DEN,pass TDs,under,1.5,-183,Novig,23,0.63,0.682,3.6,0.81
+2026-12-13T18:00Z,Tommy Tremble,CAR,NO,rec yds,over,18.5,-120,Betway,4,0.506,0.581,3.6,1.06
+2026-12-13T18:00Z,Ted Hurst III,TB,BAL,rec yds,under,29.5,-107,Novig,26,0.499,0.552,3.5,0.75
+2026-12-13T18:00Z,Adonai Mitchell,NYJ,DEN,rec yds,under,28.5,-109,Novig,13,0.499,0.557,3.5,0.81
+2026-12-13T21:25Z,AJ Barner,SEA,NYG,rec yds,under,23.5,-109,Novig,9,0.499,0.557,3.5,0.81
+2026-12-13T18:00Z,Xavier Worthy,KC,CIN,receptions,over,1.5,-124,Onyx Odds,31,0.535,0.588,3.4,0.75
+2026-12-13T21:25Z,Cooper Kupp,SEA,NYG,receptions,under,2.5,-173,Courtside,27,0.614,0.667,3.4,0.81
+2026-12-13T18:00Z,Noah Gray,KC,CIN,rec yds,over,15.5,-108,DraftKings,19,0.499,0.552,3.3,0.75
+2026-12-15T01:15Z,Mason Rudolph,PIT,JAX,rush att,under,2.5,-125,Betano,2,0.518,0.588,3.3,1.0
+2026-12-13T18:00Z,Jonah Coleman,DEN,NYJ,rec yds,over,13.5,-109,Novig,23,0.501,0.554,3.3,0.75
+2026-12-13T21:25Z,Cam Skattebo,NYG,SEA,rec yds,under,8.5,-110,BetMGM,8,0.481,0.556,3.3,1.06
+2026-12-13T21:25Z,Sam Darnold,SEA,NYG,pass TDs,under,1.5,-143,Betano,31,0.565,0.621,3.2,0.81
+2026-12-13T18:00Z,RJ Harvey,DEN,NYJ,rec yds,over,24.5,-109,Novig,16,0.5,0.553,3.2,0.75
+2026-12-15T01:15Z,Travis Hunter,JAX,PIT,rush yds,under,2.5,-105,Betano,2,0.486,0.544,3.2,0.81
+2026-12-13T21:25Z,Zach Charbonnet,SEA,NYG,rec yds,under,12.5,-111,Betano,11,0.5,0.558,3.2,0.81
+2026-12-13T18:00Z,Emmett Johnson,KC,CIN,rec yds,over,17.5,-105,Novig,17,0.49,0.543,3.1,0.75
+2026-12-13T18:00Z,Omar Cooper Jr.,NYJ,DEN,rec yds,under,32.5,-113,Prophet X,10,0.504,0.562,3.1,0.81
+2026-12-13T18:00Z,Baker Mayfield,TB,BAL,pass yds,under,204.5,-108,William Hill,12,0.497,0.55,3.1,0.75
+2026-12-13T18:00Z,Emeka Egbuka,TB,BAL,rec yds,under,45.5,-112,Courtside,7,0.506,0.559,3.1,0.75
+2026-12-15T01:15Z,Rico Dowdle,PIT,JAX,rush att,under,7.5,-139,Betano,2,0.543,0.612,3.1,1.0
+2026-12-13T21:25Z,Rashid Shaheed,SEA,NYG,rec yds,under,17.5,-108,Courtside,15,0.492,0.55,3.0,0.81
+2026-12-13T18:00Z,Kenneth Walker III,KC,CIN,rec yds,over,17.5,-107,Onyx Odds,17,0.494,0.547,3.0,0.75
+2026-12-13T18:00Z,Pat Bryant,DEN,NYJ,receptions,over,2.5,-158,Novig,28,0.592,0.642,3.0,0.75
+2026-12-13T18:00Z,Rashee Rice,KC,CIN,rec yds,over,44.5,-109,Novig,8,0.498,0.551,3.0,0.75
+2026-12-13T18:00Z,Jalen McMillan,TB,BAL,rec yds,under,19.5,-200,Novig,15,0.649,0.696,2.9,0.75
+2026-12-13T18:00Z,Jalen McMillan,TB,BAL,receptions,under,1.5,-156,Onyx Odds,22,0.588,0.639,2.9,0.75
+2026-12-13T18:00Z,Adam Trautman,DEN,NYJ,rec yds,over,4.5,-110,Betano,2,0.499,0.552,2.8,0.75
+2026-12-13T18:00Z,Josh Downs,KC,CIN,rec yds,over,46.5,-113,betPARX,10,0.505,0.558,2.8,0.75
+2026-12-13T18:00Z,Brock Wright,DET,TEN,receptions,over,0.5,-182,Betano,2,0.603,0.673,2.7,1.06
+2026-12-13T21:25Z,Tyrone Tracy Jr.,NYG,SEA,receptions,under,1.5,-200,Betano,2,0.626,0.694,2.7,1.06
+2026-12-13T18:00Z,Cyrus Allen,KC,CIN,rec yds,over,12.5,-109,Onyx Odds,10,0.495,0.548,2.7,0.75
+2026-12-13T18:00Z,Cade Otton,TB,BAL,rec yds,under,24.5,-109,Four Winds,22,0.495,0.548,2.7,0.75
+2026-12-13T18:00Z,Mason Taylor,NYJ,DEN,rec yds,under,18.5,-118,Caesars,4,0.51,0.567,2.6,0.81
+2026-12-13T18:00Z,Kenyon Sadiq,NYJ,DEN,rec yds,under,18.5,-114,Pinnacle,10,0.501,0.559,2.6,0.81
+2026-12-13T18:00Z,Pat Bryant,DEN,NYJ,rec yds,over,35.5,-113,Courtside,10,0.502,0.555,2.5,0.75
+2026-12-13T18:00Z,Baker Mayfield,TB,BAL,pass TDs,under,1.5,-213,Betano,31,0.658,0.704,2.4,0.75
+2026-12-13T21:25Z,Tory Horton,SEA,NYG,receptions,under,0.5,107,Betano,2,0.449,0.507,2.4,0.81
+2026-12-13T21:25Z,Emanuel Wilson,SEA,NYG,receptions,under,0.5,-114,Betano,2,0.498,0.556,2.3,0.81
+2026-12-13T21:25Z,Sam Darnold,SEA,NYG,pass yds,under,214.5,-114,TwinSpires,11,0.498,0.556,2.3,0.81
+2026-12-13T18:00Z,Patrick Mahomes,KC,CIN,pass yds,over,264.5,-113,Caesars,9,0.5,0.553,2.3,0.75
+2026-12-13T18:00Z,Bo Nix,DEN,NYJ,pass yds,over,205.5,-112,Onyx Odds,10,0.497,0.55,2.2,0.75
+2026-12-13T18:00Z,Jared Goff,DET,TEN,pass yds,over,284.5,-115,theScore,15,0.481,0.556,2.2,1.06
+2026-12-13T18:00Z,Chris Godwin Jr.,TB,BAL,rec yds,under,21.5,-115,Borgata,11,0.503,0.556,2.1,0.75
+2026-12-15T01:15Z,Trevor Lawrence,JAX,PIT,rush att,under,3.5,-125,Betano,2,0.519,0.576,2.1,0.81
+2026-12-13T18:00Z,Tez Johnson,TB,BAL,receptions,under,0.5,120,Betano,2,0.421,0.474,1.9,0.75
+2026-12-13T18:00Z,Ted Hurst III,TB,BAL,receptions,under,2.5,-184,DraftKings,28,0.618,0.667,1.9,0.75
+2026-12-13T18:00Z,Geno Smith,NYJ,DEN,pass yds,under,189.5,-113,betJACK,14,0.491,0.549,1.8,0.81
+2026-12-13T18:00Z,Troy Franklin,DEN,NYJ,receptions,over,0.5,-139,Betano,2,0.547,0.599,1.8,0.75
+2026-12-13T18:00Z,Bucky Irving,TB,BAL,rec yds,under,21.5,-117,betJACK,9,0.503,0.556,1.7,0.75
+2026-12-13T18:00Z,Emmett Johnson,KC,CIN,rush att,under,3.5,-143,Betano,2,0.549,0.605,1.7,0.81
+2026-12-13T18:00Z,Adam Trautman,DEN,NYJ,receptions,over,0.5,-167,Betano,2,0.588,0.639,1.3,0.75
+2026-12-13T18:00Z,Marvin Mims Jr.,DEN,NYJ,receptions,over,0.5,-175,Betano,2,0.599,0.649,1.3,0.75
+2026-12-13T18:00Z,Travis Kelce,KC,CIN,rec yds,over,46.5,-120,Fliff,4,0.5,0.553,0.8,0.75
