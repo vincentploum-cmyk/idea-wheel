@@ -754,6 +754,14 @@
 - **PropFinder probe** (`GET /api/nhl/data/propfinder/probe?path=/NHL/…[&odds=1]`, admin or the sync token, 2026-12-07): one
   signed-in GET against PropFinder's API answered as sent (`/NHL/`, `/NBA/`, `/NFL/` (since 2026-12-10, to look at `/NBA/odds`), `/odds/`, `/config/` paths only; `odds=1` trims a
   players answer to names and odds items). Look at a route or a spelling here before writing a reader for it.
+- **The Mispriced tab** (Vincent, 2026-12-13; the table in `docs/claude/site.md`): `#mispriced` after Best bets,
+  `MispricedPanel.jsx` fetching today's `/api/nhl/data/picks`. The payload's `mispriced` (`mispricedPlays(slateCands, games,
+  fits)` in `lib/nhl-data/mispriced-pure.js`, the calibration's fits when the board prints calibrated): every rung of his
+  shots ladder (`book.sog.lines`: the over at its price, at `chanceAtHeight` — his 2+ … 4+, else his λ through the fits; the
+  main line's under at the under's price), his anytime goal (`book.goal`, a pick'em figure left out) and each starter's
+  saves line (`saves[]`, over and under at `pLine`); finished games left out, the board's chance over the price only (the
+  payload stays small), the biggest edge first. The record line above the table is the picks' `reliable` (the edge
+  audit's lowest chance that has paid). The model's math is untouched.
 - **FanDuel's price, and Goal value** (Vincent, 2026-12-07: he took Parayko to score at +1300 on FanDuel, he scored
   twice, and the site had him at +600 from Hard Rock under a Goals table that starts at 35%). **The price read**
   (`propLinesOf` in `prop-lines.js`, so the saves lines too): FanDuel's when it prices the line (`PREFERRED_BOOK`), else

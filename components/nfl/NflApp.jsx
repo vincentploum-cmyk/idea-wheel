@@ -11,6 +11,8 @@ import { weekLabel, shiftWeek } from '@/lib/nfl/week';
 import { NflMatchups, NflList, NflBigGames, NflTightEnds } from './NflBoards';
 import NflSources from './NflSources';
 import NflLeans from './NflLeans';
+import { BoardMispriced } from '@/components/picks/Mispriced';
+import { labelOf as nflLabelOf } from '@/lib/nfl/markets';
 import NflPlayer from './NflPlayer';
 import PlayerSearch from '@/components/picks/PlayerSearch';
 import { nflSearchList } from '@/lib/picks/player-search';
@@ -29,6 +31,7 @@ const fmtDay = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { wee
 const TABS = [
   ['matchups', 'Games'],
   ['lean', 'Lean'],
+  ['mispriced', 'Mispriced'],
   ['tds', 'TDs'],
   ['passing', 'Pass Yards'],
   ['receiving', 'Receiving Yards'],
@@ -37,8 +40,10 @@ const TABS = [
   ['big', 'Big games'],
   ['sources', 'Data sources'],
 ];
-const LIST_TABS = [['matchups', null], ['lean', 'lean'], ['tds', 'td'], ['passing', 'passing'], ['receiving', 'receiving'], ['rushing', 'rushing'], ['te', 'te'], ['big', 'big']];
+const LIST_TABS = [['matchups', null], ['lean', 'lean'], ['mispriced', 'mispriced'], ['tds', 'td'], ['passing', 'passing'], ['receiving', 'receiving'], ['rushing', 'rushing'], ['te', 'te'], ['big', 'big']];
 const TAB_KEYS = TABS.map(([key]) => key);
+// The graded record of the board's edges over the price (docs/audits/2026-12-13-nfl-board-selection.md), above the Mispriced table.
+const NFL_MISPRICED_RECORD = 'Graded, weeks 6–14: the plays the board put over the price (3,536) said 38.8% and landed 29.0%, −16.9% a unit; the NFL chances are not calibrated yet, so a big NFL edge mostly means the board says too much.';
 const keyOf = (w) => (w ? `${w.season}|${w.week}|${w.type}` : '');
 
 /**
@@ -164,7 +169,7 @@ export default function NflApp({ email }) {
                 {head()}
                 {injNote()}
                 {err ? <div className="nhlx-alert">{err}</div> : null}
-                {mounted(key) ? (board ? (kind === 'lean' ? <NflLeans board={board} /> : kind === 'big' ? <NflBigGames board={board} /> : kind === 'te' ? <NflTightEnds board={board} /> : kind ? <NflList board={board} kind={kind} /> : <NflMatchups board={board} />) : !err ? <div className="nhlx-empty">Loading the week…</div> : null) : null}
+                {mounted(key) ? (board ? (kind === 'lean' ? <NflLeans board={board} /> : kind === 'mispriced' ? <BoardMispriced board={board} labelOf={nflLabelOf} logoOf={teamLogo} record={NFL_MISPRICED_RECORD} /> : kind === 'big' ? <NflBigGames board={board} /> : kind === 'te' ? <NflTightEnds board={board} /> : kind ? <NflList board={board} kind={kind} /> : <NflMatchups board={board} />) : !err ? <div className="nhlx-empty">Loading the week…</div> : null) : null}
               </section>
             </div>
           </section>

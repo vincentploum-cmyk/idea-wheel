@@ -10,6 +10,7 @@ import DatabasePanel from './DatabasePanel';
 import MatchupsPanel from './MatchupsPanel';
 import FirstGoalPanel from './FirstGoalPanel';
 import PicksPanel from './PicksPanel';
+import MispricedPanel from './MispricedPanel';
 import ShufflePanel from './ShufflePanel';
 import PatternsPanel from './PatternsPanel';
 import LeaguePanel from './LeaguePanel';
@@ -27,6 +28,7 @@ const TABS = [
   ['defense', 'Defense'],
   ['firstgoal', '1st goal'],
   ['model', 'Best bets'],
+  ['mispriced', 'Mispriced'],
   ['shuffle', 'Shuffle'],
   ['patterns', 'Patterns'],
   ['league', 'League'],
@@ -373,6 +375,15 @@ export default function NhlApp({ email }) {
                 </div>
               </>
             )}
+          </div>
+        </section>
+
+        <section className="nhlx-section nhlx-tabpanel" id="mispriced" role="tabpanel" aria-labelledby="tab-mispriced" hidden={tab !== 'mispriced'}>
+          <div className="nhlx-wrap">
+            <span className="nhlx-eyebrow">Tonight</span>
+            <h2 className="nhlx-h2">Mispriced <span>lines</span></h2>
+            <p className="nhlx-lede">Every shots line, anytime goal and saves line the books price tonight where the board’s chance is higher than the price says: the same chances as Best bets, against the best price.</p>
+            <div style={{ marginTop: 28 }}>{mounted('mispriced') && <MispricedPanel />}</div>
           </div>
         </section>
 

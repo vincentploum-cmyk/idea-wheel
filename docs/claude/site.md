@@ -39,17 +39,28 @@
   first, a name opening the card), `#pts`, `#reb`, `#ast`, `#tpm`, `#pra` (`NbaStatList`: the same list across the night,
   40 rows then "Show all"), `#big` (Big games, below, with the game dropdown; its Soft spots switch since 2026-11-11), `#out` (Teammates out: who gains with a teammate out tonight, `docs/claude/nba.md`), `#firstbasket` and `#sources` (Data sources). The game dropdown shows on `#matchups` too since 2026-11-11 (one picked game, listed alone and open).
   The Best plays board, Boards, Cheat sheet and Shuffle tabs are off the page (their components and routes stay; an old
-  `#board` / `#shuffle` link opens Games). `__tests__/nba-games.test.jsx` (`MOCK_OUT` writes `games-nba-<theme>.html`). **The NFL page is eight
+  `#board` / `#shuffle` link opens Games). `__tests__/nba-games.test.jsx` (`MOCK_OUT` writes `games-nba-<theme>.html`). **The NFL page is ten
   plain tabs drawn as pills** (Vincent, 2026-11-01: "way too complicated … Remove the edge, implies, juice, etc… I just need
   a simple list of games and per game, players listed with their ladders", then a sportsbook's games page as the form and
   "where are the passing yards?"; `TabBar`'s `pills`): `#matchups` (Games, the default: the week's games as a sportsbook
   lists them — the matchup, the kickoff in ET, a row a team with its logo, spread and the total, the line alone with no
-  price; `GameRow` in `NflBoards.jsx`, press a game for its players), `#tds`, `#passing`, `#receiving`, `#rushing` (the
+  price; `GameRow` in `NflBoards.jsx`, press a game for its players), `#lean` and `#mispriced` (below), `#tds`, `#passing`, `#receiving`, `#rushing` (the
   projection lists, below), `#te` (Tight Ends, Vincent, 2026-11-03: "the books price these nicely": `NflTightEnds`, the
   tight ends alone off the same rows, Receiving Yards · TDs; a tight-end fit beat nothing, `docs/audits/2026-11-03-nfl-engines.md`), `#big` (Big games, below) and `#sources` (Data sources: the drop zone, the pulls); the Best plays board
   (EV, juice, the floors, the scorecard) and the shuffle are off the NFL page — `NflBoard` / `NflShuffle` and their routes
-  stay, an old `#board` / `#shuffle` link opens Games. The NHL app has nine (below).
+  stay, an old `#board` / `#shuffle` link opens Games. The NHL app has ten (below).
 - The NHL app is unchanged apart from its path: hash tabs, routes, storage, model math.
+- **A Mispriced tab on all three pages** (Vincent, 2026-12-13: "Add a misspriced tab for each nfl, nba and nhl in which you
+  compare the price of the books with the projected %"): `#mispriced` on the NFL (after Lean), the NBA (after PRA) and the NHL
+  (after Best bets). One table, `components/picks/Mispriced.jsx`: every priced line of a game still to start where the
+  chance the board prints beats the best price's implied chance — Price (book, else the books' count), Book %, No-vig (both
+  sides priced), Ours, Edge (points), EV; pills All / Overs / Unders / Yes and Any edge / 3+ (default) / 5+ / 10+, a market
+  select, an Alternate lines box (main lines only by default), 100 rows then "Show all". **Check news** under Ours when ours is
+  `NEWS_GAP` 0.25+ off the no-vig chance (on the NFL's week 14, 60 of the 695 main rows with a no-vig: back-ups now starting).
+  Each page sets a graded-record line above the table: the NFL's (weeks 6–14, edges over the price −16.9%), the NBA's (the
+  Nov 13 odds audit: only an 8+ point edge paid) and the NHL's from the picks' `reliable`. Rows: `lib/picks/mispriced.js`
+  (NFL / NBA, off the board on the page) and `lib/nhl-data/mispriced-pure.js` (the NHL picks' `mispriced`); `docs/claude/nfl.md`,
+  `nba.md`, `nhl.md`. `__tests__/mispriced.test.js`.
 - **Player search on the NFL and NBA pages** (Vincent, 2026-11-01: "I should be able to search on players for both nba
   and nfl"): a box in each page's head (`components/picks/PlayerSearch.jsx`, the matcher in `lib/picks/player-search.js`:
   every word of the query starts a word of his name or is his team's code — "cun", "det jalen" —, accents ignored, the

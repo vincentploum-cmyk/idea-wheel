@@ -703,4 +703,8 @@
   `.github/workflows/nba-data.yml`: 9:47 ET and 5:23 PM ET (schedule + PropFinder), 2:11 AM ET
   (last night's box scores). UI: `components/nba/NbaApp.jsx` (date picker), `NbaBoard.jsx`,
   `NbaSources.jsx`. Tests: `__tests__/nba-board.test.js` (`fixtures/espn-nba-summary.json`).
-
+- **The Mispriced tab** (Vincent, 2026-12-13; the table in `docs/claude/site.md`): `mispricedRows(board, { labelOf })`
+  (`lib/picks/mispriced.js`) off the night's board on the page, the same rows as the NFL's (`docs/claude/nfl.md`): each
+  priced rung's over, the main rung's under where a price is stored, the plays the ladders lack. The chance is the one the
+  board prints, through its book anchor where it holds (`playChance`), so the Mispriced edge is the printed one, not the
+  best bets' `own`. The stored prices are mostly one book's overs (Dec 8: no under price), so Unders is often empty.

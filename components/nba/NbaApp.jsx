@@ -13,6 +13,9 @@ import NbaSearch from './NbaSearch';
 import NbaFirstBasket from './NbaFirstBasket';
 import NbaBigGames from './NbaBigGames';
 import NbaOutBoosts from './NbaOutBoosts';
+import { BoardMispriced } from '@/components/picks/Mispriced';
+import { labelOf as nbaLabelOf } from '@/lib/nba/markets';
+import { teamLogo as nbaLogo } from '@/lib/nba/teams';
 import { NbaGames, NbaStatList, useNbaShuffles } from './NbaGames';
 
 const fmtTime = (iso) => (iso ? new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '');
@@ -31,6 +34,7 @@ const TABS = [
   ['ast', 'Assists'],
   ['tpm', 'Threes'],
   ['pra', 'PRA'],
+  ['mispriced', 'Mispriced'],
   ['big', 'Big games'],
   ['out', 'Teammates out'],
   ['firstbasket', 'First basket'],
@@ -39,6 +43,8 @@ const TABS = [
 ];
 const STAT_TABS = ['pts', 'reb', 'ast', 'tpm', 'pra'];
 const TAB_KEYS = TABS.map(([key]) => key);
+// What the board's edges over the price have graded (docs/audits/2026-11-13-nba-odds.md), above the Mispriced table.
+const NBA_MISPRICED_RECORD = 'Graded on the stored overs (Nov 13 audit): blind overs lost 16%, and only an edge of 8+ points paid (234 bets). The stored prices are mostly overs from one book, so the unders are thin.';
 const LINEUP_POLL_MS = 5 * 60 * 1000;   // the open page's look for confirmed lineups
 
 /**
@@ -211,6 +217,16 @@ export default function NbaApp({ email }) {
             </div>
           </section>
         ))}
+
+        <section className="nhlx-bench nhlx-tabpanel ir-nfl-panel" id="mispriced" role="tabpanel" aria-labelledby="tab-mispriced" hidden={tab !== 'mispriced'}>
+          <div className="nhlx-wrap">
+            <section className="nhlx-pk" aria-label="Mispriced">
+              {head()}
+              {notes()}
+              {mounted('mispriced') ? (board ? <BoardMispriced board={board} labelOf={nbaLabelOf} logoOf={nbaLogo} record={NBA_MISPRICED_RECORD} /> : !err ? <div className="nhlx-empty">Loading the slate…</div> : null) : null}
+            </section>
+          </div>
+        </section>
 
         <section className="nhlx-bench nhlx-tabpanel ir-nfl-panel" id="big" role="tabpanel" aria-labelledby="tab-big" hidden={tab !== 'big'}>
           <div className="nhlx-wrap">

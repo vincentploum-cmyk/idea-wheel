@@ -340,6 +340,16 @@
   55 → 61 on 2026), a back's rushing (68 → 58 → 62) and a quarterback's rushing (69 → 54 → 59, still over on 2026); the ladder and
   the floor / ceiling read it, the outliers keep the pool's. The touchdown list lands (top six 63 → 65% on 2026). The replay's dump
   carries each row's rungs (`tiers`, `floor`, `ceiling`).
+- **The Mispriced tab** (Vincent, 2026-12-13; the table in `docs/claude/site.md`): `mispricedRows(board, { labelOf })` in
+  `lib/picks/mispriced.js`, on the client off the week's board: for every game still to start and every player not out, each
+  priced ladder rung (the over at `odds`; the main rung's under at `underOdds`, the board's 1 − p) and every play the
+  ladders lack (the touchdowns, the quarters and halves, the longest), a play's price and book first, the ladder adding
+  the books' count and no-vig. The chance is the board's as stated (the NFL has no calibration). Left out: prices past
+  -400 or +2400 (`MISPRICED`), steep plays, and a line where the board's chance of the over is under 3% or over 97%
+  (`MISPRICED.sure`: on week 14, 19 of 1,490 main lines, every one a back-up the book prices as the starter — the book's
+  26.5 rushing yards for Kaytron Allen, the board's 5). Week 14 at the 3+ default: 1,548 main rows (5,314 with the
+  alternates), 124 of them 20+ points; read them against the graded record above the table (edges over the price lost
+  16.9% a unit over weeks 6–14, `docs/audits/2026-12-13-nfl-board-selection.md`).
 - **The Lean tab: Team Tendencies on the board** (Vincent, 2026-12-13: "The season is almost done and you are telling me to
   wait"; the audit below). `lib/nfl/tendencies.js` (pure): `tendTeams` reads the `tendencies` page into the digest's `tend`
   (`digestPages`, `DIGEST_V` 2: a stored digest of another version is rebuilt once, `cfg.digestVersion` in `withPages`);
