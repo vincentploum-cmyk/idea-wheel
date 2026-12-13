@@ -76,3 +76,34 @@ describe('the pulls', () => {
     expect(out.lines.map((l) => l.line)).toEqual([2.5]);
   });
 });
+
+describe('the NBA odds route (readOddsRoute)', () => {
+  test('the priced players asked ten a call, each taking the route’s items, slimmed, in place of the players call’s', async () => {
+    const { readOddsRoute, nbaOddsPath } = await import('../lib/nba/propfinder-nba');
+    const raw = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, name: `P ${i}`, odds: [{ sportsbook: 'DraftKings (Pick 6)', price: 100 }] }));
+    const paths = [];
+    const get = async (path) => {
+      paths.push(path);
+      const want = new URL(`http://x${path}`).searchParams.getAll('playerIds');
+      return want.filter((id) => id !== 'p3').flatMap((id) => [
+        { playerId: id, sportsbook: 'FanDuel', market: 'Player Points', categoryMapping: 'points', points: 20.5, selectionLine: 'over', price: -110, isMain: true, deepLinkIos: 'https://x', id: 1 },
+        { playerId: id, sportsbook: 'FanDuel', market: 'Player Points', categoryMapping: 'points', points: 20.5, selectionLine: 'under', price: -110, isMain: true },
+      ]).concat([{ playerId: null, market: 'Moneyline', price: 120 }]);
+    };
+    const meta = await readOddsRoute(nbaOddsPath, raw, get);
+    expect(paths).toHaveLength(2);
+    expect(paths[0]).toBe(`/NBA/odds?${['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9'].map((id) => `playerIds=${id}`).join('&')}`);
+    expect(meta).toEqual({ asked: 12, priced: 11, items: 22, calls: 2, failed: 0 });
+    expect(raw[0].odds).toHaveLength(2);
+    expect(raw[0].odds[0].deepLinkIos).toBeUndefined();
+    expect(raw[0].odds[0]).toMatchObject({ sportsbook: 'FanDuel', price: -110, selectionLine: 'over', points: 20.5 });
+    expect(raw[3].odds).toEqual([{ sportsbook: 'DraftKings (Pick 6)', price: 100 }]);   // not priced by the route: kept
+  });
+  test('a refused call keeps those players’ odds', async () => {
+    const { readOddsRoute, nbaOddsPath } = await import('../lib/nba/propfinder-nba');
+    const raw = [{ id: 'a', odds: [{ price: 100 }] }];
+    const meta = await readOddsRoute(nbaOddsPath, raw, async () => { throw new Error('502'); });
+    expect(meta).toMatchObject({ asked: 1, priced: 0, failed: 1 });
+    expect(raw[0].odds).toEqual([{ price: 100 }]);
+  });
+});

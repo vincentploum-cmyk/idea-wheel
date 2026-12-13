@@ -708,3 +708,16 @@
   priced rung's over, the main rung's under where a price is stored, the plays the ladders lack. The chance is the one the
   board prints, through its book anchor where it holds (`playChance`), so the Mispriced edge is the printed one, not the
   best bets' `own`. The stored prices are mostly one book's overs (Dec 8: no under price), so Unders is often empty.
+- **Every book's odds from PropFinder's odds route** (Vincent, 2026-12-13: "we are not using all propfinder data"): the
+  players call (`hydrate=stats,odds,lastLines`) answers the NBA one book's overs — the Dec 13 board had 1 book a line and no
+  under on all 556 priced main lines — while `/NBA/odds` carries every book both ways (the Dec 13 probe: 44 books, 202,238
+  items). It filters by player alone (`playerIds`; `gameId`, `categoryMapping`, `isMain` change nothing), ~0.4–1.4 MB a
+  player with its deep links. `oddsRoute: nbaOddsPath` on the NBA's `makePropfinder` → `readOddsRoute` in
+  `lib/picks/propfinder.js`: the priced players ten a call, each item cut to the fields `playerProps` / `bookLines` read
+  (`ODDS_KEEP`, ~213 bytes), a player the route prices taking its items in place of the players call's (a refused call keeps
+  them); `oddsRoute` = { asked, priced, items, calls, failed } on the pull's meta, `oddsBooksSeen` saying what came back. On
+  the probe's 91 players the main lines go from 1 book and no under to a median of 26 books on points (87 of 88 with an
+  under), 28 on rebounds, 27 on assists, 30 on threes, 16 on PRA. What it moves: the main-line pick (the sportsbooks' pair
+  nearest a coin flip, no longer one pick'em product's over), the no-vig chance the line blend reads (`lineCentre`: `noVig`
+  where both sides are priced, the fit's `hold` stood in for it on the pick'em overs), the book anchor's price, unders on
+  the best bets (`edgePickOf` reads both sides) and the Mispriced tab. `__tests__/prices.test.js`.
