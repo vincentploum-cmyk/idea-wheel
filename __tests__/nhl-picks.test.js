@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { studyWeight, studyWeightGoals, blendRates, shotRate, curWeight, project, TEAM_SHOTS_FIT, GOALS_FIT, LEAGUE_PP_SOG, fromModel, blendProjection, formOf, isSoftThird, FORM, poissonAtLeast, shotsAtLeast, fairOdds, shotsAllowed, positionAllowed, isBackToBack, pickGame, notesFor, seasonYearOf, SHOTS_FLOOR, LEAGUE_POS, withActuals, hitOf } from '../lib/nhl-data/picks';
-import { roleTerm, onPowerPlayUnit, SHOT_ROLE_FIT, SLOT_TOI, SHOT_RATE_MIX } from '../lib/nhl-data/picks-pure';
+import { roleTerm, onPowerPlayUnit, SHOT_ROLE_FIT, SLOT_TOI, SHOT_RATE_MIX, blockTerm, SHOT_BLOCK_FIT } from '../lib/nhl-data/picks-pure';
 
 const game = (sog, icf = sog * 1.8, g = 0.3, iscf = 1.5, toi = 17) => ({ sog, icf, g, iscf, toi });
 
@@ -457,6 +457,33 @@ describe('Vincent\'s goals rule (MATCHUP_GOALS, 2026-12-09)', () => {
     const a = shotsAllowed(rows);
     expect(a.teams.SEA.iscfRanks.C).toEqual({ 10: 1, 15: 1 });
     expect(a.teams.BOS.iscfRanks.C).toEqual({ 10: 4, 15: 4 });
+  });
+});
+
+describe('the shots read: blocked attempts (SHOT_BLOCK_FIT, 2026-12-14)', () => {
+  test('his iCF over his iFF against his position\'s, held to 0.75 .. 1.35, at ^0.45', () => {
+    const b = SHOT_BLOCK_FIT.b;
+    // A forward with 4 attempts a game, 2.8 unblocked: 1.43 against the forwards' 1.28, read x1.05.
+    expect(blockTerm({ icf: 4, iff: 2.8 }, 'C')).toBeCloseTo(b * Math.log(4 / 2.8 / 1.28), 6);
+    expect(Math.exp(blockTerm({ icf: 4, iff: 2.8 }, 'LW'))).toBeCloseTo(1.05, 2);
+    // A defenseman is read against the defensemen's 1.57: the same ratio is about average for him.
+    expect(blockTerm({ icf: 1.57, iff: 1 }, 'D')).toBeCloseTo(0, 6);
+    expect(blockTerm({ icf: 1.57, iff: 1 }, 'RW')).toBeGreaterThan(0);
+    // Held at the ends.
+    expect(blockTerm({ icf: 6, iff: 2 }, 'C')).toBeCloseTo(b * Math.log(SHOT_BLOCK_FIT.hi), 6);
+    expect(blockTerm({ icf: 2, iff: 2 }, 'D')).toBeCloseTo(b * Math.log(SHOT_BLOCK_FIT.lo), 6);
+    // No attempts on record: no term.
+    expect(blockTerm({ icf: 3 }, 'C')).toBe(0);
+    expect(blockTerm({ icf: 0, iff: 0 }, 'C')).toBe(0);
+    expect(blockTerm(null, 'C')).toBe(0);
+  });
+  test('it moves the shots read and leaves the goals read alone', () => {
+    const rows = (icf, iff) => Array.from({ length: 20 }, () => ({ ...game(2.2, icf), iff }));
+    const blocked = blendRates(rows(4.4, 2.8), []); const clean = blendRates(rows(4.4, 3.6), []);
+    const a = project(blocked, { home: true, pos: 'C', line: 2 }); const c = project(clean, { home: true, pos: 'C', line: 2 });
+    expect(a.lamS).toBeGreaterThan(c.lamS);
+    expect(a.p3).toBeGreaterThan(c.p3);
+    expect(a.lamG).toBe(c.lamG);
   });
 });
 
