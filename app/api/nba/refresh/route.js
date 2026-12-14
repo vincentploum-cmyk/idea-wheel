@@ -1,5 +1,5 @@
 import { authorize, DATE_RE } from '@/lib/nhl-data/util';
-import { resolveSlate, ensureSchedule, ensureInjuries, ensureLineups, lineupsLive, pullPropfinderSlate, publicRefreshAllowed, relearnCalibration, logExperiments, ensureNightPositions } from '@/lib/nba/store';
+import { resolveSlate, ensureSchedule, ensureInjuries, ensureLineups, lineupsLive, pullPropfinderSlate, publicRefreshAllowed, relearnCalibration, logExperiments, logClv, ensureNightPositions } from '@/lib/nba/store';
 import { addDays } from '@/lib/nhl-data/util';
 import { scheduledSlotDone } from '@/lib/scheduler';
 
@@ -86,6 +86,8 @@ async function handle(request) {
       // reported here and never fails the pull.
       if (out.propfinder?.ok && !out.propfinder.skipped) {
         try { out.experiments = await logExperiments(slate); } catch (err) { console.warn('[nba] experiments log failed:', err.message); out.experiments = { error: err.message }; }
+        // The closing-line log (lib/picks/clv.js): the pull's market reads and best bets, the last before each tip its close.
+        try { out.clv = await logClv(slate); } catch (err) { console.warn('[nba] closing-line log failed:', err.message); out.clv = { error: err.message }; }
       }
     }
     return Response.json({ ok: true, ...out }, { headers: { 'Cache-Control': 'no-store' } });

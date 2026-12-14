@@ -43,8 +43,9 @@ const TABS = [
 ];
 const STAT_TABS = ['pts', 'reb', 'ast', 'tpm', 'pra'];
 const TAB_KEYS = TABS.map(([key]) => key);
-// What the board's edges over the price have graded (docs/audits/2026-11-13-nba-odds.md), above the Mispriced table.
-const NBA_MISPRICED_RECORD = 'Graded on the stored overs (Nov 13 audit): blind overs lost 16%, and only an edge of 8+ points paid (234 bets). The stored prices are mostly overs from one book, so the unders are thin.';
+// What the evidence behind the market read says (docs/audits/2026-12-14-nba-beat-the-books.md), above the Mispriced table;
+// the closing-line log's own line (GET /api/nba/clv `record`, lib/picks/clv.js) follows it once a logged pick has a close.
+const NBA_MISPRICED_RECORD = 'Why Ours leans on the books: over Nov 14 – Dec 13 the model alone was worth about a third of its disagreement with the price. On Dec 14, prices 2–4 points over the morning consensus kept +2.0 points at the evening’s (73% beat the close); the average book price lost 6.7%.';
 const LINEUP_POLL_MS = 5 * 60 * 1000;   // the open page's look for confirmed lineups
 
 /**
@@ -60,6 +61,16 @@ export default function NbaApp({ email }) {
   const [busy, setBusy] = useState(false);
   const [pull, setPull] = useState({ busy: false, msg: '' });
   const [gameId, setGameId] = useState('');   // the game picked in the head's dropdown ('' = every game; Vincent, 2026-10-31)
+  // The closing-line log's line for the Mispriced tab (GET /api/nba/clv: the last 14 nights' best bets against the close),
+  // read once the tab opens; nothing shows while it loads or before a logged pick has a close.
+  const [clvLine, setClvLine] = useState(null);
+  const clvOpen = mounted('mispriced');
+  useEffect(() => {
+    if (!clvOpen) return undefined;
+    let live = true;
+    fetch('/api/nba/clv', { cache: 'no-store' }).then((res) => (res.ok ? res.json() : null)).then((j) => { if (live && j?.record) setClvLine(j.record); }).catch(() => {});
+    return () => { live = false; };
+  }, [clvOpen]);
 
   // The loads are numbered and the newest wins (the date box fires a change per valid date typed; the override and the
   // pulls reload on their own): only its answer is drawn, only it clears `busy`. `on` holds the day on the page and the
@@ -223,7 +234,7 @@ export default function NbaApp({ email }) {
             <section className="nhlx-pk" aria-label="Mispriced">
               {head()}
               {notes()}
-              {mounted('mispriced') ? (board ? <BoardMispriced board={board} labelOf={nbaLabelOf} logoOf={nbaLogo} record={NBA_MISPRICED_RECORD} /> : !err ? <div className="nhlx-empty">Loading the slate…</div> : null) : null}
+              {mounted('mispriced') ? (board ? <BoardMispriced board={board} labelOf={nbaLabelOf} logoOf={nbaLogo} record={[NBA_MISPRICED_RECORD, clvLine]} marketOnly /> : !err ? <div className="nhlx-empty">Loading the slate…</div> : null) : null}
             </section>
           </div>
         </section>
