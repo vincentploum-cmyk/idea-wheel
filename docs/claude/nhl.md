@@ -690,6 +690,21 @@
   live read 30.7% scored, hit 35.5%; walk-forward from Nov 1 Poisson loss 0.44894 -> 0.44875, Brier 0.12330 -> 0.12327.
   Top 5 instead of top 3 helped less (0.44881); all skaters or a single window made it worse. His shots rule (opponent L5 #1
   and L10 top 5 at the position) was checked too: already priced (40% read, 40% hit), so no shots bump.
+- **Vincent's shots rule** (`SPOT_H2H_SHOTS`, `spotH2hOf` / `withSpotH2hFloor` in `picks-pure.js`, applied in `computePicks`
+  after the special teams and before the calibration; 2026-12-14, after Carlsson at TOR and Ehlers at BOS on 12-13, read 2.0
+  and 2.27 shots, took 5 and 6: "I need these skaters to be projected at 3 shots going forward"). The skater posted at the
+  slot the rink head names (the opponent's `lines.sog.most`: the line slot it gives the most shots to this season), with at
+  least two stored meetings with this opponent (this season and last regular season) and 3+ shots in at least half of them,
+  reads at least 3 shots; a higher read stays, goals untouched. Every chance the board prints reads it (Best bets, the
+  shuffle, the rinks' chips, the Model tab's overlay, the Book column and Mispriced); `spotH2h` { slot, meetings, hits, avg,
+  from } rides on the candidate and the shuffle row. Board only: the study's formula, the scorecard's grades, the accuracy
+  check and the calibration's fits do not read it, so grade it by replaying the rink head (`defenseBySlot` + `slotBoard`
+  on the rows before each date) against the stored games, as below. Checked before it shipped, Vincent's call over the
+  check: on this season's graded skater-games (Oct 20 - Dec 12) it fired on 308 (about six a night), 228 read under 3;
+  those took 2.39 shots a game against 2.26 read before and 3.00 after, 3+ landed 42.1% against 38.8% said before and 56.4%
+  after (raw ladder), NB loss on the 308 1.888 → 1.942. The slot alone priced (37.5% landed, 38.0% said, 753 games); with
+  the head-to-head +3.0 points over the read (z 1.1). Ehlers on 12-13 was posted LW3 (Carrier at RW1, GameDayTweets), so it
+  would not have fired on him; it fired on Carrier, Zibanejad, Carlsson and Cowan.
 - **Goals read the opponent's last-15 chances allowed** (`RECENT_CHANCES`, `recentChancesTerm` in `picks-pure.js`;
   `shotsAllowed` now carries each team's `iscf15` and the league's `iscf15League`, passed on `oppTeam` by `picks.js` and the
   scorecard's `studyRead`; Vincent, 2026-12-09, after Stenberg, Toffoli and Wennberg scored on SEA, #1 at chances allowed

@@ -454,3 +454,38 @@ describe('Vincent\'s goals rule (MATCHUP_GOALS, 2026-12-09)', () => {
     expect(a.teams.BOS.iscfRanks.C).toEqual({ 10: 4, 15: 4 });
   });
 });
+
+describe('Vincent\'s shots rule (SPOT_H2H_SHOTS, 2026-12-14)', () => {
+  const most = { slot: 'C1', value: 2.531, rank: 4 };
+  const vsTor = [{ opp: 'TOR', sog: 4 }, { opp: 'TOR', sog: 4 }, { opp: 'BOS', sog: 0 }];
+  test('fires at the rink head\'s slot with 3+ shots in at least half of 2+ meetings with the opponent', async () => {
+    const { spotH2hOf, SPOT_H2H_SHOTS } = await import('../lib/nhl-data/picks-pure');
+    expect(SPOT_H2H_SHOTS).toEqual({ floor: 3, meetings: 2, height: 3, share: 0.5 });
+    expect(spotH2hOf({ pos: 'C', line: 1, most, opp: 'TOR', games: vsTor })).toEqual({ slot: 'C1', meetings: 2, hits: 2, avg: 4 });
+    // Ehlers at BOS: 4, 4, 3, 2 — three of four.
+    const ehlers = [4, 4, 3, 2].map((sog) => ({ opp: 'BOS', sog }));
+    expect(spotH2hOf({ pos: 'RW', line: 1, most: { slot: 'RW1' }, opp: 'BOS', games: ehlers })).toEqual({ slot: 'RW1', meetings: 4, hits: 3, avg: 3.25 });
+    // Half is enough; under half is not.
+    expect(spotH2hOf({ pos: 'C', line: 1, most, opp: 'TOR', games: [{ opp: 'TOR', sog: 3 }, { opp: 'TOR', sog: 1 }] })).not.toBeNull();
+    expect(spotH2hOf({ pos: 'C', line: 1, most, opp: 'TOR', games: [{ opp: 'TOR', sog: 3 }, { opp: 'TOR', sog: 1 }, { opp: 'TOR', sog: 2 }] })).toBeNull();
+    expect(spotH2hOf({ pos: 'C', line: 2, most, opp: 'TOR', games: vsTor })).toBeNull();            // another slot
+    expect(spotH2hOf({ pos: 'C', line: null, most, opp: 'TOR', games: vsTor })).toBeNull();         // not posted on a line
+    expect(spotH2hOf({ pos: 'C', line: 1, most, opp: 'TOR', games: [{ opp: 'TOR', sog: 5 }] })).toBeNull();   // one meeting
+    expect(spotH2hOf({ pos: 'C', line: 1, most: null, opp: 'TOR', games: vsTor })).toBeNull();      // no slot named
+  });
+  test('raises the shots read to 3 with its ladder, keeps a read above 3, leaves goals alone', async () => {
+    const { withSpotH2hFloor } = await import('../lib/nhl-data/picks-pure');
+    const rule = { slot: 'C1', meetings: 2, hits: 2, avg: 4 };
+    const proj = { lamS: 2.005, lamG: 0.26, p2: 0.58, p3: 0.33, p4: 0.15, p1g: 0.22 };
+    const out = withSpotH2hFloor(proj, rule);
+    expect(out.lamS).toBe(3);
+    expect(out.p3).toBe(+shotsAtLeast(3, 3).toFixed(2));
+    expect(out.p2).toBeGreaterThan(proj.p2);
+    expect(out.p4).toBeGreaterThan(proj.p4);
+    expect(out.lamG).toBe(0.26); expect(out.p1g).toBe(0.22);
+    expect(out.spotH2h).toEqual({ ...rule, from: 2.005 });
+    const high = withSpotH2hFloor({ ...proj, lamS: 3.4, p3: 0.62 }, rule);
+    expect(high.lamS).toBe(3.4); expect(high.p3).toBe(0.62); expect(high.spotH2h.from).toBe(3.4);
+    expect(withSpotH2hFloor(proj, null)).toBe(proj);
+  });
+});
