@@ -1,5 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { studyWeight, studyWeightGoals, blendRates, shotRate, curWeight, project, TEAM_SHOTS_FIT, GOALS_FIT, LEAGUE_PP_SOG, fromModel, blendProjection, formOf, isSoftThird, FORM, poissonAtLeast, shotsAtLeast, fairOdds, shotsAllowed, positionAllowed, isBackToBack, pickGame, notesFor, seasonYearOf, SHOTS_FLOOR, LEAGUE_POS, withActuals, hitOf } from '../lib/nhl-data/picks';
+import { roleTerm, onPowerPlayUnit, SHOT_ROLE_FIT, SLOT_TOI } from '../lib/nhl-data/picks-pure';
 
 const game = (sog, icf = sog * 1.8, g = 0.3, iscf = 1.5, toi = 17) => ({ sog, icf, g, iscf, toi });
 
@@ -44,7 +45,11 @@ describe('tonight’s picks', () => {
     expect(project(r, { home: false, oppPos: soft, pos: 'C', b2b: true }).lamS).toBeLessThan(p.lamS);
     expect(project(r, { home: false, oppPos: soft, pos: 'C', b2b: true }).lamG).toBeLessThan(p.lamG);
     // …and so does a better line: the shots read takes his line's normal shots, not his last five games' minutes (2026-12-08).
-    expect(project(r, { home: false, oppPos: soft, pos: 'C', line: 1 }).lamS).toBeGreaterThan(project(r, { home: false, oppPos: soft, pos: 'C', line: 4 }).lamS);
+    expect(shotRate(r, 'C', 1)).toBeGreaterThan(shotRate(r, 'C', 4));
+    // The minutes term (SHOT_ROLE_FIT, 2026-12-14) is nil when his minutes are his line's: same shooting, a first line's
+    // minutes on line 1 reads above a second line's minutes on line 2.
+    const at = (toi) => blendRates(Array.from({ length: 30 }, () => game(3.4, 6.5, 0.45, 2.3, toi)), Array.from({ length: 82 }, () => game(3.4, 6.5, 0.45, 2.3, toi)));
+    expect(project(at(18.38), { home: false, oppPos: soft, pos: 'C', line: 1 }).lamS).toBeGreaterThan(project(at(16.55), { home: false, oppPos: soft, pos: 'C', line: 2 }).lamS);
     // One standard deviation of the position read (~0.25 shots per skater) is worth about 10% of the rate.
     expect(project(r, { home: false, oppPos: { sog: 1.95, g: 0.2 }, pos: 'C' }).lamS / project(r, { home: false, oppPos: { sog: 1.7, g: 0.2 }, pos: 'C' }).lamS).toBeCloseTo(1.1, 1);
     // Without a read for the opponent the league figure for the position stands in.
@@ -76,10 +81,13 @@ describe('tonight’s picks', () => {
     expect(hot.sog).toBeCloseTo(4.4, 9);                                  // every other reader keeps this season's rate
     // Burakovsky, 2026-12-08: 0.54 a game over 13, 1.07 last season, posted on line 1: a first-line forward's shots, not a fourth-liner's 0.64.
     const quiet = blendRates(Array.from({ length: 13 }, () => game(0.54, 1.2, 0.05, 0.4, 11.2)), Array.from({ length: 82 }, () => game(1.07, 2.2, 0.15, 0.9, 15.6)));
+    // Since 2026-12-14 his 11.2 minutes against a first line's 18.4 trim that x0.89 (SHOT_ROLE_FIT): forwards on line 1 at
+    // 0.8x its minutes or less were read 1.65 and took 1.53 (210 games of 2026-27; the role read 1.54).
     const onOne = project(quiet, { home: true, pos: 'LW', line: 1 });
-    expect(onOne.lamS).toBeGreaterThan(1.1);
-    expect(onOne.p3).toBeGreaterThan(0.1);
-    expect(onOne.lamS).toBeGreaterThan(project(quiet, { home: true, pos: 'LW', line: 4 }).lamS * 1.25);
+    expect(onOne.lamS).toBeGreaterThan(1.0);
+    expect(onOne.lamS).toBeLessThan(1.1);
+    expect(onOne.p3).toBeGreaterThan(0.08);
+    expect(onOne.lamS).toBeGreaterThan(project(quiet, { home: true, pos: 'LW', line: 4 }).lamS * 1.1);
     expect(onOne.lamG).toBe(project(quiet, { home: true, pos: 'LW' }).lamG);   // goals do not read the line
     // A league-average top-six forward lands near the league's figures.
     const avg = blendRates([], Array.from({ length: 82 }, () => game(1.73, 3.1, 0.23, 1.2, 16.3)));
@@ -452,5 +460,44 @@ describe('Vincent\'s goals rule (MATCHUP_GOALS, 2026-12-09)', () => {
     const a = shotsAllowed(rows);
     expect(a.teams.SEA.iscfRanks.C).toEqual({ 10: 1, 15: 1 });
     expect(a.teams.BOS.iscfRanks.C).toEqual({ 10: 4, 15: 4 });
+  });
+});
+
+describe('the shots read: role (SHOT_ROLE_FIT, 2026-12-14)', () => {
+  const rates = (toi, extra = {}) => ({ n: 23, held: false, toi, ...extra });
+  test('his minutes over his posted line\'s, held to 0.6 .. 1.6, at ^0.22', () => {
+    // Ehlers on Dec 13: LW3 at 16.1 minutes a game against a third line's 14.39.
+    expect(roleTerm(rates(16.1), 'LW', 3)).toBeCloseTo(0.22 * Math.log(16.1 / SLOT_TOI.F[2]), 6);
+    expect(Math.exp(roleTerm(rates(16.1), 'LW', 3))).toBeCloseTo(1.025, 3);
+    expect(roleTerm(rates(SLOT_TOI.D[0]), 'D', 1)).toBeCloseTo(0, 6);
+    expect(roleTerm(rates(30), 'C', 4)).toBeCloseTo(SHOT_ROLE_FIT.minutes * Math.log(SHOT_ROLE_FIT.hi), 6);
+    expect(roleTerm(rates(5), 'C', 1)).toBeCloseTo(SHOT_ROLE_FIT.minutes * Math.log(SHOT_ROLE_FIT.lo), 6);
+    expect(roleTerm(rates(20), 'D', 5)).toBeCloseTo(0.22 * Math.log(20 / SLOT_TOI.D[2]), 6);   // past the last pair reads as the last pair
+    // No posted line, no minutes, or a rate standing in from last season: no minutes term.
+    expect(roleTerm(rates(16), 'C', null)).toBe(0);
+    expect(roleTerm(rates(0), 'C', 2)).toBe(0);
+    expect(roleTerm(rates(16, { held: true }), 'C', 4)).toBe(0);
+    expect(roleTerm(null, 'C', 2)).toBe(0);
+  });
+  test('a defenseman on the first power-play unit reads x1.10; a forward on it does not', () => {
+    expect(roleTerm(rates(SLOT_TOI.D[1]), 'D', 2, true)).toBeCloseTo(SHOT_ROLE_FIT.pp1D, 6);
+    expect(roleTerm(rates(SLOT_TOI.F[0]), 'C', 1, true)).toBeCloseTo(0, 6);
+    expect(roleTerm(rates(10, { held: true }), 'D', 3, true)).toBeCloseTo(SHOT_ROLE_FIT.pp1D, 6);
+    const d = blendRates(Array.from({ length: 20 }, () => game(2, 4, 0.1, 1, 19.97)), Array.from({ length: 82 }, () => game(2, 4, 0.1, 1, 19.97)));
+    const on = project(d, { home: true, pos: 'D', line: 2, pp1: true }); const off = project(d, { home: true, pos: 'D', line: 2 });
+    expect(on.lamS / off.lamS).toBeCloseTo(Math.exp(0.1), 2);
+    expect(on.p3).toBeGreaterThan(off.p3);
+    expect(on.lamG).toBe(off.lamG);   // the goals read is untouched
+  });
+  test('RotoWire names: the full name, else a surname only one on the unit and one on the side carry', () => {
+    const unit = ['Charlie McAvoy', 'Pavel Zacha', 'Morgan Geekie', 'JJ Peterka', 'Casey Mittelstadt'];
+    expect(onPowerPlayUnit(unit, 'Charlie McAvoy')).toBe(true);
+    expect(onPowerPlayUnit(unit, 'Pavel Zácha')).toBe(true);
+    expect(onPowerPlayUnit(unit, 'J.J. Peterka')).toBe(true);
+    expect(onPowerPlayUnit(unit, 'Charles McAvoy', ['Charles McAvoy', 'Hampus Lindholm'])).toBe(true);
+    expect(onPowerPlayUnit(unit, 'Mason Lohrei', ['Mason Lohrei'])).toBe(false);
+    expect(onPowerPlayUnit(['Jack Hughes', 'Luke Hughes'], 'Quinn Hughes', ['Jack Hughes', 'Luke Hughes', 'Quinn Hughes'])).toBe(false);
+    expect(onPowerPlayUnit(null, 'Charlie McAvoy')).toBe(false);
+    expect(onPowerPlayUnit([], 'Charlie McAvoy')).toBe(false);
   });
 });

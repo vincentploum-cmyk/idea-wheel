@@ -673,6 +673,31 @@
   fit (`calibration-pure.js`, `board-weights-pure.js`), the shuffle's tails, the edge's heights and the board reads' 5+.
   Goals stay Poisson (1+ / 2+ / 3+ landed 847 / 102 / 10 against 846 / 101 / 10.4). The Model tab's run (`model-core.js`)
   is untouched. The calibration stored before the change was fitted on the Poisson input; the morning refresh relearns it.
+- **The shots read: role** (`SHOT_ROLE_FIT`, `SLOT_TOI`, `roleTerm`, `onPowerPlayUnit` in `picks-pure.js`; Vincent,
+  2026-12-14, after Carlsson's 7 and Ehlers' 6 on 12-13: "If I see them, you should see them ... think like a professional
+  nhl data analyst"). Two factors over the read: (his minutes a game this season / his posted line's, `SLOT_TOI` = this
+  season's stored rows: F 18.38 / 16.55 / 14.39 / 11.21, D 22.28 / 19.97 / 15.54; held to 0.6 .. 1.6; from his fifth game)
+  ^ 0.22, and x1.10 for a defenseman on RotoWire's first power-play unit (`side.ppUnits.pp1`, by name, then by a surname only
+  one on the unit and one on his side carry). Fitted over the read on 12,538 graded skater-games (his fifth game on) and
+  8,197 with a posted unit (Nov 8 - Dec 12): on either half and read on the other the pair saved 0.94 / 1.91 per 1,000 (NB
+  loss), walked forward a week at a time from Nov 22 0.80; the minutes alone, whole season, 0.60 / 1.03, fitted 0.27 / 0.20.
+  PP1 defensemen read 1.87 and took 2.11 (491; 3+ said 29.0%, landed 33.6%, the new read 34.8%); skaters at 1.15x+ their
+  line's minutes read 1.78, took 1.85 (new 1.88); at 0.85x or less read 1.23, took 1.14 (new 1.17). Promoted tonight on low
+  minutes (0.75x or less, 293 games) the read said 1.28, the new 1.18, took 1.05: it trims the Burakovsky fix of 12-08
+  (forwards on line 1 at 0.8x its minutes or less read 1.65, took 1.53, the new read 1.54). Against his last five games'
+  minutes, the larger of the two, or upward only, it saved less. The scorecard's study (`studyRead`) has no PP units, so its
+  grades carry the minutes alone. On 12-13 it moved 16 of 137 skaters 0.1+ (13 PP1 defensemen and heavy-minute skaters up:
+  Raddysh 2.38 -> 2.67); Ehlers 2.27 -> 2.32, Carlsson 2.00 -> 2.03. **Checked and left out the same day** (12,538 games,
+  fitted on each half and read on the other, then week by week): forwards on PP1 (the halves disagree), the opponent on a
+  back-to-back, either team's last ten games against its season, his attempts over his last five against his season, his
+  last game, days of rest, PropFinder's last-five and season shots (they are the site's own box-score numbers in 96% / 86% of
+  games; sorted by them the top fifth landed 3+ 37.3% / 42.0% against the read's 43.7%, Nov 22 - Dec 12), and a wider or
+  narrower tail (4+ / 5+ / 6+ land at the stated rate in every band: 2.0-2.5 said 19.2 / 8.4 / 3.3%, landed 19.2 / 8.4 / 3.2%).
+  The team totals are not compressed either (724 team-games, fifths of the summed read 22.6 -> 22.3 ... 30.1 -> 29.9).
+  Vincent's profile (PP1, soft at his position over the last ten, the rink head's slot) read 2.40 and took 2.40 over 134
+  games, 29% of them 0-1 shots; the 3-shot floor built on the slot with a head-to-head (`SPOT_H2H_SHOTS`, 03f3a7f) came out
+  the same day at his call. The read's error (residual variance 1.69 a game) sits near the floor a Poisson count with a
+  perfectly known mean leaves (1.56): most of a 6-shot night from a 2-shot read is the game, not a missing input.
 - **The accuracy check on the History tab** (`lib/nhl-data/accuracy-pure.js`, `accuracy` on the scorecard, stored with the
   season build at `data/scorecard/accuracy.json`; `AccuracyCheck` in `Scorecard.jsx`; Vincent, 2026-12-09: "These are things
   you should see earlier and suggest to me"). The board's read (`row.study`, now carrying his `cur` / `base` / `n` shots
