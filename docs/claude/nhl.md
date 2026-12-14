@@ -698,6 +698,16 @@
   games, 29% of them 0-1 shots; the 3-shot floor built on the slot with a head-to-head (`SPOT_H2H_SHOTS`, 03f3a7f) came out
   the same day at his call. The read's error (residual variance 1.69 a game) sits near the floor a Poisson count with a
   perfectly known mean leaves (1.56): most of a 6-shot night from a 2-shot read is the game, not a missing input.
+  **Recent form, checked the same day** (Vincent, after Carlsson's 8 shots and 2 goals on TOR: "see if a change in skater's
+  last 5 or l10 game stats can predict his future performance for shots and goals"). 11,016 graded skater-games (his tenth
+  game on), his last 5 and last 10 against his season in shots, attempts, unblocked attempts, chances, high-danger chances,
+  goals, minutes, PP shots, precision (on net per unblocked attempt, and per attempt), finishing (goals per shot) and the
+  high-danger share, each over the read for shots (NB) and goals (Poisson): none saved loss on both halves and week by week;
+  the shots weights flip sign between the halves (precision L5 -0.14 / +0.14, shots L5 -0.05 / +0.07). The top fifth of
+  precision L5 took what the read said in each of Oct 20 - Nov 21, Nov 22 - Dec 2 and Dec 3 - 12 (1.60 / 1.59 / 1.55 against
+  1.59 / 1.52 / 1.55); hot shots L5 beat it Dec 3 - 12 (1.57 against 1.45) and not the window before (1.43 against 1.46).
+  Carlsson's own going in pointed down: last 5 shots 1.20 (season 1.62), attempts 3.00 (3.62), on net 60% (66%), no goal,
+  no PP shot, 18.0 minutes (19.5).
 - **The accuracy check on the History tab** (`lib/nhl-data/accuracy-pure.js`, `accuracy` on the scorecard, stored with the
   season build at `data/scorecard/accuracy.json`; `AccuracyCheck` in `Scorecard.jsx`; Vincent, 2026-12-09: "These are things
   you should see earlier and suggest to me"). The board's read (`row.study`, now carrying his `cur` / `base` / `n` shots
