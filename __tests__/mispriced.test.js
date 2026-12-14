@@ -7,7 +7,7 @@ import { describe, expect, test } from '@jest/globals';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import Mispriced, { sortMispriced } from '../components/picks/Mispriced';
-import { mispricedRows, mispricedView, noVigOf, priceRow, MISPRICED } from '../lib/picks/mispriced';
+import { mispricedRows, mispricedView, noVigOf, priceRow, MISPRICED, NO_SIDES } from '../lib/picks/mispriced';
 import { mispricedPlays } from '../lib/nhl-data/mispriced-pure';
 
 const NOW = Date.parse('2026-12-13T12:00:00Z');
@@ -39,17 +39,20 @@ describe('mispricedRows (NFL / NBA board)', () => {
       { market: 'rec_yds', label: 'Receiving yards', line: 45.5, side: 'over', p: 0.62, odds: -105, book: 'FanDuel', main: true },
       { market: 'anytime_td', label: 'Anytime TD', line: 0.5, side: 'yes', p: 0.3, odds: 300, book: 'DraftKings', main: true },
       { market: 'rec_long', label: 'Longest reception', line: 20.5, side: 'over', p: 0.7, odds: -900, steep: true, main: true },
+      { market: 'rush_yds', label: 'Rushing yards', line: 30.5, side: 'under', p: 0.7, odds: -110, book: 'FanDuel', main: true },
+      { market: 'anytime_td', label: 'No TD', line: 0.5, side: 'no', p: 0.8, odds: -150, book: 'DraftKings', main: true },
     ],
   });
   const rows = mispricedRows(boardOf([pl]), { labelOf: (m) => m.toUpperCase(), now: NOW });
   const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
 
-  test('the main line both ways, the alt over, the touchdown; a steep play and an unpriced rung left out', () => {
-    expect(Object.keys(byId).sort()).toEqual(['a|anytime_td|0.5|yes', 'a|rec_yds|45.5|over', 'a|rec_yds|45.5|under', 'a|rec_yds|65.5|over']);
+  test('the main over, the alt over, the touchdown; no under or "no", a steep play and an unpriced rung left out', () => {
+    // Vincent never bets an under (2026-12-14): neither the main line's under nor an under or "no" play is a row.
+    expect(Object.keys(byId).sort()).toEqual(['a|anytime_td|0.5|yes', 'a|rec_yds|45.5|over', 'a|rec_yds|65.5|over']);
+    expect(rows.some((r) => NO_SIDES.has(r.side))).toBe(false);
   });
   test('the play prices the over and names its book; the ladder adds the no-vig chance', () => {
     expect(byId['a|rec_yds|45.5|over']).toMatchObject({ odds: -105, book: 'FanDuel', noVig: 0.5, books: 3, side: 'over', main: true, team: 'AAA', opp: 'BBB', start: '2026-12-14T18:00Z' });
-    expect(byId['a|rec_yds|45.5|under']).toMatchObject({ p: 0.38, odds: -110, noVig: 0.5, label: 'REC_YDS' });
     expect(byId['a|rec_yds|65.5|over']).toMatchObject({ main: false, implied: 0.333, edge: 0.067 });
     expect(byId['a|anytime_td|0.5|yes']).toMatchObject({ label: 'Anytime TD', implied: 0.25, edge: 0.05, book: 'DraftKings' });
   });
@@ -98,10 +101,9 @@ describe('mispricedPlays (NHL picks)', () => {
     expect(at['1|goal|0.5|yes']).toMatchObject({ p: 0.33, implied: 0.286, label: 'Anytime goal' });
     expect(rows[0].edge).toBeGreaterThanOrEqual(rows[rows.length - 1].edge);
   });
-  test('the main line’s under when the board likes it', () => {
+  test('no under, even when the board likes it: its price reads the over’s no-vig chance alone', () => {
     const rows = mispricedPlays([cand({ p3: 0.4, book: { sog: { ...book.sog, lines: [book.sog.lines[0]] } } })], []);
-    expect(rows.map((r) => r.id)).toEqual(['1|sog|2.5|under']);
-    expect(rows[0]).toMatchObject({ p: 0.6, side: 'under', noVig: 0.5 });
+    expect(rows).toEqual([]);
   });
   test('a pick’em figure, a final and a game’s saves line', () => {
     expect(mispricedPlays([cand({ book: { sog: null, goal: { ...book.goal, dfs: true } } })], [])).toEqual([]);

@@ -720,4 +720,8 @@
   under), 28 on rebounds, 27 on assists, 30 on threes, 16 on PRA. What it moves: the main-line pick (the sportsbooks' pair
   nearest a coin flip, no longer one pick'em product's over), the no-vig chance the line blend reads (`lineCentre`: `noVig`
   where both sides are priced, the fit's `hold` stood in for it on the pick'em overs), the book anchor's price, unders on
-  the best bets (`edgePickOf` reads both sides) and the Mispriced tab. `__tests__/prices.test.js`.
+  the best bets and the Mispriced tab. `__tests__/prices.test.js`.
+- **No unders on the best bets** (Vincent, 2026-12-14: "I will never bet unders... so skip them"): the first pull with
+  every book's odds (2026-12-14 00:40 UTC, NO@SAC) put 20 unders into `best` and the sides' picks the moment the main lines
+  had an under price. `edgePickOf` (`lib/picks/board.js`) now reads the over alone: an over the board likes (50%+) by more
+  than the market's `edgeMin`, else no pick. The Mispriced tab lists no under either (`docs/claude/site.md`).

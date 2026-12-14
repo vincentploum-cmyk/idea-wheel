@@ -13,7 +13,6 @@ import { useNow } from '@/components/site/use-now';
 
 const pct = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 const MARKET = { rec_yds: 'Rec yds', receptions: 'Receptions', rush_yds: 'Rush yds', rush_att: 'Rush att', pass_yds: 'Pass yds', pass_att: 'Pass att', pass_cmp: 'Completions', pass_td: 'Pass TDs' };
-const KIND = [['all', 'All'], ['under', 'Unders'], ['over', 'Overs']];
 const fmtKick = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '');
 const rec = (s) => (s?.n ? `${s.hits}/${s.n} landed (${pct(s.landed)}) against ${pct(s.implied)} priced, ${s.ret >= 0 ? '+' : ''}${Math.round(s.ret * 100)}% a unit` : 'none graded yet');
 
@@ -27,28 +26,24 @@ function Record() {
   const s = r?.summary;
   return (
     <p className="nhlx-auto-meta ir-bd-legend">
-      <b>Logged before kickoff this season:</b> {rec(s)}{s?.n ? <> · unders {rec(s.unders)} · overs {rec(s.overs)}</> : null}.{' '}
-      <b>Audit, weeks {LEAN_RECORD.weeks}:</b> {LEAN_RECORD.props} lines landed {pct(LEAN_RECORD.landed)} against {pct(LEAN_RECORD.price)} priced; unders {pct(LEAN_RECORD.unders.landed)} of {LEAN_RECORD.unders.props}, overs {pct(LEAN_RECORD.overs.landed)} of {LEAN_RECORD.overs.props}.
+      <b>Overs logged before kickoff this season:</b> {rec(s?.overs)}{s?.unders?.n ? <> (the unders, no longer listed: {rec(s.unders)})</> : null}.{' '}
+      <b>Audit, weeks {LEAN_RECORD.weeks}:</b> the overs landed {pct(LEAN_RECORD.overs.landed)} of {LEAN_RECORD.overs.props} (all {LEAN_RECORD.props} lines {pct(LEAN_RECORD.landed)} against {pct(LEAN_RECORD.price)} priced).
     </p>
   );
 }
 
 export default function NflLeans({ board, now: at = null }) {
-  const [kind, setKind] = useState('all');
   const tick = useNow();
   const now = at ?? tick;   // null on the first render: every row stands until the clock is read
-  const rows = useMemo(() => (board?.leans || []).filter((r) => !(now != null && r.start && Date.parse(r.start) <= now) && (kind === 'all' || r.side === kind)), [board, kind, now]);
+  const rows = useMemo(() => (board?.leans || []).filter((r) => r.side === 'over' && !(now != null && r.start && Date.parse(r.start) <= now)), [board, now]);
   return (
     <>
       <p className="nhlx-auto-meta ir-bd-legend">
         PropFinder’s <b>Team Tendencies</b>: how pass-heavy each offense plays over what the down and distance expect, and the EPA each
-        defense allows a pass and a rush. A line is listed when the lean reaches {LEAN.strong} on its side; <b>Read</b> is the books’
+        defense allows a pass and a rush. A line is listed when the lean reaches {LEAN.strong} toward the over (unders are left out); <b>Read</b> is the books’
         no-vig chance moved by the lean, <b>Edge</b> the read over the best price. A team-level read: a game’s lines move together.
       </p>
       <Record />
-      <div className="nhlx-tabs is-pills is-small" role="tablist" aria-label="Side">
-        {KIND.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={kind === k} className={`nhlx-tab${kind === k ? ' is-active' : ''}`} onClick={() => setKind(k)}>{label}</button>)}
-      </div>
       {!rows.length ? <p className="nhlx-auto-meta ir-ml-empty">No line leans that far before the next kickoff{board?.leans ? '' : ' (the week’s pull carries no Team Tendencies page)'}.</p> : (
         <div className="nhlx-db-table-wrap nhlx-pk-table-wrap">
           <table className="nhlx-db-table nhlx-pk-table ir-ml-table">

@@ -356,7 +356,8 @@
   `leanOf` = passing (rec yds, receptions, pass yds / att / cmp / TDs): (16.5 − his offense's PROE rank) / 16 + (the defense's
   EPA-a-pass rank − 16.5) / 16; rushing (yds, att): the PROE term reversed + the EPA-a-rush rank. `leanRows` (on `board.leans`,
   `makeBuild`): every main line of the pull's props (`pf.data.players[].props`, both sides, best book each side, the no-vig
-  `fair`) with |lean| ≥ `LEAN.strong` 0.75 on the side it leans, 2+ books, no-vig 20–80%, out players and finals left out;
+  `fair`) with a lean ≥ `LEAN.strong` 0.75 toward the over (an under lean is not listed since 2026-12-14: Vincent, "I will
+  never bet unders... so skip them"; logged through week 14 the unders landed 42% at −20% a unit, the overs 50% at −5%), 2+ books, no-vig 20–80%, out players and finals left out;
   `read` = σ(logit(no-vig) + `LEAN.c` 0.285 × lean) (fitted on weeks 11–14 pooled), `edge` = read − the best price's implied.
   **Graded off a pre-game log** (a week's stored pull is overwritten by Tuesday's with next week's lines): `logLeans` writes
   `nfl/<season>/<wk>/leans.json` after every pull (the refresh route's `leans`) and from the board's route at most every 10
@@ -366,6 +367,8 @@
   still to start, All / Unders / Overs, price and book, no-vig, read, edge, lean, the logged record and the audit's.
   `__tests__/nfl-leans.test.js`. WR vs CB: `wrCbMatchupsNext` asks `{nextWeek}` (lib/picks/propfinder.js fills it) so
   Tuesday's pull keeps the coming week's pairings before its games.
+  The tab lists overs alone (no side pills): its record line shows the overs logged before kickoff, the old unders beside
+  them, and the audit's overs (53% of 194).
 - **PropFinder's kept pages graded** (Vincent, 2026-12-13: "Then we are not using all propfinder data";
   `docs/audits/2026-12-13-nfl-propfinder-pages.md`, `tools/audit/nfl_pf_ratings.py`, `nfl_pf_ratings_fit.py`, `nfl_pf_pages.py`
   on the week exports and the scorecard rows). A week's stored pages are the next week's games, pulled the Tuesday before:

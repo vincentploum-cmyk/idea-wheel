@@ -22,12 +22,14 @@ const pf = { at: '2026-10-31T14:00:00Z', data: { players: [
 ], defense: null } };
 
 describe('the NBA best bets by edge', () => {
-  test('the main line on his ladder, the side the board likes, the biggest edge over the price first', () => {
+  test('the main line on his ladder, the over the board likes, the biggest edge over the price first; never an under', () => {
     const b = buildBoard({ date: '2026-10-31', season: 2026, games: games(), sheets: [], pf, results: {} });
     expect(b.bestBy).toBe('edge');
     const ids = b.best.map((r) => r.id);
     expect(ids[0]).toBe('big glass|reb|6.5|over');
-    expect(ids).toContain('cold shooter|tpm|3.5|under');
+    // Vincent never bets an under (2026-12-14): the cold shooter's under, the board's read, is no best bet.
+    expect(ids.some((id) => id.endsWith('|under'))).toBe(false);
+    expect(ids.some((id) => id.startsWith('cold shooter'))).toBe(false);
     for (const id of ids) expect(BEST_MARKETS).toContain(id.split('|')[1]);
     expect(ids.some((id) => id.startsWith('steep board'))).toBe(false);   // past -400, and points are no best-bets market
     expect(ids.some((id) => id.startsWith('no price'))).toBe(false);
@@ -42,17 +44,14 @@ describe('the NBA best bets by edge', () => {
     expect(big.gap).toBeGreaterThan(4);
     expect(big.proj.exp - big.line).toBeCloseTo(big.gap, 1);
     expect(big).toMatchObject({ team: 'BOS', opp: 'NY', market: 'reb', side: 'over', odds: -110, implied: 0.524, hit: null });
-    const under = b.best.find((r) => r.side === 'under');
-    expect(under.gap).toBeLessThan(0);
     // Each side's strip carries its best bets by edge, one a player.
     expect(b.games[0].sides.BOS.picks[0]).toMatchObject({ key: 'big glass', market: 'reb', side: 'over' });
-    expect(b.games[0].sides.NY.picks.map((x) => x.key)).toEqual(['cold shooter']);
+    expect(b.games[0].sides.NY.picks).toEqual([]);
   });
   test('graded on the box score once final', () => {
     const results = { g1: { id: 'g1', final: true, players: [{ name: 'Big Glass', team: 'BOS', played: true, reb: 5 }, { name: 'Cold Shooter', team: 'NY', played: true, tpm: 1 }] } };
     const b = buildBoard({ date: '2026-10-31', season: 2026, games: games(true), sheets: [], pf, results });
     expect(b.best.find((r) => r.key === 'big glass')).toMatchObject({ actual: 5, hit: false });
-    expect(b.best.find((r) => r.key === 'cold shooter')).toMatchObject({ actual: 1, hit: true });
   });
 });
 

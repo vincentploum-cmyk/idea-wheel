@@ -80,6 +80,9 @@ under ~150 lines.
   grade on 2026-27's games; last season's rows stand in only where a skater or team has no game yet this season. The shots read is the
   exception since 2026-12-08: a weighted average of this season's (counting more as his games pile up), last season's and his line's shots (`SHOT_RATE_MIX`,
   `docs/claude/nhl.md`).
+- **Overs only** (Vincent, 2026-12-14: "I will never bet unders... so skip them"): no best bet, list row or Mispriced
+  row is an under or a "no"; an under's price is still read for the over's no-vig chance. Unders on a page are dropped
+  where the rows are built (`NO_SIDES` in `lib/picks/mispriced.js`, `edgePickOf`, `leanRows`), not hidden by a pill.
 - **Be the one who spots the misses** (Vincent, 2026-12-09: "These are things you should see earlier and suggest to me.
   Goal is to improve our accuracy"). Before changing or answering about the NHL model, read the morning's accuracy flags
   (`/api/nhl/data/store?path=data/scorecard/accuracy.json`, the History tab's Accuracy check). Check any flag on a second

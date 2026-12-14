@@ -758,8 +758,9 @@
   `MispricedPanel.jsx` fetching today's `/api/nhl/data/picks`. The payload's `mispriced` (`mispricedPlays(slateCands, games,
   fits)` in `lib/nhl-data/mispriced-pure.js`, the calibration's fits when the board prints calibrated): every rung of his
   shots ladder (`book.sog.lines`: the over at its price, at `chanceAtHeight` — his 2+ … 4+, else his λ through the fits; the
-  main line's under at the under's price), his anytime goal (`book.goal`, a pick'em figure left out) and each starter's
-  saves line (`saves[]`, over and under at `pLine`); finished games left out, the board's chance over the price only (the
+  main line's under price read for the no-vig chance alone), his anytime goal (`book.goal`, a pick'em figure left out) and
+  each starter's saves over (`saves[]`, at `pLine`); no under since 2026-12-14 (Vincent: "I will never bet unders... so skip
+  them"; the slate had 35); finished games left out, the board's chance over the price only (the
   payload stays small), the biggest edge first. The record line above the table is the picks' `reliable` (the edge
   audit's lowest chance that has paid). The model's math is untouched.
 - **FanDuel's price, and Goal value** (Vincent, 2026-12-07: he took Parayko to score at +1300 on FanDuel, he scored

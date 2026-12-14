@@ -36,7 +36,7 @@ describe('the Tendencies lean', () => {
     expect(leanRead(0.5, 0)).toBe(0.5);
     expect(leanRead(null, 1)).toBeNull();
   });
-  test('the rows: strong leans only, on the side they lean, at that side’s best price; out players and started games left out', () => {
+  test('the rows: strong leans toward the over only, at the best price; out players and started games left out', () => {
     const games = [{ id: 1, date: '2099-01-01T18:00Z', home: 'CHI', away: 'MIA', sides: { MIA: { opp: 'CHI', players: [{ key: 'gone', out: true }] }, CHI: { opp: 'MIA', players: [] } } },
       { id: 2, final: true, sides: { NYJ: { opp: 'DEN', players: [] } } }];
     const players = [
@@ -50,11 +50,12 @@ describe('the Tendencies lean', () => {
       { key: 'jet', name: 'Jet', team: 'NYJ', props: [{ market: 'rec_yds', line: 30.5, odds: -110, underOdds: -110, books: 9, fair: 0.5, isMain: true }] },
     ];
     const rows = leanRows({ players, games, teams });
-    expect(rows.map((r) => r.id)).toEqual(['wr|rec_yds|40.5|under', 'rb|rush_att|12.5|over']);   // by edge: 11.8 then 11.0
-    const wr = rows.find((r) => r.key === 'wr');
-    expect(wr).toMatchObject({ side: 'under', odds: -105, book: 'Y', fair: 0.5, game: '1', opp: 'CHI', home: false });
-    expect(wr.read).toBeGreaterThan(0.5);
-    expect(wr.edge).toBeCloseTo(wr.read - 105 / 205, 2);
+    // The receiver's strong under lean is not listed: Vincent never bets an under (2026-12-14).
+    expect(rows.map((r) => r.id)).toEqual(['rb|rush_att|12.5|over']);
+    const rb = rows[0];
+    expect(rb).toMatchObject({ side: 'over', odds: 105, book: 'Z', fair: 0.47, game: '1', opp: 'CHI', home: false });
+    expect(rb.read).toBeGreaterThan(0.47);
+    expect(rb.edge).toBeCloseTo(rb.read - 100 / 205, 2);
     expect(leanRows({ players, games, teams: null })).toEqual([]);
   });
   test('graded at its line: a push or no figure is no grade; the summary pays each line at its price', () => {
@@ -77,14 +78,16 @@ describe('the Tendencies lean', () => {
     expect(after).toMatchObject({ logged: 0, frozen: 1 });
     expect(after.log.games['1'].rows).toEqual([{ game: '1', id: 'a' }]);
   });
-  test('the Lean tab lists the rows of the games still to start, side and price first', () => {
+  test('the Lean tab lists the overs of the games still to start, price first; an under logged before is not shown', () => {
     const leans = [
-      { id: 'a', game: '1', start: '2099-01-01T18:00:00Z', team: 'MIA', opp: 'CHI', home: true, key: 'a', player: 'A Receiver', pos: 'WR', market: 'receptions', side: 'under', line: 2.5, odds: -143, book: 'Betano', books: 20, fair: 0.596, read: 0.708, implied: 0.588, edge: 0.12, lean: 1.75 },
+      { id: 'a', game: '1', start: '2099-01-01T18:00:00Z', team: 'MIA', opp: 'CHI', home: true, key: 'a', player: 'A Receiver', pos: 'WR', market: 'receptions', side: 'over', line: 2.5, odds: -143, book: 'Betano', books: 20, fair: 0.596, read: 0.708, implied: 0.588, edge: 0.12, lean: 1.75 },
+      { id: 'c', game: '1', start: '2099-01-01T18:00:00Z', team: 'MIA', opp: 'CHI', home: true, key: 'c', player: 'Old Under', market: 'rec_yds', side: 'under', line: 30.5, odds: -110, fair: 0.5, read: 0.6, implied: 0.524, edge: 0.076, lean: 1 },
       { id: 'b', game: '2', start: '2000-01-01T18:00:00Z', team: 'NYJ', opp: 'DEN', home: false, key: 'b', player: 'Started Man', market: 'rec_yds', side: 'over', line: 30.5, odds: -110, fair: 0.5, read: 0.6, implied: 0.524, edge: 0.076, lean: 1 },
     ];
     const html = renderToStaticMarkup(React.createElement(NflLeans, { board: { leans }, now: Date.parse('2026-12-13T12:00:00Z') }));
     expect(html).toContain('A Receiver');
-    expect(html).toContain('u2.5');
+    expect(html).toContain('o2.5');
+    expect(html).not.toContain('Old Under');
     expect(html).toContain('-143');
     expect(html).toContain('+12');
     expect(html).not.toContain('Started Man');

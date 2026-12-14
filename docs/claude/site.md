@@ -54,13 +54,16 @@
   compare the price of the books with the projected %"): `#mispriced` on the NFL (after Lean), the NBA (after PRA) and the NHL
   (after Best bets). One table, `components/picks/Mispriced.jsx`: every priced line of a game still to start where the
   chance the board prints beats the best price's implied chance — Price (book, else the books' count), Book %, No-vig (both
-  sides priced), Ours, Edge (points), EV; pills All / Overs / Unders / the yes-no bets (`yesLabel`: TD scorer on the NFL, Goal scorer on the NHL, Yes/no on the NBA; Vincent, 2026-12-13, on "Yes": "WHAT?") and Any edge / 3+ (default) / 5+ / 10+, a market
+  sides priced), Ours, Edge (points), EV; pills All / Overs / the yes bets (no unders since 2026-12-14, below) (`yesLabel`: TD scorer on the NFL, Goal scorer on the NHL, Yes/no on the NBA; Vincent, 2026-12-13, on "Yes": "WHAT?") and Any edge / 3+ (default) / 5+ / 10+, a market
   select, an Alternate lines box (main lines only by default), 100 rows then "Show all". The edge pills read "+3 pts" etc. (our % over the book's, in points). Ours prints its fair odds under the % (Vincent: "under 'ours' we should list the odds so I can compare"). Every column sorts (`MP_SORTS` / `sortMispriced`, the edge biggest first by default) and the header row is frozen: the table scrolls in its own box a screen tall (`.ir-mp-wrap`), the header sticky at its top. The NFL leaves the tackle markets off (`NFL_MISPRICED_SKIP`: def_tkl, def_ast, def_tkl_ast; Vincent, 2026-12-13). The clock that hides started games is read after the first paint (`components/site/use-now.js`). **Check news** under Ours when ours is
   `NEWS_GAP` 0.25+ off the no-vig chance (on the NFL's week 14, 60 of the 695 main rows with a no-vig: back-ups now starting).
   Each page sets a graded-record line above the table: the NFL's (weeks 6–14, edges over the price −16.9%), the NBA's (the
   Nov 13 odds audit: only an 8+ point edge paid) and the NHL's from the picks' `reliable`. Rows: `lib/picks/mispriced.js`
   (NFL / NBA, off the board on the page) and `lib/nhl-data/mispriced-pure.js` (the NHL picks' `mispriced`); `docs/claude/nfl.md`,
   `nba.md`, `nhl.md`. `__tests__/mispriced.test.js`.
+  **No unders** (Vincent, 2026-12-14: "I will never bet unders... so skip them"): neither builder makes an under or a "no"
+  row (`NO_SIDES`; the main line's under price still reads the over's no-vig chance), and the Unders pill is gone. Tonight's
+  NBA board had 62 unders among its 83 rows at +3 pts before.
 - **Player search on the NFL and NBA pages** (Vincent, 2026-11-01: "I should be able to search on players for both nba
   and nfl"): a box in each page's head (`components/picks/PlayerSearch.jsx`, the matcher in `lib/picks/player-search.js`:
   every word of the query starts a word of his name or is his team's code — "cun", "det jalen" —, accents ignored, the

@@ -14,7 +14,8 @@ import { SortHead } from '@/components/picks/OutlierSort';
 const pct = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 const pts = (v) => (v == null ? '—' : `${v >= 0 ? '+' : '−'}${(Math.abs(v) * 100).toFixed(1)}`);
 // The yes / no bets (no number to go over or under) are named per sport: the NFL's touchdown bets, the NHL's goal scorer.
-const SIDES = (yesLabel) => [['all', 'All'], ['over', 'Overs'], ['under', 'Unders'], ['yes', yesLabel]];
+// No unders: Vincent bets overs and yes bets only (2026-12-14), so the rows carry none (lib/picks/mispriced.js NO_SIDES).
+const SIDES = (yesLabel) => [['all', 'All'], ['over', 'Overs'], ['yes', yesLabel]];
 // The least edge a row needs: our % over the book's %, in points (+3 pts: ours 55% against the book's 52%).
 const EDGES = [[0, 'Any edge'], [0.03, '+3 pts'], [0.05, '+5 pts'], [0.1, '+10 pts']];
 const PAGE = 100;
@@ -79,9 +80,9 @@ export default function Mispriced({ rows, logoOf, record = null, empty = 'No pri
   return (
     <>
       <p className="nhlx-auto-meta ir-bd-legend">
-        Every line the books price on a game still to start, where <b>Ours</b> (the chance the board prints, with the odds that chance is worth under it) is higher than <b>Book</b>{' '}
-        (the chance the best price implies). <b>No-vig</b> is the books’ own chance with their margin taken out, where both sides are
-        priced; <b>Edge</b> is ours over the price in points, <b>EV</b> a unit’s return at the price if ours is right. <b>Check news</b> marks
+        Every over and yes bet the books price on a game still to start (unders are left out), where <b>Ours</b> (the chance the board prints, with the odds that chance is worth under it) is higher than <b>Book</b>{' '}
+        (the chance the best price implies). <b>No-vig</b> is the books’ own chance of the over with their margin taken out, where both sides
+        are priced; <b>Edge</b> is ours over the price in points, <b>EV</b> a unit’s return at the price if ours is right. <b>Check news</b> marks
         ours {Math.round(NEWS_GAP * 100)}+ points off the books’ no-vig chance: most often the books have priced a role change (a
         back-up starting, a starter limited) the board has not seen.
       </p>
