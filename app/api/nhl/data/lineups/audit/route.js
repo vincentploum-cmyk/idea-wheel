@@ -1,6 +1,6 @@
 import { authorize, DATE_RE, todayET, addDays } from '@/lib/nhl-data/util';
 import { readJson } from '@/lib/nhl-store';
-import { gamesPath } from '@/lib/nhl-data/ingest';
+import { gamesPath, prevSlotsBefore, rereadSnapshot } from '@/lib/nhl-data/ingest';
 import { positionsPath } from '@/lib/nhl-data/positions';
 import { auditDate, owedSides } from '@/lib/nhl-data/lineup-audit';
 
@@ -31,11 +31,15 @@ export async function GET(request) {
   for (const date of dates) {
     const [games, snapshot] = await Promise.all([readJson(gamesPath(date)), readJson(positionsPath(date))]);
     if (!games?.games?.length) continue;
-    out.push(auditDate(date, games, snapshot));
+    // What a re-stamp reads: each team's previous game and the snapshot's tweet read again (restampPositions).
+    const prev = await prevSlotsBefore(games.games, date).catch(() => ({}));
+    const { snap } = await rereadSnapshot(games.games, snapshot, date, prev).catch(() => ({ snap: snapshot }));
+    out.push(auditDate(date, games, snap, prev));
   }
-  const totals = { dates: out.length, games: 0, sides: 0, byVerdict: {}, owed: 0, pendingRestamp: 0, skaters: 0, fromLineup: 0 };
+  const totals = { dates: out.length, games: 0, sides: 0, byVerdict: {}, owed: 0, pendingRestamp: 0, skaters: 0, fromLineup: 0, noLine: 0 };
   for (const d of out) {
     totals.games += d.summary.games; totals.sides += d.summary.sides; totals.owed += d.summary.owed; totals.pendingRestamp += d.summary.pendingRestamp;
+    totals.noLine += d.summary.noLine;
     totals.skaters += d.summary.skaters; totals.fromLineup += d.summary.fromLineup;
     for (const [k, v] of Object.entries(d.summary.byVerdict)) totals.byVerdict[k] = (totals.byVerdict[k] || 0) + v;
   }
