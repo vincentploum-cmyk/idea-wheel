@@ -5,6 +5,7 @@ import { describe, expect, test, jest, beforeEach } from '@jest/globals';
 const files = new Map(); // path → JSON string
 const calls = { list: 0, download: 0, upload: 0, remove: 0 };
 let gate = null; // { path, promise }: a download of `path` waits for the promise (simulates a slow read)
+let uploadGate = null; // { path, promise }: an upload of `path` lands once the promise resolves (simulates a slow write)
 const failing = new Map(); // path → how many more downloads of it fail with a 503
 const store = {
   // Like Storage: at most `limit` names a call, from `offset`, in name order.
@@ -23,11 +24,15 @@ const store = {
     if (!files.has(path)) return { data: null, error: Object.assign(new Error('Object not found'), { status: 400, statusCode: '404' }) };
     const text = files.get(path); // what the bucket held when the read started
     if (gate?.path === path) await gate.promise;
+    // A gzipped file is kept as its bytes and read back as them, as Storage does.
+    if (Buffer.isBuffer(text)) return { data: { arrayBuffer: async () => text }, error: null };
     return { data: { text: async () => text }, error: null };
   },
-  async upload(path, body) {
+  async upload(path, body, { contentType } = {}) {
     calls.upload += 1;
-    files.set(path, await body.text());
+    const bytes = Buffer.from(await body.arrayBuffer());
+    if (uploadGate?.path === path) await uploadGate.promise;
+    files.set(path, contentType === 'application/gzip' ? bytes : bytes.toString('utf8'));
     return { data: { path }, error: null };
   },
   async remove(paths) {
@@ -233,7 +238,6 @@ describe('run storage caches', () => {
   });
 
   test('a big (gzipped) file is not kept parsed after it is written: the next reader downloads it once', async () => {
-    // (The fake bucket keeps text, so the gzipped bytes are not read back here: what matters is that no parsed copy stays.)
     const big = { players: Array.from({ length: 50 }, (_, i) => ({ id: i, logs: [1, 2, 3] })) };
     await nhlStore.writeJson('nba/2026-12-02/propfinder.json', big, { gzip: true });
     expect(calls.upload).toBeGreaterThan(0);
@@ -243,6 +247,21 @@ describe('run storage caches', () => {
     reset();
     expect(await nhlStore.readJson('data/meta/small.json')).toEqual({ a: 1 });
     expect(calls.download).toBe(0);
+  });
+
+  test('a read that starts while a gzipped file uploads is not kept once the upload lands', async () => {
+    // The NBA re-pull of 2026-12-14: the board, polled during the pull's upload, read the old pull and kept it ten minutes.
+    const path = 'nba/2026-12-13/propfinder.json';
+    await nhlStore.writeJson(path, { at: 'old' }, { gzip: true });
+    let land;
+    uploadGate = { path, promise: new Promise((r) => { land = r; }) };
+    const write = nhlStore.writeJson(path, { at: 'new' }, { gzip: true });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(await nhlStore.readJson(path)).toEqual({ at: 'old' });   // the bucket still holds the old file
+    land();
+    await write;
+    uploadGate = null;
+    expect(await nhlStore.readJson(path)).toEqual({ at: 'new' });
   });
 
   test('expired entries are swept out of the JSON cache, not kept until a thousand newer ones push them out', async () => {

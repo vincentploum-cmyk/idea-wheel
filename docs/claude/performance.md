@@ -14,7 +14,10 @@ rows per side, thirty-two times a night). Now (3 s cold, 0 ms after):
   shares a build in flight. A memoised value is shared between requests: **read-only**.
 - `lib/nhl-store.js`: `dataRevision()` bumps on every write / invalidation (and on a run saved
   or deleted); `readJson` shares an in-flight download between requests that arrive together
-  (`invalidate` drops it, so a read after a write never joins the one before it); the blob cache
+  (`invalidate` drops it, so a read after a write never joins the one before it); a gzipped write
+  (a pull) is invalidated again once its upload lands, since a read started during the upload got the
+  old file and kept it for `JSON_TTL_MS` (the NBA re-pull of 2026-12-14 00:40 UTC stayed off the
+  board ten minutes after it was stored); the blob cache
   (logos, headshots, `readBlob(…, { cache: true })`) is an LRU within a byte budget
   (`BLOB_BUDGET_BYTES`, 32 MB) instead of 200 entries. `loadRows` (`build.js`) shares an
   in-flight load per `asOf` and hands back the same array while the season files are unchanged.
