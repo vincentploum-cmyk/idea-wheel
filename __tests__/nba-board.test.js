@@ -8,7 +8,7 @@ import { makePropfinder } from '../lib/picks/propfinder';
 // PropFinder's report reader, kept for the day its route answers the API again: the NBA binding reads ESPN's feed since
 // 2026-11-08 (`injuryReport: 'espn'`), so the reader is tested on the binding with PropFinder's report.
 const { fetchInjuries } = makePropfinder({ ...NBA_PF_OPTIONS, injuryReport: 'propfinder' });
-import { buildBoard, statOf, logRates, nbaBoard, COCKTAIL, COCKTAIL_BEFORE_RECIPE, COCKTAIL_BEFORE_POINTS_DELTA, COCKTAIL_BEFORE_COUNT_SHAPE, BEST_MARKETS, EDGE_MIN } from '../lib/nba/picks';
+import { buildBoard, statOf, logRates, nbaBoard, COCKTAIL, COCKTAIL_BEFORE_MARKET_READ, COCKTAIL_BEFORE_RECIPE, COCKTAIL_BEFORE_POINTS_DELTA, COCKTAIL_BEFORE_COUNT_SHAPE, BEST_MARKETS, EDGE_MIN } from '../lib/nba/picks';
 import { countTail, shapedSd } from '../lib/picks/projection';
 import { tailOf } from '../lib/picks/shuffle';
 import { FACTOR_MAX } from '../lib/picks/rotations';
@@ -133,7 +133,7 @@ describe('NBA PropFinder mapping', () => {
     // The API's own shape (2026-10-20): one item per sportsbook and side, the main line flagged, quarter markets skipped.
     const item = (market, categoryMapping, sportsbook, selectionLine, price, points, isMain = true) => ({ id: 1, gameId: 'g', playerId: 'p', sportsbook, market, categoryMapping, isMain, selection: 'Jock Landale', selectionLine, price, points, lastUpdated: '2026-10-19T22:50:38Z' });
     const api = { ...PLAYER, odds: [
-      item('1st Quarter Player Assists', 'Q1assists', 'Betano', 'over', 195, 0.5),
+      item('1st Quarter Player Assists', 'Q1assists', 'BetRivers', 'over', 195, 0.5),
       item('Player Points', 'points', 'DraftKings', 'over', -115, 27.5), item('Player Points', 'points', 'DraftKings', 'under', -105, 27.5),
       item('Player Points', 'points', 'FanDuel', 'over', -110, 27.5), item('Player Points', 'points', 'FanDuel', 'over', 120, 29.5, false),
       item('Player Points + Rebounds + Assists', 'pointsReboundsAssists', 'DraftKings', 'over', -120, 39.5),
@@ -142,9 +142,9 @@ describe('NBA PropFinder mapping', () => {
     ] };
     expect(mapPlayers([api])[0].props).toEqual([
       // The first quarter's line is its own market since 2026-11-01 (it was skipped: the full game's must never take it).
-      { market: 'q1_ast', line: 0.5, odds: 195, underOdds: null, book: 'Betano', books: 1, isMain: true },
+      { market: 'q1_ast', line: 0.5, odds: 195, underOdds: null, book: 'BetRivers', books: 1, isMain: true },
       // The best price each side across the books, the under's book named; the no-vig chance from the book pricing both (2026-11-24).
-      { market: 'pts', line: 27.5, odds: -110, underOdds: -105, book: 'FanDuel', underBook: 'DraftKings', books: 2, isMain: true, fair: 0.511, hold: 0.047, fairBooks: 1, lines: [{ line: 27.5, odds: -110, underOdds: -105, books: 2, main: true, fair: 0.511 }, { line: 29.5, odds: 120, underOdds: null, books: 1, main: false }] },
+      { market: 'pts', line: 27.5, odds: -110, underOdds: -105, book: 'FanDuel', underBook: 'DraftKings', books: 2, isMain: true, fair: 0.511, hold: 0.047, fairBooks: 1, lines: [{ line: 27.5, odds: -110, underOdds: -105, books: 2, main: true, fair: 0.511, fairBooks: 1, book: 'FanDuel', underBook: 'DraftKings' }, { line: 29.5, odds: 120, underOdds: null, books: 1, main: false, book: 'FanDuel' }] },
       { market: 'pra', line: 39.5, odds: -120, underOdds: null, book: 'DraftKings', books: 1, isMain: true },
       { market: 'tpm', line: 2.5, odds: -130, underOdds: null, book: 'DraftKings', books: 1, isMain: true },
       { market: 'dd', line: 0.5, odds: 140, underOdds: null, book: 'DraftKings', books: 1, isMain: true },
@@ -152,7 +152,7 @@ describe('NBA PropFinder mapping', () => {
     // A book flags an alternate ladder's rung main too (Drummond o1.5 points, 2026-10-20): of the
     // main lines the one nearest his own last-ten average is the play's line; the rest ride as `lines`.
     const ladder = { ...PLAYER, stats: [{ ...GAME, points: 8 }, { ...GAME, gameDate: '2026-10-19T23:30:00Z', points: 10 }], odds: [
-      item('Player Points', 'points', 'Betano', 'over', -2000, 1.5), item('Player Points', 'points', 'Betano', 'over', -900, 3.5),
+      item('Player Points', 'points', 'BetRivers', 'over', -2000, 1.5), item('Player Points', 'points', 'BetRivers', 'over', -900, 3.5),
       item('Player Points', 'points', 'DraftKings', 'over', -115, 8.5), item('Player Points', 'points', 'DraftKings', 'under', -105, 8.5),
       item('Player Points', 'points', 'FanDuel', 'over', 130, 11.5, false),
     ] };
@@ -162,10 +162,10 @@ describe('NBA PropFinder mapping', () => {
     // A line priced against its own ladder is another market's (2026-11-07: a 25-point scorer's o5.5 at -143 between o3.5
     // at -24900 and o7.5 at -6150 read as his main line with a +68.6% edge): it leaves the ladder and the pick.
     const stray25 = { ...PLAYER, stats: [{ ...GAME, points: 25 }, { ...GAME, gameDate: '2026-10-19T23:30:00Z', points: 27 }], odds: [
-      item('Player Points', 'points', 'Betano', 'over', -49900, 1.5), item('Player Points', 'points', 'Betano', 'over', -24900, 3.5),
+      item('Player Points', 'points', 'BetRivers', 'over', -49900, 1.5), item('Player Points', 'points', 'BetRivers', 'over', -24900, 3.5),
       item('Player Points', 'points', 'Book B', 'over', -143, 5.5),
-      item('Player Points', 'points', 'Betano', 'over', -6150, 7.5), item('Player Points', 'points', 'Betano', 'over', -3126, 9.5),
-      item('Player Points', 'points', 'Betano', 'over', -1752, 11.5), item('Player Points', 'points', 'Betano', 'over', -801, 13.5),
+      item('Player Points', 'points', 'BetRivers', 'over', -6150, 7.5), item('Player Points', 'points', 'BetRivers', 'over', -3126, 9.5),
+      item('Player Points', 'points', 'BetRivers', 'over', -1752, 11.5), item('Player Points', 'points', 'BetRivers', 'over', -801, 13.5),
       item('Player Points', 'points', 'DraftKings', 'over', -115, 25.5), item('Player Points', 'points', 'DraftKings', 'under', -105, 25.5),
     ] };
     const p25 = mapPlayers([stray25])[0].props.find((x) => x.market === 'pts');
@@ -180,9 +180,9 @@ describe('NBA PropFinder mapping', () => {
     // "Threes Attempted" as threes) are markets of their own since 2026-11-01, each where it settles; the fantasy score
     // is no market.
     const stray = { ...PLAYER, odds: [
-      item('Player Made Two Pointers', 'twoPointsMade', 'Betano', 'over', -150, 1.5), item('Player Two Pointers Attempted', 'twoPointsAtt', 'Betano', 'over', -150, 3.5),
-      item('Player Fantasy Score (All)', 'fantasyPoints', 'Betano', 'over', -110, 30.5), item('Player Threes Attempted', 'threePointsAtt', 'Betano', 'over', -110, 4.5),
-      item('Player Free Throws Attempted', 'freeThrowsAtt', 'Betano', 'over', -110, 3.5), item('Player Field Goals Made', 'fieldGoalsMade', 'Betano', 'over', -110, 7.5),
+      item('Player Made Two Pointers', 'twoPointsMade', 'BetRivers', 'over', -150, 1.5), item('Player Two Pointers Attempted', 'twoPointsAtt', 'BetRivers', 'over', -150, 3.5),
+      item('Player Fantasy Score (All)', 'fantasyPoints', 'BetRivers', 'over', -110, 30.5), item('Player Threes Attempted', 'threePointsAtt', 'BetRivers', 'over', -110, 4.5),
+      item('Player Free Throws Attempted', 'freeThrowsAtt', 'BetRivers', 'over', -110, 3.5), item('Player Field Goals Made', 'fieldGoalsMade', 'BetRivers', 'over', -110, 7.5),
       item('Player Made Threes', 'threePointsMade', 'DraftKings', 'over', -120, 2.5), item('Player Points', 'points', 'DraftKings', 'over', -110, 26.5),
     ] };
     expect(mapPlayers([stray])[0].props.map((x) => `${x.market} ${x.line}`)).toEqual(['fg2m 1.5', 'fg2a 3.5', 'tpa 4.5', 'fta 3.5', 'fgm 7.5', 'tpm 2.5', 'pts 26.5']);
@@ -190,7 +190,7 @@ describe('NBA PropFinder mapping', () => {
     // projection), whatever the spelling; nor, whatever its market's name, a main line under 40% of his own average.
     const windows = { ...PLAYER, odds: [
       ...['Player Points - First 3 Minutes', 'Points in First 5 Minutes', '1st 3 Min Points'].flatMap((m) => [item(m, 'points', 'DraftKings', 'over', -110, 1.5), item(m, 'points', 'DraftKings', 'under', -110, 1.5)]),
-      item('Player Points', 'first3MinPoints', 'FanDuel', 'over', -105, 0.5), item('Player Points', 'points3min', 'Betano', 'over', -105, 0.5),
+      item('Player Points', 'first3MinPoints', 'FanDuel', 'over', -105, 0.5), item('Player Points', 'points3min', 'BetRivers', 'over', -105, 0.5),
       item('Player Points', 'points', 'DraftKings', 'over', -125, 26.5), item('Player Points', 'points', 'DraftKings', 'under', -105, 26.5),
     ] };
     // Since 2026-11-01 the first three minutes are a market of their own (the game rows carry the figure), whatever the
@@ -206,7 +206,7 @@ describe('NBA PropFinder mapping', () => {
     // Preseason rows are left out of the logs and the anchor (LeBron's o14.5 points, 2026-10-20), and the
     // main line priced both ways by the most books wins before the one nearest his average.
     const pre = { ...ladder, stats: [{ ...GAME, points: 9, seasonType: 'PRE' }, { ...GAME, gameDate: '2026-10-19T23:30:00Z', points: 10, seasonType: 'PRE' }, { ...GAME, gameDate: '2026-04-10T23:30:00Z', points: 28, season: 2025 }], odds: [
-      item('Player Points', 'points', 'Betano', 'over', -300, 9.5), item('Player Points', 'points', 'DraftKings', 'over', -115, 26.5), item('Player Points', 'points', 'DraftKings', 'under', -105, 26.5), item('Player Points', 'points', 'FanDuel', 'over', -110, 26.5),
+      item('Player Points', 'points', 'BetRivers', 'over', -300, 9.5), item('Player Points', 'points', 'DraftKings', 'over', -115, 26.5), item('Player Points', 'points', 'DraftKings', 'under', -105, 26.5), item('Player Points', 'points', 'FanDuel', 'over', -110, 26.5),
     ] };
     const preP = mapPlayers([pre])[0];
     expect(preP.games.map((g) => g.pts)).toEqual([28]);
@@ -217,15 +217,15 @@ describe('NBA PropFinder mapping', () => {
     // the real line): the main line is the one priced nearest a coin flip, never the rung with the most books.
     const both = (book, line, over, under, main = true) => [item('Player Points', 'points', book, 'over', over, line, main), item('Player Points', 'points', book, 'under', under, line, main)];
     const priced = { ...ladder, odds: [
-      ...both('Betano', 4.5, -10421, 2500), ...both('bet365', 4.5, -8000, 2000), ...both('Unibet', 4.5, -9000, 2200), ...both('Pinnacle', 4.5, -7500, 1900),
-      ...both('Betano', 8.5, -600, 400), ...both('DraftKings', 12.5, -115, -105), ...both('FanDuel', 12.5, -110, -110),
+      ...both('BetRivers', 4.5, -10421, 2500), ...both('bet365', 4.5, -8000, 2000), ...both('Unibet', 4.5, -9000, 2200), ...both('Pinnacle', 4.5, -7500, 1900),
+      ...both('BetRivers', 8.5, -600, 400), ...both('DraftKings', 12.5, -115, -105), ...both('FanDuel', 12.5, -110, -110),
       ...both('DraftKings', 16.5, 180, -240, false),
     ] };
     const main = mapPlayers([priced])[0].props.find((x) => x.market === 'pts');
     expect(main).toMatchObject({ line: 12.5, odds: -110, underOdds: -105, books: 2, isMain: true });
     expect(main.lines.map((x) => x.line)).toEqual([4.5, 8.5, 12.5, 16.5]);
     // One side priced on the real line, the rung both ways: still the real line.
-    const oneSide = { ...ladder, odds: [...both('Betano', 4.5, -10421, 2500), item('Player Points', 'points', 'DraftKings', 'over', -112, 12.5)] };
+    const oneSide = { ...ladder, odds: [...both('BetRivers', 4.5, -10421, 2500), item('Player Points', 'points', 'DraftKings', 'over', -112, 12.5)] };
     expect(mapPlayers([oneSide])[0].props.find((x) => x.market === 'pts').line).toBe(12.5);
     // The NBA keeps what the board does not read (`keepExtra`): listed as stored, not unread.
     expect(fieldsSeen([PLAYER], []).unread).toEqual([]);
@@ -657,8 +657,9 @@ describe('NBA board', () => {
     const anchor = { a: -0.2, wBook: 1, wModel: 0, n: 3000, hits: 1400, check: { from: '2026-10-18', n: 500, stated: 0.26, anchored: 0.24 }, use: true };
     const stated = { a: -0.4, b: 0.6, n: 2000, hits: 900, check: { from: '2026-10-18', n: 500, stated: 0.25, calibrated: 0.24 }, use: true };
     const cal = (anchored) => ({ at: '2026-10-21T10:00:00Z', from: '2026-10-08', to: '2026-10-20', nights: 12, plays: 4000, rungs: 30000, reads: { plays: { reb: stated }, rungs: { reb: stated }, ...(anchored ? { anchor: { plays: { reb: anchor }, rungs: { reb: anchor } } } : {}) } });
+    // The edge on a line priced by one book: the cocktail before the market read (the site's makes no best bet there).
     const read = (calibration) => {
-      const b = buildBoard({ date: '2026-10-21', season: 2026, games: live, sheets: [], pf: pfReb, results: {}, calibration, model: { trees: [] }, lineBlend: false });
+      const b = nbaBoard(COCKTAIL_BEFORE_MARKET_READ).buildBoard({ date: '2026-10-21', season: 2026, games: live, sheets: [], pf: pfReb, results: {}, calibration, model: { trees: [] }, lineBlend: false });
       return { b, rung: b.games[0].sides.BOS.players[0].ladders.reb.find((r) => r.main), row: b.best.find((r) => r.market === 'reb'), pick: b.games[0].sides.BOS.picks[0] };
     };
     // No calibration: nothing was restated, so no stated chance rides beside the printed one.
@@ -746,7 +747,9 @@ describe('NBA board', () => {
     expect(three.games[0].tables.points.rows.map((r) => r.id)).toContain('jayson tatum|pts|27.5|over');
   });
   test('a line the book prices past -400 is no play: off the tables, the strip, the tally and the notes, on the card flagged steep', () => {
-    const steepPf = { ...pf, data: { ...pf.data, players: [{ ...pf.data.players[0], props: [{ market: 'reb', line: 7.5, odds: -110, underOdds: -110 }, { market: 'pts', line: 4.5, odds: -10421, underOdds: 2500 }, { market: 'tpm', line: 0.5, odds: -2021, underOdds: 900 }] }] } };
+    // The rebounds line priced both ways by six books (the market read's floor is five), the over's best price -110 on a 56%
+    // no-vig chance: the steep lines beside it make no play.
+    const steepPf = { ...pf, data: { ...pf.data, players: [{ ...pf.data.players[0], props: [{ market: 'reb', line: 7.5, odds: -110, underOdds: -110, books: 6, fair: 0.56, fairBooks: 6 }, { market: 'pts', line: 4.5, odds: -10421, underOdds: 2500 }, { market: 'tpm', line: 0.5, odds: -2021, underOdds: 900 }] }] } };
     const b = buildBoard({ date: '2026-10-21', season: 2026, games, sheets: [], pf: steepPf, results });
     const g = b.games[0];
     expect(g.tables.points.rows).toEqual([]);

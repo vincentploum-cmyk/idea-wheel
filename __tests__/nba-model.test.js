@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { modelFeatures, predictTrees, modelRead, modelFactor, MODEL_STATS } from '../lib/nba/model';
-import { buildBoard, nbaBoard, COCKTAIL_BEFORE_POINTS_DELTA } from '../lib/nba/picks';
+import { buildBoard, nbaBoard, COCKTAIL_BEFORE_POINTS_DELTA, COCKTAIL_BEFORE_MARKET_READ } from '../lib/nba/picks';
 import { lineCentre } from '../lib/picks/board';
 import MODEL from '../lib/nba/model-trees.json';
 import ROWS from './fixtures/nba-model-rows.json';
@@ -63,14 +63,18 @@ describe('the NBA learned read', () => {
     const parts = ['pts', 'reb', 'ast'].reduce((t, k) => t + b.ranges[k].exp, 0);
     expect(Math.abs(b.ranges.pra.exp - parts)).toBeLessThan(Math.abs(a.ranges.pra.exp - parts) + 0.3);
   });
-  test('the book\'s line: points move three quarters of the way to the line read with its price, PRA half way to a line near even, nothing else does', () => {
+  test('the book\'s line (the cocktail until 2026-12-14): points move three quarters of the way to the line read with its price, PRA half way to a line near even, nothing else does', () => {
     const games = [{ id: 'g1', date: '2026-11-02T00:00Z', away: 'BOS', home: 'NY', final: false, state: 'pre' }];
     const mk = (odds) => ({ at: '2026-11-01T14:00:00Z', data: { players: [
       { id: 'p1', name: 'Lead Guard', key: 'lead guard', team: 'BOS', pos: 'PG', games: logs(12, (i) => ({ pts: 22 + (i % 5), reb: 5 })), props: [{ market: 'pts', line: 19.5, odds, underOdds: -110, isMain: true }, { market: 'reb', line: 7.5, odds: -110, underOdds: -110, isMain: true }] },
       { id: 'p3', name: 'Other Side', key: 'other side', team: 'NY', pos: 'C', games: logs(12, () => ({ reb: 10 })), props: [] },
     ], defense: null, injuries: { rows: [] } } });
-    const read = (odds) => buildBoard({ date: '2026-11-01', season: 2026, games, sheets: [], pf: mk(odds), results: {} }).games[0].sides.BOS.players.find((p) => p.key === 'lead guard').ranges;
+    const read = (odds) => nbaBoard(COCKTAIL_BEFORE_MARKET_READ).buildBoard({ date: '2026-11-01', season: 2026, games, sheets: [], pf: mk(odds), results: {} }).games[0].sides.BOS.players.find((p) => p.key === 'lead guard').ranges;
     const near = read(-115);
+    // The site's board since 2026-12-14 keeps its own centre: no line read (docs/audits/2026-12-14-nba-beat-the-books.md).
+    const site = buildBoard({ date: '2026-11-01', season: 2026, games, sheets: [], pf: mk(-115), results: {} }).games[0].sides.BOS.players.find((p) => p.key === 'lead guard').ranges;
+    expect(site.pts.lineRead).toBeUndefined();
+    expect(site.pts.exp).toBe(near.pts.lineRead.before);
     expect(near.pts.lineRead).toMatchObject({ line: 19.5, odds: -115 });
     // −115 / −110 de-vigs to a toss-up (PropFinder's no-vig chance, 50.6%): the centre stays on the line.
     const c = near.pts.lineRead.centre ?? 19.5;
@@ -103,7 +107,7 @@ describe('the NBA learned read', () => {
       { id: 'p1', name: 'Lead Guard', key: 'lead guard', team: 'BOS', pos: 'PG', games: logs(12, (i) => ({ pts: 28 + (i % 5), reb: 5 })), props: [{ market: 'pts', line, odds: -115, underOdds: -110, isMain: true }] },
       { id: 'p3', name: 'Other Side', key: 'other side', team: 'NY', pos: 'C', games: logs(12, () => ({ reb: 10 })), props: [] },
     ], defense: null, injuries: { rows: [] } } });
-    const read = (line) => buildBoard({ date: '2026-11-01', season: 2026, games, sheets: [], pf: mk(line), results: {} }).games[0].sides.BOS.players.find((p) => p.key === 'lead guard').ranges.pts;
+    const read = (line) => nbaBoard(COCKTAIL_BEFORE_MARKET_READ).buildBoard({ date: '2026-11-01', season: 2026, games, sheets: [], pf: mk(line), results: {} }).games[0].sides.BOS.players.find((p) => p.key === 'lead guard').ranges.pts;
     // Gilgeous-Alexander on 2026-11-06: a 9.5 stored as his main points line put him from 31.1 to 21.7.
     const junk = read(9.5);
     expect(junk.lineRead == null).toBe(true);
