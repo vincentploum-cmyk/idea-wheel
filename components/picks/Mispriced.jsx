@@ -9,7 +9,9 @@ import { SortHead } from '@/components/picks/OutlierSort';
 // The Mispriced tab, shared by the NFL, NBA and NHL pages (Vincent, 2026-12-13: "compare the price of the books with the
 // projected %"): every priced line of a game not yet started where the board's chance beats the chance the price implies,
 // the biggest gap first. `rows` from lib/picks/mispriced.js (NFL / NBA) or the NHL picks' `mispriced`; `logoOf` the sport's
-// team logo; `record` a line on how such gaps have graded, shown above the table.
+// team logo; `record` a line on how such gaps have graded, shown above the table (a string, or a list of them).
+// Rows the market read printed (the NBA's since 2026-12-14: `marketRead`, lib/picks/board.js) add the Model column — the
+// board's own chance, no price in it — and the legend says how Ours is made from the two.
 
 const pct = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 const pts = (v) => (v == null ? '—' : `${v >= 0 ? '+' : '−'}${(Math.abs(v) * 100).toFixed(1)}`);
@@ -27,6 +29,7 @@ export const MP_SORTS = {
   odds: { v: (r) => r.odds, dir: 'desc' },
   implied: { v: (r) => r.implied, dir: 'desc' },
   noVig: { v: (r) => r.noVig, dir: 'desc' },
+  own: { v: (r) => r.own, dir: 'desc' },
   p: { v: (r) => r.p, dir: 'desc' },
   edge: { v: (r) => r.edge, dir: 'desc' },
   ev: { v: (r) => r.ev, dir: 'desc' },
@@ -44,8 +47,10 @@ export function sortMispriced(rows, { key = 'edge', dir = 'desc' } = {}) {
   }).map(([r]) => r);
 }
 const nextSort = (cur, k) => (cur.key === k ? { key: k, dir: cur.dir === 'asc' ? 'desc' : 'asc' } : { key: k, dir: MP_SORTS[k]?.dir || 'desc' });
-/** Ours this far off the books' no-vig chance: the row says to check the news before the price. */
+/** Ours (the Model's, where the market read printed Ours) this far off the books' no-vig chance: check the news first. */
 export const NEWS_GAP = 0.25;
+/** Whether a row's board chance sits NEWS_GAP or more off the books' no-vig chance (the Model's where it has one). */
+export const newsGap = (r) => { const mine = r.own ?? r.p; return r.noVig != null && mine != null && Math.abs(mine - r.noVig) >= NEWS_GAP; };
 const fmtKick = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '');
 const betOf = (r) => (r.side === 'yes' ? '' : `${r.side === 'under' ? 'u' : 'o'}${r.line} `);
 
@@ -76,16 +81,28 @@ export default function Mispriced({ rows, logoOf, record = null, empty = 'No pri
   const head = { sort, onSort: (k) => setSort((cur) => nextSort(cur, k)) };
   const sides = SIDES(yesLabel).filter(([k]) => k === 'all' || live.some((r) => r.side === k));
   const list = view.slice(0, shown);
+  const model = live.some((r) => r.marketRead);
+  const records = (Array.isArray(record) ? record : [record]).filter(Boolean);
   return (
     <>
-      <p className="nhlx-auto-meta ir-bd-legend">
-        Every line the books price on a game still to start, where <b>Ours</b> (the chance the board prints, with the odds that chance is worth under it) is higher than <b>Book</b>{' '}
-        (the chance the best price implies). <b>No-vig</b> is the books’ own chance with their margin taken out, where both sides are
-        priced; <b>Edge</b> is ours over the price in points, <b>EV</b> a unit’s return at the price if ours is right. <b>Check news</b> marks
-        ours {Math.round(NEWS_GAP * 100)}+ points off the books’ no-vig chance: most often the books have priced a role change (a
-        back-up starting, a starter limited) the board has not seen.
-      </p>
-      {record ? <p className="nhlx-auto-meta ir-bd-legend">{record}</p> : null}
+      {model ? (
+        <p className="nhlx-auto-meta ir-bd-legend">
+          Lines the books price both ways, games still to start, where <b>Ours</b> beats <b>Book</b> (the best price’s chance).{' '}
+          <b>No-vig</b>: the books’ consensus, each book’s margin out. <b>Model</b>: the board’s own chance, no price in it.{' '}
+          <b>Ours</b>: No-vig moved toward Model by the share the graded nights earned (a quarter of the gap on points, assists and
+          PRA, a fifth on rebounds, a tenth on threes). <b>Edge</b>: Ours over Book in points; <b>EV</b>: a unit’s return at the
+          price. <b>Check news</b>: Model {Math.round(NEWS_GAP * 100)}+ points off No-vig, most often a role change the books have priced.
+        </p>
+      ) : (
+        <p className="nhlx-auto-meta ir-bd-legend">
+          Every line the books price on a game still to start, where <b>Ours</b> (the chance the board prints, with the odds that chance is worth under it) is higher than <b>Book</b>{' '}
+          (the chance the best price implies). <b>No-vig</b> is the books’ own chance with their margin taken out, where both sides are
+          priced; <b>Edge</b> is ours over the price in points, <b>EV</b> a unit’s return at the price if ours is right. <b>Check news</b> marks
+          ours {Math.round(NEWS_GAP * 100)}+ points off the books’ no-vig chance: most often the books have priced a role change (a
+          back-up starting, a starter limited) the board has not seen.
+        </p>
+      )}
+      {records.map((text) => <p key={text} className="nhlx-auto-meta ir-bd-legend">{text}</p>)}
       <div className="nhlx-gl-controls">
         <Pills label="Side" items={sides} value={side} onPick={(k) => { setSide(k); setShown(PAGE); }} />
         <Pills label="Edge" items={EDGES} value={minEdge} onPick={(k) => { setMinEdge(k); setShown(PAGE); }} />
@@ -110,6 +127,7 @@ export default function Mispriced({ rows, logoOf, record = null, empty = 'No pri
                 <SortHead k="odds" label="Price" className="is-num" title="The best book’s price for the side" {...head} />
                 <SortHead k="implied" label="Book" className="is-num" title="The chance the price implies" {...head} />
                 <SortHead k="noVig" label="No-vig" className="is-num" title="The books’ chance with their margin taken out (both sides priced)" {...head} />
+                {model ? <SortHead k="own" label="Model" className="is-num" title="The board’s own chance, no price in it: what Ours leans toward" {...head} /> : null}
                 <SortHead k="p" label="Ours" className="is-num" title="The chance the board prints, and under it the price that chance is worth (its fair odds)" {...head} />
                 <SortHead k="edge" label="Edge" className="is-num" title="Ours over the price’s chance, in points" {...head} />
                 <SortHead k="ev" label="EV" className="is-num" title="A unit’s return at the price on our chance" {...head} />
@@ -121,10 +139,11 @@ export default function Mispriced({ rows, logoOf, record = null, empty = 'No pri
                     <td><div className="nhlx-db-player">{logoOf ? <img src={logoOf(r.team)} alt="" width="24" height="24" loading="lazy" className="ir-nfl-logo" /> : null}<span><b>{r.player}</b><small>{r.team}{r.pos ? ` · ${r.pos}` : ''}</small></span></div></td>
                     <td><small>{r.venue === 'H' || r.venue === 'home' ? 'vs' : '@'} {r.opp}{r.start ? ` · ${fmtKick(r.start)}` : ''}</small></td>
                     <td><b>{betOf(r)}</b><small>{r.label}{r.main ? '' : ' · alt'}</small></td>
-                    <td className="is-num"><b>{fmtOdds(r.odds)}</b>{r.book ? <small>{r.book}</small> : r.books ? <small>{r.books} books</small> : null}</td>
+                    <td className="is-num"><b>{fmtOdds(r.odds)}</b>{r.book ? <small>{r.book}</small> : r.books && !model ? <small>{r.books} books</small> : null}</td>
                     <td className="is-num">{pct(r.implied)}</td>
-                    <td className="is-num">{pct(r.noVig)}</td>
-                    <td className="is-num"><b>{pct(r.p)}</b><small>{fairOdds(r.p)}{r.noVig != null && Math.abs(r.p - r.noVig) >= NEWS_GAP ? ' · check news' : ''}</small></td>
+                    <td className="is-num">{pct(r.noVig)}{r.fairBooks || r.books ? <small title="The books pricing both sides, each pair’s margin out">{r.fairBooks || r.books} books</small> : null}</td>
+                    {model ? <td className="is-num">{pct(r.own)}{newsGap(r) ? <small>check news</small> : null}</td> : null}
+                    <td className="is-num"><b>{pct(r.p)}</b><small>{fairOdds(r.p)}{!model && newsGap(r) ? ' · check news' : ''}</small></td>
                     <td className="is-num">{pts(r.edge)}</td>
                     <td className="is-num">{r.ev == null ? '—' : `${r.ev >= 0 ? '+' : '−'}${Math.round(Math.abs(r.ev) * 100)}%`}</td>
                   </tr>
@@ -140,7 +159,7 @@ export default function Mispriced({ rows, logoOf, record = null, empty = 'No pri
 }
 
 /** The NFL / NBA tab: the rows read off the board on the page (`labelOf` the sport's market names). */
-export function BoardMispriced({ board, labelOf, logoOf, record = null, yesLabel = 'Yes/no', skip = null }) {
-  const rows = useMemo(() => (board ? mispricedRows(board, { labelOf, skip }) : []), [board, labelOf, skip]);
+export function BoardMispriced({ board, labelOf, logoOf, record = null, yesLabel = 'Yes/no', skip = null, marketOnly = false }) {
+  const rows = useMemo(() => (board ? mispricedRows(board, { labelOf, skip, marketOnly }) : []), [board, labelOf, skip, marketOnly]);
   return <Mispriced rows={rows} logoOf={logoOf} record={record} yesLabel={yesLabel} empty={board ? 'No priced line on a game still to start.' : 'Loading…'} />;
 }

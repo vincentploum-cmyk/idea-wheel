@@ -95,8 +95,8 @@
   the same fit). Before the fit, the tweet the snapshot stands on is read again with today's reader against the team's roster
   plus who dressed (`rereadSnapshot` in `ingest.js`; not a graphic, a "same lineup" or a line-change tweet) and kept per
   group where it places more skaters as written (`pickRead`); the snapshot file is never rewritten. Re-storing a season is
-  `only=restamp` for every date oldest first (each game's fit is the next one's previous game); on the data stored at
-  2026-12-14 it takes 760 → 61 skater-games with no line (all seventh defensemen on an 11-and-7 night, no pair to sit on), 133 slotted skaters moved (a line the read
+  `only=restamp` for every date oldest first (each game's fit is the next one's previous game); done on production
+  2026-12-14 (74 dates, Vincent's go): 760 → 61 regular-season skater-games with no line (all seventh defensemen on an 11-and-7 night, no pair to sit on), 133 slotted skaters moved (a line the read
   dropped had pushed every line below it up one: STL 2026-10-03 read Buchnevich at LW1, the tweet has him LW2). The model's
   box-score workbook keeps the box score's forward / defense split (`buildBoxScores`); the position tables and the profiles
   read the slot played. Every skater row carries his power-play shots on goal

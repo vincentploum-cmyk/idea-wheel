@@ -139,15 +139,18 @@ describe('the book anchor on the NBA board', () => {
     expect(b.calibration.anchored).toEqual({ plays: ['reb'], rungs: ['reb'] });
   });
 
-  test('a line the books shop prints off their no-vig chance, without the one-book margin (2026-12-14)', () => {
+  test('a line two to four books shop prints off their no-vig chance, without the one-book margin (2026-12-14)', () => {
+    // Five books or more pricing both ways go to the market read (nba-market-read.test.js); fewer, and a line priced one way
+    // by several books, stay with the anchor, read at the shopped price with no one-book margin (calibration.js priceRead).
     const lean = { ...anchor, wModel: 0.2 };
     const calLean = { ...cal, reads: { ...cal.reads, anchor: { plays: { reb: lean }, rungs: { reb: lean } } } };
-    const shop = { ...pf, data: { ...pf.data, players: [{ ...pf.data.players[0], props: [{ market: 'reb', line: 8.5, odds: -105, underOdds: -110, books: 28, fair: 0.5, lines: [{ line: 7.5, odds: -180, underOdds: 150, books: 26, fair: 0.63 }, { line: 8.5, odds: -105, underOdds: -110, books: 28, fair: 0.5 }, { line: 9.5, odds: 160, underOdds: null, books: 20 }] }] }] } };
+    const shop = { ...pf, data: { ...pf.data, players: [{ ...pf.data.players[0], props: [{ market: 'reb', line: 8.5, odds: -105, underOdds: -110, books: 3, fair: 0.5, lines: [{ line: 7.5, odds: -180, underOdds: 150, books: 4, fair: 0.63 }, { line: 8.5, odds: -105, underOdds: -110, books: 3, fair: 0.5 }, { line: 9.5, odds: 160, underOdds: null, books: 20 }] }] }] } };
     const b = buildBoard({ date: '2026-10-21', season: 2026, games, sheets: [], pf: shop, results: {}, calibration: calLean });
     const player = b.games[0].sides.BOS.players[0];
     const play = player.plays.find((x) => x.market === 'reb' && x.line === 8.5);
-    expect(play.books).toBe(28);
+    expect(play.books).toBe(3);
     expect(play.noVig).toBe(0.5);
+    expect(play.marketRead).toBeFalsy();
     expect(play.p).toBeCloseTo(sigma(logit(0.5) + 0.2 * (logit(play.raw) - logit(0.5))), 2);
     expect(play.p).toBeGreaterThan(0.5);   // his read is over the line: the printed chance leans over the market
     const rung = (l) => player.ladders.reb.find((r) => r.line === l);

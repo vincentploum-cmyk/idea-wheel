@@ -126,14 +126,15 @@ describe('the Matchup Score', () => {
 });
 
 describe('the board carries the value', () => {
+  // The lines priced both ways by a dozen books: the NBA's best bets read the market (the books' no-vig chance, `fair`) since 2026-12-14.
   const games = [{ id: 'g1', date: '2026-10-31T23:30Z', away: 'BOS', home: 'NY', final: false, state: 'pre', odds: { spread: 'BOS -3.5', total: 228.5 } }];
   const logs = (f) => Array.from({ length: 12 }, (_, i) => ({ date: `2026-10-${String(30 - i).padStart(2, '0')}`, day: `2026-10-${String(30 - i).padStart(2, '0')}`, season: 2026, type: 'REG', opp: 'NY', min: 34, pts: 20, reb: 6, ast: 4, tpm: 1, stl: 1, blk: 0, tov: 2, ...f(i) }));
   const player = (id, name, team, pos, f, props, min = 34) => ({ id, name, key: name.toLowerCase(), team, pos, games: logs((i) => ({ min, ...f(i) })), props });
   const pf = { at: '2026-10-31T14:00:00Z', data: { players: [
-    player('p1', 'Big Glass', 'BOS', 'C', (i) => ({ reb: 11 + (i % 3) }), [{ market: 'reb', line: 6.5, odds: -110, underOdds: -110, isMain: true }]),
-    player('p2', 'Steady Hands', 'BOS', 'PG', (i) => ({ ast: 5 + (i % 3) }), [{ market: 'ast', line: 5.5, odds: -110, underOdds: -110, isMain: true }]),
+    player('p1', 'Big Glass', 'BOS', 'C', (i) => ({ reb: 11 + (i % 3) }), [{ market: 'reb', line: 6.5, odds: -110, underOdds: -110, isMain: true, books: 12, fair: 0.55, fairBooks: 12 }]),
+    player('p2', 'Steady Hands', 'BOS', 'PG', (i) => ({ ast: 5 + (i % 3) }), [{ market: 'ast', line: 5.5, odds: -110, underOdds: -110, isMain: true, books: 12, fair: 0.5, fairBooks: 12 }]),
     // Twelve minutes a night: under the minutes gate, his play is thin whatever its edge.
-    player('p3', 'Bench Guy', 'NY', 'SG', (i) => ({ tpm: 2 + (i % 2) }), [{ market: 'tpm', line: 1.5, odds: -110, underOdds: -110, isMain: true }], 12),
+    player('p3', 'Bench Guy', 'NY', 'SG', (i) => ({ tpm: 2 + (i % 2) }), [{ market: 'tpm', line: 1.5, odds: -110, underOdds: -110, isMain: true, books: 12, fair: 0.6, fairBooks: 12 }], 12),
   ], defense: null } };
   test('EV on every play and rung, the minutes gate, the back-to-back, the matchup score and the v1 payloads', () => {
     const b = buildBoard({ date: '2026-10-31', season: 2026, games, sheets: [], pf, results: {} });
