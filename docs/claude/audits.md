@@ -424,3 +424,12 @@
   allowed (noise), his minutes and power-play shots come in, form (recent goals, streaks) adds nothing. Top 10 a night
   37.7% against 35.2%. Changed: `GOALS_FIT`, `positionAllowed`'s `iscfRatio`, `blendRates`' `ppSog` (`picks-pure.js`).
 - `docs/audits/2026-12-06-nhl-shots-outperformers.md`: every skater against the board's shots read on this season's stored rows; no player effect beyond chance, the factors that are left (top-three spot, a line up, ice time up, left wings, home) at 3–6% each, a walked-forward correction that moves the loss in the fourth decimal. No number changed. Sections 6–8: the L5 / L10 / L15 tables rebuilt exactly from the stored season tables (total at game k minus total at game k − w), the sustained spot (top 5 in all four windows, 1.19× the board; one window alone nothing) and aim (under 60% of unblocked attempts on net 1.08×, 74%+ 0.97×; misses = `iff` − `sog` on the stored rows), walked forward.
+- The NBA position split (`docs/audits/2026-12-14-nba-position-share.md`, `tools/audit/nba-night-fetch.sh` →
+  `nba-position-share.mjs` → `nba_position_share.py`; Vincent, 2026-12-14: "the share to PG should be higher because that is
+  a weakness", "store nightly positions then run the PG test"): the 52 stored nights of Oct 20 – Dec 13 with the board's own
+  projections (6,994 player-games), each night's positions (`lib/nba/night-positions.js`), PropFinder's table as stored with
+  each pull. The night's position differs from the card's season book on 26% of player-games; with nightly positions CHA
+  gives PGs 9.7 a game (the card said 8.8), 37.9% of its assists against the league's 33.7%. Given the board's projection the
+  opponent's share at his spot adds nothing (assists −0.05, z −0.4; at PG −0.36, z −1.4; PGs against defenses in the top
+  third by PG share −0.02 under the board), the cell at his spot reads weaker than all positions (+0.22 against +0.83), and
+  no refit beat the board on Nov 24 – Dec 13. Rebounds the same. The number unchanged; the card reads nightly positions.

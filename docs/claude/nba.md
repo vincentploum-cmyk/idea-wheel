@@ -308,8 +308,11 @@
   ~20 MB: ten nights a call). The card's rows read the night's position first (`vsPositionRows`' `nights`, `nightPositionsFor`
   builds an unstored night in memory from its pull, lineups and box scores, writing nothing), the season book after (a
   night that fell back to ESPN's group yields to a pull that knows him); the hover names the source ("PG in RotoWire's
-  starting five that night"). `__tests__/nba-night-positions.test.js`. The PG test it was built for:
-  `docs/audits/2026-12-14-nba-position-share.md`.
+  starting five that night"). `__tests__/nba-night-positions.test.js`. The PG test it was built for
+  (`docs/audits/2026-12-14-nba-position-share.md`): the PG weakness is real (CHA gives PGs 9.7 a game with nightly positions,
+  37.9% of its assists, the league 33.7%) but adds nothing on top of the board's projection (assists at PG −0.36, z −1.4),
+  the cell at his spot reads weaker than all positions, and the board as shipped beat every refit on Nov 24 – Dec 13: **the
+  matchup stays on all positions** (with the position's last ten at ^0.18).
   Data: `GET /api/nba/player?key&date` → `playerFor` in `lib/picks/store.js` (the slate's PropFinder
   pull: his logs newest first, his props with their ladders, the game, the opponent's rows with ranks,
   `league` and `windows`); the plays ride in from the opener. The pull goes through RotoWire's lineup outs and the box
