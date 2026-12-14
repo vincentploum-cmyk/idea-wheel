@@ -294,6 +294,22 @@
   alike } on the payload, the rows `is-like` (the market cell keeps its green / red), a line over the tabs ("2 players at
   PF like him · his line: …"), the look-alike's line on the row's hover. `__tests__/nba-vs-position.test.js` (the builder on the MIA at ORL fixture, the table rendered, the look-alikes) and "His
   lines tonight" (every play the board has on him, click one to draw it).
+- **Each night's positions, stored** (Vincent, 2026-12-14, on the card's "What PGs did against CHA": "are we storing the final
+  lineup after each game to find out if those positions really held true?", then "store nightly positions then run the PG
+  test"). Until then `positionBook` gave a player one position for the season, the best slot any stored pull ever showed, so
+  a guard listed PG1 for one night counted as a PG in every game; on this season's nights to Dec 13 the night's position
+  differs from that book on about a quarter of the player-games. `nightPositions` (`lib/nba/night-positions.js`, pure) places
+  every player who played a night by that night's word: RotoWire's five for a starter it named (the box score's `starter`
+  flag; RotoWire was the closer five on 25 of 29 graded differences), else the night's depth chart (his lowest depth), else
+  the night's roster position (G → SG, F → SF), else ESPN's group; each team keeps who started and whether RotoWire's five
+  was that five (`sameFive`, `missed`). Stored at `nba/<date>/positions.json` (`ensureNightPositions` in `lib/nba/store.js`)
+  by the refresh route once every game of the night is final (the overnight and morning `only=schedule` reads of last
+  night; `force` when new box scores landed), and `only=positions&from&to` (token or admin) backfills a range (a pull is
+  ~20 MB: ten nights a call). The card's rows read the night's position first (`vsPositionRows`' `nights`, `nightPositionsFor`
+  builds an unstored night in memory from its pull, lineups and box scores, writing nothing), the season book after (a
+  night that fell back to ESPN's group yields to a pull that knows him); the hover names the source ("PG in RotoWire's
+  starting five that night"). `__tests__/nba-night-positions.test.js`. The PG test it was built for:
+  `docs/audits/2026-12-14-nba-position-share.md`.
   Data: `GET /api/nba/player?key&date` → `playerFor` in `lib/picks/store.js` (the slate's PropFinder
   pull: his logs newest first, his props with their ladders, the game, the opponent's rows with ranks,
   `league` and `windows`); the plays ride in from the opener. The pull goes through RotoWire's lineup outs and the box
