@@ -116,7 +116,12 @@ describe('the Matchup Score', () => {
     expect(over[3]).toMatchObject({ ev: null, odds: null });
     const under = ladderValue(rungs, 'under');
     expect(under[0]).toMatchObject({ p: 0.3, odds: 150 });
-    expect(under.find((r) => r.best).line).toBe(under.filter((r) => r.ev != null).sort((a, b) => b.ev - a.ev)[0].line);
+    // Every under loses at its price: none is ringed (Vincent, 2026-12-14: the least bad of fourteen losing rungs, o0.5 at
+    // -24615, had read as the best value).
+    expect(under.every((r) => r.ev == null || r.ev < 0)).toBe(true);
+    expect(under.some((r) => r.best)).toBe(false);
+    const lean = ladderValue([{ line: 0.5, p: 0.993, odds: -24615 }, { line: 3.5, p: 0.47, odds: -106 }], 'over');
+    expect(lean.some((r) => r.best)).toBe(false);
   });
 });
 

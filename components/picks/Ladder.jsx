@@ -5,7 +5,7 @@ import { ladderValue, fmtEv } from '@/lib/picks/value';
 
 // The alternate-line ladder of a play with the value of every rung (the brief of 2026-10-31, level 3: "Books expose
 // every rung; your job is to say WHICH one"): per rung the line, the board's chance of clearing it, the book's price
-// for the side and the EV a unit, the best-EV rung ringed, the book's main line marked. The rungs are the side
+// for the side and the EV a unit, the best-EV rung ringed when it beats its price, the book's main line marked. The rungs are the side
 // player's `ladders[market]` (lib/picks/board.js ladderOf); a rung without a price shows its break-even.
 //   rungs, side ('over' | 'under'), unit, label; onPick(line) optional (the NBA card's line menu)
 
@@ -20,7 +20,7 @@ export default function Ladder({ rungs, side = 'over', unit = '', label = '', li
     <div className={`ir-ladder${compact ? ' is-compact' : ''}`} aria-label={`${label} ladder`}>
       <div className="ir-ladder-head">
         <b>{label} ladder</b>
-        <small className="nhlx-auto-meta">{best ? <>best value: <b>{mark}{best.line}</b> at {fmtOdds(best.odds)}, {fmtEv(best.ev)} a unit</> : 'no priced rung'} · every rung the board’s chance at the book’s price for the {side === 'under' || side === 'no' ? 'under' : 'over'}</small>
+        <small className="nhlx-auto-meta">{best ? <>best value: <b>{mark}{best.line}</b> at {fmtOdds(best.odds)}, {fmtEv(best.ev)} a unit</> : rows.some((r) => r.ev != null) ? 'no rung beats its price' : 'no priced rung'} · every rung the board’s chance at the book’s price for the {side === 'under' || side === 'no' ? 'under' : 'over'}</small>
       </div>
       <div className="ir-ladder-rungs">
         {rows.map((r) => {

@@ -24,7 +24,8 @@ config and keeps its own markets, teams, feeds and slate key:
   (`components/picks/value-filters.js` `useValueFilters(sport)`: localStorage `ir:value:<sport>`, through
   `useSyncExternalStore` so the server render shows the defaults; `rankGames` / `topPlays` re-read `board.best` and
   `g.matchup`), so a slider never refetches. `ladderValue(rungs, side)` prices every rung for the ladder view, the best-EV
-  rung marked. **The read API** (`lib/picks/v1.js`, `GET /api/v1/slate/{nba|nfl}?date[&season&week&type][&minEv&maxJuice
+  rung marked **only when it beats its price** (Vincent, 2026-12-14: Kris Murray's o0.5 rebounds at -24615, -0.3%, was ringed
+  the best value, the least bad of fourteen losing rungs; the `Ladder` head then says "no rung beats its price"). **The read API** (`lib/picks/v1.js`, `GET /api/v1/slate/{nba|nfl}?date[&season&week&type][&minEv&maxJuice
   &minChance&sort&marginal=1]` → { games: [{ matchup, kickoff, line, leak_tier, matchup_score, plays_with_edge, top_plays }]
   by score, top_plays by EV }, `GET /api/v1/picks/{sport}/{gameId}` → the tables with every row's value, the marginal rows,
   both sides' players with ranges and ladders; each row player, market, model_chance, fair_price, book_price, EV_pct, edge,
@@ -428,6 +429,22 @@ config and keeps its own markets, teams, feeds and slate key:
   anchored; every 10-point bucket within 1-3 points of what landed; the plays with an edge went from 4,228 (the old
   rule) to 269. Those 269 still lost (-10.8%): overs landed about 7 points under their price on those nights, so expect
   a much thinner best-bets list. `__tests__/picks-book-anchor.test.js`.
+  **The margin is a one-book over's** (Vincent, 2026-12-14, Kris Murray's rebounds ladder: "this is ridiculous"): every price
+  stored before 2026-12-13 was one book's over, no under (the Dec 10 pull: Betsafe, Betano, PrizePicks, Sleeper, DraftKings
+  Pick 6; the pick'em products' fixed -137 / -145 landed 48% against 58% implied), and that is the margin `a` learned
+  (rebounds' rungs -0.22, plays -0.29). The odds route (2026-12-13, `docs/claude/nba.md`) brought the best over of up to
+  30 books and their no-vig chance; the one-book margin read on those put every rung of his ladder 4-7 points under its
+  price, all fourteen rungs red (o3.5 at -106, no-vig 51.3%, his own read 56%: printed 47%, EV -8.7%). `priceRead(implied,
+  { books, noVig })`: a line `SHOP_BOOKS` (2) books or more price is read at their no-vig chance (the best over where no under
+  is priced) **with no margin**; one book's price keeps it; a price at `STEEP` (-400) or steeper has no anchor read (the fit
+  never saw one: -24615 had printed 99.3% off one book's quote), the board's own calibrated chance prints. The fit learns the
+  margin on the one-book rows alone (a shopped row's intercept term is 0) and the slope on both; plays and rungs carry `books`
+  and `noVig` into the graded rows for it (`playChance(…, implied, { books, noVig })`, the PropFinder play `c.books` /
+  `c.noVig` off the prop's `books` / `fair`). Dec 13, the first graded night with shopped prices (2,236 rungs priced both
+  ways, the scorecard's rows): Brier 0.1793 so, 0.1803 with the margin, 0.1799 stated, 0.1825 the no-vig price alone;
+  rebounds 0.1537 / 0.1559 / 0.1540 (landed 50.0%, the margin's mean 43.8%). The one-book rungs that night still read
+  better with the margin (0.1218 against 0.1226). His ladder after: o3.5 52% (+1.5%), o5.5 at +350 (no-vig 23.5%) ringed at
+  +7.5% — the edge there is the shopped price over the books' consensus, the anchor's slope (0.2) moving little off it.
 - `propfinder.js` (`makePropfinder`): `/<LEAGUE>/teams` and `/<LEAGUE>/players?teamIds=…&hydrate=stats&withOddsOnly=true`
   through `pfGetJson` in `lib/nhl-data/propfinder-api.js`. The NHL endpoints were checked; the
   NFL / NBA game-row field names have not been seen yet, so every stat is read through the

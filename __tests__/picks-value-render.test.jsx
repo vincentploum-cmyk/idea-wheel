@@ -59,6 +59,10 @@ describe('the value layer rendered', () => {
     expect(ladder).toContain('is-best');
     expect(ladder).toContain('is-main');
     expect(ladder).toContain('best value');
+    // A ladder where every rung loses rings none and says so.
+    const losing = renderToStaticMarkup(<Ladder rungs={[{ line: 0.5, p: 0.993, odds: -24615 }, { line: 3.5, p: 0.47, odds: -106 }]} side="over" unit="reb" label="Rebounds" />);
+    expect(losing).not.toContain('is-best');
+    expect(losing).toContain('no rung beats its price');
   });
   test('a group table: EV · Price · Chance, the marginal rows behind the switch', () => {
     const t = board.games[0].tables.threes;

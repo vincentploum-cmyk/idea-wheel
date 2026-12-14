@@ -431,7 +431,7 @@ function Card({ req, date, onClose }) {
             </div>
             {(bp?.ladders?.[market] || []).length ? (
               <div className="ir-pc-ladder" aria-label="Ladder">
-                {/* Every rung with the value of the over at its price (lib/picks/value.js ladderValue), the best-EV rung ringed: the brief's level 3, which rung to take. */}
+                {/* Every rung with the value of the over at its price (lib/picks/value.js ladderValue), the best-EV rung ringed when it beats its price: the brief's level 3, which rung to take. */}
                 {(() => { const vals = new Map(ladderValue(bp.ladders[market], 'over').map((v) => [v.line, v])); return bp.ladders[market].map((r) => {
                   const tone = r.p >= 0.55 ? 'soft' : r.p < 0.35 ? 'tough' : 'mid';
                   const v = vals.get(r.line);
