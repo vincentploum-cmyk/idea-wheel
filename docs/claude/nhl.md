@@ -76,7 +76,30 @@
   (`settleGdtPages`). The stored skater rows carry the position plus its source (`posSrc`,
   `boxPos`) and the line slot (`line`: forward line 1-4 or defense pair 1-3, null for a
   box-score position), so results are logged per line (LW1, LW2, LW3 …; `defenseBySlot` in
-  `lib/nhl-data/defense.js`, `slots` in `/api/nhl/data/defense`). Every skater row carries his power-play shots on goal
+  `lib/nhl-data/defense.js`, `slots` in `/api/nhl/data/defense`). **The box score settles the read** (`fitTeamSlots` in
+  `lib/nhl-data/slot-fit.js`, called by `applyPositions`; Vincent, 2026-12-14: "fix the lineup reader and re-store the
+  season"): 760 of 17,208 skater-games of 2026-27 to 2026-12-13 (4.4%) were stored with no line — a name the read never tied
+  to the roster ("Pageau", "D’Astous", "M.Foligno", "MBN", "D Petey", "Mølgaard": the real player read as out), a late change,
+  a read a pair or a line short (COL 2026-12-12, the OCR dropped Makar and Toews), a defenseman the writers had up front (TBL
+  2026-12-13, "Hedman stays up front"). Once final, each team's read is matched to who dressed: by id, by name, then the
+  read's leftover names against the dressed skaters (`rosterMatcher(…, { loose: true })`: a surname one edit off counts
+  among one game's eighteen); a slot in the other group stands only when the skater's own group is full of dressed skaters
+  without him (Hedman RW2, Bauer RW4; else it is a misread and his seat is free); a seat whose listed skater did not dress
+  goes to the one who did (`swap`); units the read dropped whole are made from the skaters missing, most ice time first, and
+  slot in among the read's units by ice time, the read's own units keeping the writer's order (`order` on a unit moved down,
+  `short` on the new one: backtested on every fully read tweet, ice time puts a dropped pair back where the writer listed it
+  73% of the time and a line 66%, against 33% / 25% for the bottom); a group the read left out (a forwards-only tweet, a
+  graphic read one pair) takes the team's previous game's seats (`prev`, `prevSlotsFromRows` off the season rows); a seat
+  carried from an old lineup (`carried`) is no read, so one whose skater did not dress is empty. The fix is `slotFix` on
+  the game record's skater (not a row column), `noLine` / `fixes` in the stamp's result and in the lineup audit (which uses
+  the same fit). Before the fit, the tweet the snapshot stands on is read again with today's reader against the team's roster
+  plus who dressed (`rereadSnapshot` in `ingest.js`; not a graphic, a "same lineup" or a line-change tweet) and kept per
+  group where it places more skaters as written (`pickRead`); the snapshot file is never rewritten. Re-storing a season is
+  `only=restamp` for every date oldest first (each game's fit is the next one's previous game); on the data stored at
+  2026-12-14 it takes 760 → 61 skater-games with no line (all seventh defensemen on an 11-and-7 night, no pair to sit on), 133 slotted skaters moved (a line the read
+  dropped had pushed every line below it up one: STL 2026-10-03 read Buchnevich at LW1, the tweet has him LW2). The model's
+  box-score workbook keeps the box score's forward / defense split (`buildBoxScores`); the position tables and the profiles
+  read the slot played. Every skater row carries his power-play shots on goal
   (`ppSog`, the last row column since 2026-11-12: `ppShotsOf` / `stampPpShots` in `game.js` off each play's situationCode, the
   shooter's side up a skater with the other goalie in net, the shootout out (out of iCF / iFF / iSF / iSCF / iHDCF too since 2026-11-30: each shootout attempt added one; shootout
   games stored earlier keep the old values until `only=games&force=1` for their dates), an extra attacker for his own pulled goalie
@@ -1036,8 +1059,23 @@
   **Lines written with full stops and jersey nicknames read too** (`splitNames`, `JERSEY` in `gamedaytweets.js`; VAN vs TOR,
   2026-10-31: @BatchHockey's warm-up tweet "DeBrusk. EP40. Boeser." read as nothing and the rink stood on the preview): a
   dash-less line ending in a full stop splits on them (a lone initial joins the next name), and "EP40" is the roster
-  player with those initials wearing 40. Still open: a team's two players of one name (VAN's Elias Pettersson, #40 C and
-  #25 D) share one key in the roster map, the snapshot and the model's `modelKey`, so the later slot overwrites the other.
+  player with those initials wearing 40. A team's two players of one name (VAN's Elias Pettersson, #40 C and #25 D) still
+  share one key in the roster map, the snapshot and the model's `modelKey`, so the later slot overwrites the other before
+  the game; the stored games settle it by id against the box score (the one left out takes the seat left empty, slot-fit.js).
+  **More ways a writer spells a line** (2026-12-14, found re-storing the season; `parseLineTweet` / `rosterMatcher`): a team
+  code before the first line ("VGK: Barbashev-Eichel-Stone", "WSH: Protas-Dubois-Tuch": the colon skipped the line) and the
+  tweet's link after the last ("Fowler - Carlo https://t.co/…") are dropped; a note in brackets is no part of a name
+  ("Holmstrom (300th NHL game)"); a first name with the surname's initial ("Brady T-Bennett-Matthew T"); an initial joined
+  with or without a stop ("M.Foligno" as older reads stored it, "AXhekaj", "ELindholm"); a stray word after the name
+  ("McLeod hmmm", "Palmieri same"); a middle name ("Elias Nils Pettersson"); letters NFD does not take apart ("Mølgaard",
+  "Røndbjerg": `foldName`, the matcher only; normName stays the model's).
+  **A pair or a line the read left out whole comes from a whole lineup before the game** (`completeMissingUnits` in
+  `positions.js`, after `completeShortLines`; COL 2026-12-12: the graphic's OCR read two pairs, Makar and Toews were out of the
+  8:48 PM run, the last before the 9:00 puck drop, and the slot carry had nothing to lend since the last lineup's third pair
+  was placed): the first reference (NHL.com's, Daily Faceoff's, the last known) with a whole unit of rostered skaters not
+  placed and not out lends it, carried; when every unit read sits whole on one of the reference's in the same order, all take
+  the reference's order (Daily Faceoff's Toews - Makar, Kulak - Malinski, Juulsen - Burns), else the lent unit takes the empty
+  number. `unitsAdded` in the snapshot's meta.
   Slots a capture leaves empty (no lineup yet, or a partial one) are filled from the team's last
   known lineup (`data/lineups/last/<ABBR>.json`, written from each team's own capture) with
   players still on the roster, marked `carried`; the slate does the same for a game with no snapshot. The memory keeps the
