@@ -709,6 +709,21 @@
   fit (`calibration-pure.js`, `board-weights-pure.js`), the shuffle's tails, the edge's heights and the board reads' 5+.
   Goals stay Poisson (1+ / 2+ / 3+ landed 847 / 102 / 10 against 846 / 101 / 10.4). The Model tab's run (`model-core.js`)
   is untouched. The calibration stored before the change was fitted on the Poisson input; the morning refresh relearns it.
+- **The shots read: blocked attempts** (`SHOT_BLOCK_FIT`, `blockTerm` in `picks-pure.js`; Vincent, 2026-12-14: "for shots,
+  we need to look at ICF, not just shots"). The aim term reads his unblocked attempts (iFF); his blocked ones never reached
+  the read. One factor over it: (his iCF / iFF this season over his position's: forwards 1.28, defensemen 1.57), held to
+  0.75 .. 1.35, at ^0.45 (x0.88 .. x1.14). On 12,534 graded skater-games of 2026-27 the top fifth by that ratio took
+  1.085x / 1.097x the read (Oct 20 - Nov 21 / Nov 22 - Dec 12), the bottom fifth 0.91x / 0.94x, forwards and defensemen
+  alike; fitted on either half and read on the other it saved 2.19 per 1,000 (NB loss; b 0.62 / 0.50), walked forward a week
+  at a time from Nov 22 1.17. Read on 2025-26 (36,210 skater-games from Nov 15, never fitted) it held at half the strength:
+  b 0.45 saved 0.75 per 1,000 there and 2.19 on 2026-27 (0.56: 0.65 / 2.30), both halves of each season ahead. Raised most
+  among regulars: Brandt Clarke x1.08, Kyrou, Michkov, Carlsson x1.07, Panarin, Karlsson, Pastrnak, Jack Hughes x1.06;
+  lowered: Coghlan x0.89, Toews, Josh Anderson, Barron x0.93. Checked and left out the same day: the opponent's attempts
+  allowed to the position, alone (-0.01 / +0.08 walked forward) or over its shots allowed (-0.02); his attempts read as
+  shots at the league's shots per attempt (+1.74 on the halves, +0.25 walked forward). The core model's gate, attack score
+  (its 3+ / 4+ / 5+ / goal ladder), signal and shooter tier added nothing over the board's chance at 3+, 4+, 5+ shots or
+  1+ / 2+ goals (held out by half, -1.9 .. +0.7 per 1,000; by tier the board's 4+ said 27.9 / 14.6 / 7.3 / 2.5% and
+  27.8 / 15.3 / 7.3 / 2.5% landed).
 - **The shots read: role** (`SHOT_ROLE_FIT`, `SLOT_TOI`, `roleTerm`, `onPowerPlayUnit` in `picks-pure.js`; Vincent,
   2026-12-14, after Carlsson's 7 and Ehlers' 6 on 12-13: "If I see them, you should see them ... think like a professional
   nhl data analyst"). Two factors over the read: (his minutes a game this season / his posted line's, `SLOT_TOI` = this

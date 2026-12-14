@@ -1,9 +1,10 @@
 import { describe, expect, test } from '@jest/globals';
-import { project, blendRates, aimTerm, SHOTS_AIM } from '@/lib/nhl-data/picks-pure';
+import { project, blendRates, aimTerm, SHOTS_AIM, SHOT_BLOCK_FIT } from '@/lib/nhl-data/picks-pure';
 
 // The shots read's aim term: a skater who puts a small share of his unblocked attempts on net is read up, a sharp
 // one down, the league's share left alone, and a rate with no attempts on record is read as before.
-const rates = (sog, iff) => ({ n: 20, sog, icf: 4, iff, g: 0.3, iscf: 2, toi: 17, toiL5: 17 });
+// His attempts at the forwards' blocked share, so the blocked-attempts term (blockTerm) stays at 0 and the aim term reads alone.
+const rates = (sog, iff) => ({ n: 20, sog, icf: iff > 0 ? iff * SHOT_BLOCK_FIT.league.F : 4, iff, g: 0.3, iscf: 2, toi: 17, toiL5: 17 });
 const lam = (r) => project(r, { home: true, pos: 'RW' }).lamS;
 
 describe('the aim term of the shots read', () => {
