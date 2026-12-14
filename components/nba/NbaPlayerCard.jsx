@@ -160,8 +160,9 @@ export function Bars({ games, market, line, unit, showAtt = false }) {
 /**
  * What other players at a position did against tonight's opponent this season (Vincent, 2026-10-31: "on the individual
  * player card, I need to see what other players in the same position did"): the opponent's stored games before the slate,
- * every opposing player at the picked position with his line that night (`vsPosition`, the card's own `part=vs` request, placed by
- * the stored PropFinder pulls; a player no pull knows shows under ESPN's group, G or F, at both positions it covers), the
+ * every opposing player at the picked position with his line that night (`vsPosition`, the card's own `part=vs` request, placed
+ * where he stood that night: nba/<date>/positions.json, lib/nba/night-positions.js, since 2026-12-14; else the stored PropFinder
+ * pulls; a player no pull knows shows under ESPN's group, G or F, at both positions it covers), the
  * card's market column read against his line (green over, red under), his own games against them tinted, and the
  * position's total per game beside PropFinder's table figure for it.
  */
@@ -209,7 +210,7 @@ export function VsPosition({ data, opp, myPos, market, line, allowed }) {
                 const v = valueOf(r);
                 const over = v == null || line == null ? null : v > line;
                 return (
-                  <tr key={`${r.gameId}-${r.key}`} className={[r.mine ? 'is-active' : '', isLike(r) ? 'is-like' : ''].filter(Boolean).join(' ') || undefined} title={`${isLike(r) ? `Like him: ${profileText(alike[r.key])}. ` : ''}${r.name} (${r.team}) ${r.venue === 'H' ? 'vs' : 'at'} ${opp} on ${r.date}${r.result ? `, ${r.result} ${r.score}` : ''}${r.starter ? ' · started' : ''}${r.posFrom === 'espn' ? ` · ESPN lists him as a ${r.pos}: no PropFinder position on record, shown at both ${r.pos === 'G' ? 'guard' : 'forward'} spots` : r.posFrom === 'depth' ? ` · ${r.pos} on PropFinder's depth chart` : ''}${r.mine ? ' · his own game against them' : ''}`}>
+                  <tr key={`${r.gameId}-${r.key}`} className={[r.mine ? 'is-active' : '', isLike(r) ? 'is-like' : ''].filter(Boolean).join(' ') || undefined} title={`${isLike(r) ? `Like him: ${profileText(alike[r.key])}. ` : ''}${r.name} (${r.team}) ${r.venue === 'H' ? 'vs' : 'at'} ${opp} on ${r.date}${r.result ? `, ${r.result} ${r.score}` : ''}${r.starter ? ' · started' : ''}${r.posFrom === 'espn' ? ` · ESPN lists him as a ${r.pos}: no PropFinder position on record, shown at both ${r.pos === 'G' ? 'guard' : 'forward'} spots` : r.posFrom === 'lineup' ? ` · ${r.pos} in RotoWire's starting five that night` : r.posFrom === 'depth' ? ` · ${r.pos} on PropFinder's depth chart${r.night ? ' that night' : ''}` : r.posFrom === 'roster' ? ` · ${r.pos}, his PropFinder roster position that night` : ''}${r.mine ? ' · his own game against them' : ''}`}>
                     <td>{mdy(r.date)}<small>{r.venue === 'H' ? 'vs' : '@'} {opp}{r.result ? ` · ${r.result}` : ''}</small></td>
                     <td><b>{r.name}</b><small>{r.team}{r.posFrom === 'espn' ? ` · ${r.pos}` : ''}{r.starter ? ' · started' : ''}{r.mine ? ' · him' : ''}{isLike(r) ? ' · like him' : ''}</small></td>
                     {cols.map((k) => <td key={k} className={`${k === market ? 'is-on' : ''}${k === market && over != null ? (over ? ' is-soft' : ' is-tough') : ''}`}><span className="nhlx-pfd-val">{k === 'min' ? num(r.min, 0) : num(RAW.has(k) ? r[k] : statOf(r, k), 0)}</span></td>)}
