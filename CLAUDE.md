@@ -77,9 +77,10 @@ under ~150 lines.
   opponent's table in any number is this season's (`positionAllowed`, `defenseBlocks`, the Defense tab's
   `seasonDefense`). (Vincent's call, 2026-10-27.)
 - **This season only** for every NHL fit, study and check (Vincent, 2026-12-04: "I don't care about last season"): fit and
-  grade on 2026-27's games; last season's rows stand in only where a skater or team has no game yet this season. The shots read is the
-  exception since 2026-12-08: a weighted average of this season's (counting more as his games pile up), last season's and his line's shots (`SHOT_RATE_MIX`,
-  `docs/claude/nhl.md`).
+  grade on 2026-27's games. **No skater rate reads last season** (Vincent, 2026-12-14: "Forget about last season!!!! Get rid of
+  last season's shots and scoring rate immediately"): the shots read is this season's and his line's (`SHOT_RATE_MIX`), and a
+  skater has no read before his fifth game this season. Last season's table stands in only for an opponent with no game yet
+  this season (`docs/claude/nhl.md`, "This season only").
 - **Be the one who spots the misses** (Vincent, 2026-12-09: "These are things you should see earlier and suggest to me.
   Goal is to improve our accuracy"). Before changing or answering about the NHL model, read the morning's accuracy flags
   (`/api/nhl/data/store?path=data/scorecard/accuracy.json`, the History tab's Accuracy check). Check any flag on a second

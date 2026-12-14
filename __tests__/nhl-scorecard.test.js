@@ -180,31 +180,39 @@ describe('scorecard: the study read', () => {
       rows.push(row(d, 100 + k, 1, 'EDM', 'CGY', 'H', 'C', 3, 0, 5, 2, 20));
       rows.push(row(d, 100 + k, 2, 'CGY', 'EDM', 'A', 'D', 1, 0, 2, 1, 22));
     }
-    // this season: two games before the 10th, one on the 10th
-    rows.push(row('2026-10-08', 200, 1, 'EDM', 'CGY', 'A', 'C', 5, 1, 7, 3, 21), row('2026-10-08', 200, 2, 'CGY', 'EDM', 'H', 'D', 2, 0, 3, 1, 23));
-    rows.push(row('2026-10-09', 201, 1, 'EDM', 'CGY', 'H', 'C', 4, 0, 6, 2, 19), row('2026-10-09', 201, 2, 'CGY', 'EDM', 'A', 'D', 0, 0, 1, 0, 21));
-    rows.push(row('2026-10-10', 202, 1, 'EDM', 'CGY', 'H', 'C', 6, 2, 8, 4, 22));
+    // this season: player 1 and player 2 on the 3rd .. 9th (seven games), player 1 again on the 10th; player 4 (12 games
+    // last season) three games this season
+    for (let k = 3; k <= 9; k += 1) {
+      const d = `2026-10-0${k}`;
+      rows.push(row(d, 200 + k, 1, 'EDM', 'CGY', 'H', 'C', 3 + (k % 3), k === 5 ? 1 : 0, 6, 2, 20 + (k % 2)), row(d, 200 + k, 2, 'CGY', 'EDM', 'A', 'D', k % 2, 0, 2, 1, 22));
+    }
+    for (let k = 0; k < 12; k += 1) rows.push(row(`2026-02-${String(k + 1).padStart(2, '0')}`, 300 + k, 4, 'EDM', 'CGY', 'H', 'C', 4, 1, 7, 3, 20));
+    for (let k = 3; k <= 5; k += 1) rows.push(row(`2026-10-0${k}`, 200 + k, 4, 'EDM', 'CGY', 'H', 'C', 4, 0, 7, 3, 20));
+    rows.push(row('2026-10-10', 210, 1, 'EDM', 'CGY', 'H', 'C', 6, 2, 8, 4, 22));
     const study = studyRead(rows, 2026);
+    const last = (r) => r.date < '2026-07-01';
     const read8 = study.at('2026-10-08');
     const a = read8({ id: 1, team: 'EDM', opp: 'CGY', venue: 'A', pos: 'C' });
     expect(a.lamS).toBeGreaterThan(1); expect(a.lamG).toBeGreaterThan(0);
-    // the same skater through the board's own pieces
-    const cur = []; const prev = rows.filter((r) => r.playerId === 1 && r.date < '2026-07-01');
-    const table = positionAllowed(rows.filter((r) => r.date < '2026-07-01' && false), rows.filter((r) => r.date < '2026-07-01'));
-    const rates = blendRates(cur, prev);
-    expect(a).toEqual({ ...(({ lamS, lamG }) => ({ lamS, lamG }))(project(rates, { home: false, oppPos: table.read('CGY', 'C'), pos: 'C', b2b: false })), cur: rates.curSog ?? null, base: rates.baseSog ?? null, n: rates.n ?? null });
-    // the 10th sees the two games before it (player 1 on a back-to-back after the 9th) and nothing from the 10th itself
+    // the same skater through the board's own pieces: his five games this season before the 8th, last season read by nothing
+    const prev = rows.filter((r) => r.playerId === 1 && last(r));
+    const before = (d) => rows.filter((r) => r.date >= '2026-10-01' && r.date < d);
+    const team = (d) => { const t = shotsAllowed(before(d)); return { sog: t.teams.CGY.sog, games: t.teams.CGY.games, league: t.league }; };
+    const rates = blendRates(before('2026-10-08').filter((r) => r.playerId === 1), prev);
+    expect(rates.n).toBe(5); expect(rates.baseSog).toBeNull();
+    expect(rates).toEqual(blendRates(before('2026-10-08').filter((r) => r.playerId === 1), []));
+    expect(a).toEqual({ ...(({ lamS, lamG }) => ({ lamS, lamG }))(project(rates, { home: false, oppPos: positionAllowed(before('2026-10-08'), rows.filter(last)).read('CGY', 'C'), pos: 'C', b2b: true, oppTeam: team('2026-10-08') })), cur: rates.curSog, base: null, n: 5 });
+    // the 10th sees the seven games before it (player 1 on a back-to-back after the 9th) and nothing from the 10th itself
     const read10 = study.at('2026-10-10');
     const b = read10({ id: 1, team: 'EDM', opp: 'CGY', venue: 'H', pos: 'C' });
-    const cur10 = rows.filter((r) => r.playerId === 1 && r.date >= '2026-10-01' && r.date < '2026-10-10');
-    const table10 = positionAllowed(rows.filter((r) => r.date >= '2026-10-01' && r.date < '2026-10-10'), rows.filter((r) => r.date < '2026-07-01'));
-    // … and the opponent as a team from this season's games before it (TEAM_SHOTS_FIT)
-    const teams10 = shotsAllowed(rows.filter((r) => r.date >= '2026-10-01' && r.date < '2026-10-10'));
-    const oppTeam = { sog: teams10.teams.CGY.sog, games: teams10.teams.CGY.games, league: teams10.league };
-    expect(oppTeam.games).toBe(2);
-    const rates10 = blendRates(cur10, prev);
-    expect(b).toEqual({ ...(({ lamS, lamG }) => ({ lamS, lamG }))(project(rates10, { home: true, oppPos: table10.read('CGY', 'C'), pos: 'C', b2b: true, oppTeam })), cur: rates10.curSog ?? null, base: rates10.baseSog ?? null, n: rates10.n ?? null });
+    const oppTeam = team('2026-10-10');
+    expect(oppTeam.games).toBe(7);
+    const rates10 = blendRates(before('2026-10-10').filter((r) => r.playerId === 1), prev);
+    expect(rates10.n).toBe(7);
+    expect(b).toEqual({ ...(({ lamS, lamG }) => ({ lamS, lamG }))(project(rates10, { home: true, oppPos: positionAllowed(before('2026-10-10'), rows.filter(last)).read('CGY', 'C'), pos: 'C', b2b: true, oppTeam })), cur: rates10.curSog, base: null, n: 7 });
     expect(b.lamS).not.toBe(a.lamS);
+    // three games this season and twelve last season: no read (last season no longer stands in, 2026-12-14)
+    expect(read10({ id: 4, team: 'EDM', opp: 'CGY', venue: 'H', pos: 'C' })).toBeNull();
     // no base, under five games: no read; a goalie-ish position: no read; dates must be asked in order
     expect(read10({ id: 3, team: 'EDM', opp: 'CGY', venue: 'H', pos: 'C' })).toBeNull();
     expect(read10({ id: 1, team: 'EDM', opp: 'CGY', venue: 'H', pos: 'G' })).toBeNull();

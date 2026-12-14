@@ -646,6 +646,19 @@
   Saves row of his team off the memoised board (`buildPicks(date)`) when the row is his; when the rink names another
   goalie than the board's likely starter, the row's shots read × 97% × his own shrunk save % (`savesRow` again, the
   card says so). No new math. Null without a game or a shots read that date.
+- **This season only, no last season in any skater rate** (`blendRates`, `SHOT_RATE_MIX` in `picks-pure.js`; Vincent,
+  2026-12-14: "Forget about last season!!!! Get rid of last season's shots and scoring rate immediately"). `blendRates` reads
+  this season's games alone and returns null under five (last season's 10+ games stood in before, `held`); `held` is always
+  false and `base` / `baseSog` / `baseG` empty. The shots mix gives last season's weight (1) to this season's and was refitted
+  without it: this season cur0 0.30 + 1 to his fifth game rising to cur30 3.0 + 1 at his 30th, his line 1.1 (were 0.57, 1.80,
+  last season 1, the line 0.55). Replayed with the site's own code (`studyRead`, scratch replay over the stored rows) on 12,538
+  graded skater-games, NB loss against the read with last season: dropping it at the old weights lost 10.1 / 5.0 / 2.8 per
+  1,000 (Oct 20 - Nov 21 / Nov 22 - Dec 12 / Dec 1 - 12; top fifth 3+ 48.9 -> 47.7%, 43.4 -> 42.5%, 45.0 -> 44.7%); refitted it
+  loses 6.8 / 3.4 / 1.8. Goals unchanged (the goals read already took this season alone from his fifth game). 331 of the
+  12,869 graded games were skaters under five games this season, who now get no read. Moves on Dec 10 - 12 (old weights,
+  before the refit): Ovechkin 2.01 -> 1.54, Kartye 1.56 -> 1.85, Kaprizov 3.11 -> 2.84, Carlsson 1.96 -> 1.65 (his 2.76 last
+  season held him up). The flame / snowflake reads only skaters with a rate, so their last five are this season's. The
+  Model tab's run (`model-core.js`) is the local app's and untouched; the board reads the study at weight 1 / 1.
 - **The shots read weighs this season by games** (`SHOT_RATE_MIX`, `curWeight`, `shotRate` in `picks-pure.js`; Vincent,
   2026-12-09, after Stankoven's 7 shots on NYR and Tkachuk's hat trick: "we were too conservative. That needs to stop").
   The flat mix (this season 30%, last season 48%, the line 22%) under-read skaters shooting 25%+ above last season (read

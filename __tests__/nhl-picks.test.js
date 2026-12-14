@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { studyWeight, studyWeightGoals, blendRates, shotRate, curWeight, project, TEAM_SHOTS_FIT, GOALS_FIT, LEAGUE_PP_SOG, fromModel, blendProjection, formOf, isSoftThird, FORM, poissonAtLeast, shotsAtLeast, fairOdds, shotsAllowed, positionAllowed, isBackToBack, pickGame, notesFor, seasonYearOf, SHOTS_FLOOR, LEAGUE_POS, withActuals, hitOf } from '../lib/nhl-data/picks';
-import { roleTerm, onPowerPlayUnit, SHOT_ROLE_FIT, SLOT_TOI } from '../lib/nhl-data/picks-pure';
+import { roleTerm, onPowerPlayUnit, SHOT_ROLE_FIT, SLOT_TOI, SHOT_RATE_MIX } from '../lib/nhl-data/picks-pure';
 
 const game = (sog, icf = sog * 1.8, g = 0.3, iscf = 1.5, toi = 17) => ({ sog, icf, g, iscf, toi });
 
@@ -9,28 +9,24 @@ describe('tonight’s picks', () => {
     expect(seasonYearOf('2026-10-08')).toBe(2026);
     expect(seasonYearOf('2027-04-01')).toBe(2026);
   });
-  test('rates are this season’s from his fifth game; last season’s regular season stands in until then', () => {
+  test('rates are this season’s alone, from his fifth game; last season is read by nothing (Vincent, 2026-12-14)', () => {
     const prev = Array.from({ length: 82 }, () => game(3));
     const cur = [game(5), game(6), game(4)];
-    // Three games this season on an 82-game base: last season's rate, held.
-    const r = blendRates(cur, prev);
-    expect(r.sog).toBe(3); expect(r.held).toBe(true);
-    expect(r.baseSog).toBe(3);
-    expect(r.curSog).toBe(5);
-    // Five games this season: his own rate alone (Vincent's call, 2026-10-27), the base kept beside it for the record.
-    const five = blendRates([...cur, game(2), game(3)], prev);
-    expect(five.sog).toBe(4); expect(five.held).toBe(false); expect(five.baseSog).toBe(3); expect(five.base).toBe(82);
-    // TOI follows the same rule; the last five games this season are the ice-time read.
-    const t = blendRates([game(3, 5, 0, 1, 20), game(3, 5, 0, 1, 22)], Array.from({ length: 82 }, () => game(3, 5, 0.3, 1.5, 15)));
-    expect(t.toi).toBe(15);
-    expect(t.toiL5).toBe(21);
-    expect(blendRates([], Array.from({ length: 82 }, () => game(3, 5, 0.3, 1.5, 15))).toiL5).toBe(15);
-    // No base and too few games this season: no rate. Five games this season stand alone.
+    // Three games this season: no read, whatever last season holds (it stood in until 2026-12-14).
+    expect(blendRates(cur, prev)).toBeNull();
     expect(blendRates(cur, [])).toBeNull();
-    expect(blendRates([...cur, game(2), game(3)], []).sog).toBe(4);
+    expect(blendRates([], prev)).toBeNull();
+    // Five games this season: his own rate alone, the same with or without a last season.
+    const five = blendRates([...cur, game(2), game(3)], prev);
+    expect(five.sog).toBe(4); expect(five.held).toBe(false); expect(five.baseSog).toBeNull(); expect(five.baseG).toBeNull(); expect(five.base).toBe(0);
+    expect(five).toEqual(blendRates([...cur, game(2), game(3)], []));
+    // TOI is this season's; the last five games this season are the ice-time read.
+    const t = blendRates([game(3, 5, 0, 1, 18), game(3, 5, 0, 1, 20), game(3, 5, 0, 1, 20), game(3, 5, 0, 1, 20), game(3, 5, 0, 1, 22), game(3, 5, 0, 1, 22)], Array.from({ length: 82 }, () => game(3, 5, 0.3, 1.5, 15)));
+    expect(t.toi).toBeCloseTo(20.333, 3);
+    expect(t.toiL5).toBeCloseTo(20.8, 9);
   });
   test('the projection is a multiplicative Poisson rate and the tails follow it', () => {
-    const r = blendRates(Array.from({ length: 82 }, () => game(3.4, 6.5, 0.45, 2.3, 19)), Array.from({ length: 82 }, () => game(3.4, 6.5, 0.45, 2.3, 19)));
+    const r = blendRates(Array.from({ length: 82 }, () => game(3.4, 6.5, 0.45, 2.3, 19)), []);
     const soft = { sog: 1.95, g: 0.26, iscfRatio: 1.2 }; const tough = { sog: 1.45, g: 0.17, iscfRatio: 0.8 };
     const p = project(r, { home: false, oppPos: soft, pos: 'C' });
     expect(p.lamS).toBeGreaterThan(3.1);
@@ -54,23 +50,25 @@ describe('tonight’s picks', () => {
     expect(project(r, { home: false, oppPos: { sog: 1.95, g: 0.2 }, pos: 'C' }).lamS / project(r, { home: false, oppPos: { sog: 1.7, g: 0.2 }, pos: 'C' }).lamS).toBeCloseTo(1.1, 1);
     // Without a read for the opponent the league figure for the position stands in.
     expect(project(r, { home: false, pos: 'RW' }).lamS).toBeCloseTo(project(r, { home: false, oppPos: LEAGUE_POS.RW, pos: 'RW' }).lamS, 6);
-    const star = blendRates([], Array.from({ length: 80 }, () => game(4.4, 8, 0.66, 3.6, 21)));
+    const star = blendRates(Array.from({ length: 80 }, () => game(4.4, 8, 0.66, 3.6, 21)), []);
     expect(project(star, { home: false, oppPos: LEAGUE_POS.C, pos: 'C' }).lamS).toBeLessThan(4.6);
     expect(project(star, { home: false, oppPos: LEAGUE_POS.C, pos: 'C' }).lamS).toBeGreaterThan(3.8);
     expect(project(star, { home: false, oppPos: LEAGUE_POS.C, pos: 'C' }).p1g).toBeGreaterThan(0.35);   // no power-play read of his own: the league's for a C
-    // A hot start regresses within the season: eleven games at 0.82 goals read about 5% under the same rate over 82 (GOAL_RATE_SHRINK = 8, on the refit's 0.17 weight for his goals); a rate standing in from last season is not shrunk.
+    // A hot start regresses within the season: eleven games at 0.82 goals read about 5% under the same rate over 82 (GOAL_RATE_SHRINK = 8, on the refit's 0.17 weight for his goals); last season is not read.
     const hot = blendRates(Array.from({ length: 11 }, () => game(4.4, 8, 0.82, 4.3, 21)), Array.from({ length: 82 }, () => game(3.4, 6.5, 0.48, 3.3, 21)));
     const full = blendRates(Array.from({ length: 82 }, () => game(4.4, 8, 0.82, 4.3, 21)), []);
     expect(project(hot, { home: true, pos: 'LW' }).lamG / project(full, { home: true, pos: 'LW' }).lamG).toBeCloseTo(0.945, 2);
-    // His shots a game are a weighted average of this season's (weighted by his games), last season's and his line's (SHOT_RATE_MIX); goals read as before.
-    const wc11 = 0.57 + (1.80 - 0.57) * 6 / 25;
-    expect(curWeight(3)).toBeCloseTo(0.57, 9);
-    expect(curWeight(30)).toBeCloseTo(1.80, 9);
-    expect(curWeight(60)).toBeCloseTo(1.80, 9);
-    expect(shotRate(hot, 'LW', 2)).toBeCloseTo((wc11 * 4.4 + 3.4 + 0.55 * 1.96) / (wc11 + 1 + 0.55), 6);
-    expect(shotRate(hot, 'LW', null)).toBeCloseTo((wc11 * 4.4 + 3.4) / (wc11 + 1), 6);
-    expect(shotRate(full, 'LW', null)).toBeCloseTo(4.4, 6);                 // no last season: this season's alone
-    expect(shotRate(blendRates([], Array.from({ length: 82 }, () => game(3.4))), 'C', 2)).toBeCloseTo((3.4 + 0.55 * 1.96) / 1.55, 6);   // a rate standing in from last season
+    // His shots a game are a weighted average of this season's (weighted by his games, plus the 1 last season had) and his
+    // line's (SHOT_RATE_MIX, refitted without last season on 2026-12-14); goals read as before.
+    const M = SHOT_RATE_MIX;
+    expect(M).toMatchObject({ cur0: 0.30, cur30: 3.0, base: 1, slot: 1.1 });
+    const wc11 = M.cur0 + (M.cur30 - M.cur0) * 6 / 25;
+    expect(curWeight(3)).toBeCloseTo(M.cur0, 9);
+    expect(curWeight(30)).toBeCloseTo(M.cur30, 9);
+    expect(curWeight(60)).toBeCloseTo(M.cur30, 9);
+    expect(shotRate(hot, 'LW', 2)).toBeCloseTo(((wc11 + 1) * 4.4 + M.slot * 1.96) / (wc11 + 1 + M.slot), 6);
+    expect(shotRate(hot, 'LW', null)).toBeCloseTo(4.4, 6);                  // no line: this season's alone (last season's 3.4 not read)
+    expect(shotRate(full, 'LW', null)).toBeCloseTo(4.4, 6);
     // More minutes lately lift the read (his last five over his season, ^0.29, held to 0.7 .. 1.3).
     expect(shotRate({ ...hot, toiL5: 23.1, toi: 21 }, 'LW', null) / shotRate(hot, 'LW', null)).toBeCloseTo(1.1 ** 0.29, 6);
     expect(shotRate({ ...hot, toiL5: 40, toi: 20 }, 'LW', null) / shotRate(hot, 'LW', null)).toBeCloseTo(1.3 ** 0.29, 6);
@@ -90,7 +88,7 @@ describe('tonight’s picks', () => {
     expect(onOne.lamS).toBeGreaterThan(project(quiet, { home: true, pos: 'LW', line: 4 }).lamS * 1.1);
     expect(onOne.lamG).toBe(project(quiet, { home: true, pos: 'LW' }).lamG);   // goals do not read the line
     // A league-average top-six forward lands near the league's figures.
-    const avg = blendRates([], Array.from({ length: 82 }, () => game(1.73, 3.1, 0.23, 1.2, 16.3)));
+    const avg = blendRates(Array.from({ length: 82 }, () => game(1.73, 3.1, 0.23, 1.2, 16.3)), []);
     expect(project(avg, { home: false, oppPos: LEAGUE_POS.C, pos: 'C' }).lamS).toBeCloseTo(1.73, 0);
     expect(project(avg, { home: false, oppPos: LEAGUE_POS.C, pos: 'C' }).lamG).toBeCloseTo(0.23, 0);
   });
@@ -365,9 +363,8 @@ describe('picks: form flags and the soft third', () => {
     const busy = Array.from({ length: 5 }, () => g(3, 0)); const dip = [g(1, 0), g(0, 0), g(1, 0), g(1, 0), g(0, 0)];
     const cold = formOf([...busy, ...dip], prev, blendRates([...busy, ...dip], prev));
     expect(cold.coldS).toBe(true); expect(cold.hotS).toBe(false);
-    // the last five run across the season boundary; under five games this season his rate is last season's
-    const early = formOf([g(5, 0)], prev, blendRates([g(5, 0)], prev));
-    expect(early.games).toBe(5); expect(early.sogL5).toBe((2 * 4 + 5) / 5);
+    // under five games this season there is no rate (no last season since 2026-12-14), so no flag
+    expect(blendRates([g(5, 0)], prev)).toBeNull();
     expect(formOf([], [], rates)).toBeNull();
     expect(formOf([g(2, 0)], [], rates).sogRatio).toBeNull();
   });
