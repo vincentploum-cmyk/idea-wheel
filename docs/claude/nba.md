@@ -692,6 +692,23 @@
   (flagged, flagged and short, short and missed, changed), PRA's MAE each way, the main rung's chance printed / stated /
   own (Brier, log loss, buckets), the edge picks each makes graded at their price, the picks that change, per night. A
   late scratch is graded by neither. No page shows it yet (the picks `Scorecard.jsx` is not mounted).
+- **A bench player turned starter, checked and left as is** (Vincent, 2026-12-14: "look at the starter role projection, fix";
+  Kris Murray projected 4.1 rebounds after 9 straight starts at 29.5 minutes and 5.0 a game, his season 22 games with the bench
+  stint at 0.7–21 minutes). His read: `decRate` 0.1585 a minute (the 20-game memory) × `decMin` 25.9 (this season at the 3-game
+  half-life, the bench games still in it), `lineup.role` 'starter' (share 1, factor 1), the team ceiling × 0.915 on MEM's
+  rebounds. Two fixes measured, neither kept. (1) **His minutes in his role** (the decayed minutes of his starts alone, his flat
+  average in them, the rate over his starts, `LINEUP_MINUTES` applied to starters too), on ESPN's box scores of 2025-26 (1,235
+  games) and this season to Dec 13 (370), RotoWire's five stood in by who started: for a starter whose season mixes bench games
+  and starts and who has started his last 5+ (139 player-games this season, 1,159 last) the board's minutes are 0.2 under and
+  0.07 over what he played and its projection unbiased (rebounds +0.00 / +0.08); every role read is worse on points, rebounds and
+  assists both seasons (rebounds MAE 1.989 → 2.005 and 2.035 → 2.050 on his starts alone; the model on starters 1.993 / 2.066);
+  8+ straight starts after a season mostly off the bench, 2025-26's 289 player-games of 48 players: minutes 27.8 read, 27.7
+  played. The 3-game half-life catches up within a handful of starts. (2) **The idle players out of the team ceiling's sum**
+  (Adama Bal and Quinten Post, flagged idle, put MEM's rebounds over its 45.5): on the site's graded nights Dec 8–13 (the boards'
+  `scale` / `teamProj`, each side's sum without its idle players, `ranges[stat].exp` × the new scale over the old) every stat
+  reads worse — rebounds bias −0.05 → +0.23, MAE 1.849 → 1.872; points 4.514 → 4.608; assists 1.370 → 1.407; threes 0.978 →
+  0.982 — the cut is right on average. His 5.0 in nine starts against 4.1 is inside a nine-game sample's swing (± 0.9).
+  `nba-box-fetch.mjs` for the box scores; the study was a one-off script, not kept.
 - **2026-12-10 accuracy pass** (`lib/nba/picks.js`, `lib/picks/board.js`, `lib/model-flags.js`; replayed over 2026–27 with `model-trees.json`, strictly OOS Nov 14 – Dec 8, `n = 2,790`/stat):
   (1) **`LINEUP_MINUTES_BENCH`** (`bench: true`): runs `lineupMinutes(games, false, null)` capped at `<= 1` when `!inFive && share < 0.5` (`role: 'bench'`), keeping Min-column arrows (`minutesOn`) restricted to `promoted`/`demoted` and adding bench copy in `lineupText`; bench points MAE `3.977 → 3.945` (bias `+0.69 → +0.47`) and PRA `5.296 → 5.188` (`+1.24 → +0.65`). (2) **`reach: 0`** globally (stops `reach: 0.3` from lifting PRA/steals/blocks after `reachBy` turned it off only for points/rebounds/assists/threes). (3) **`STAR_OUT_TRIMMED`** (0.75× `STAR_OUT`: `{ pts: 0.52, reb: 0.22, ast: 0.41, tpm: 0.3, pra: 0.46, default: 0.34 }`) to curb overlap with `model-trees.json`. (4) **`nbaVacatedMinutesHalf` and `nbaPraFromParts` defaulted to `'on'`** (`lib/model-flags.js`, NHL `nhlP1pCalibration` stays `'shadow'`). Combined OOS (`Nov 14 – Dec 8`): points MAE `4.653 → 4.635` (bias `+0.33 → +0.21`), rebounds `1.903 → 1.897`, assists `1.395 → 1.392`, threes `0.991 → 0.990`, PRA `5.960 → 5.886` (`+0.71 → +0.21`), steals `0.754 → 0.747`, blocks `0.524 → 0.520`, minutes `4.579 → 4.315` (`+1.76 → +0.90`). Previous preset preserved as `COCKTAIL_BEFORE_BENCH_FIX`.
 - Routes: `GET /api/nba/picks?date`, `GET /api/nba/shuffle?date&market`, `GET /api/nba/scorecard?from&to`, `GET /api/nba/experiments?from&to`, `GET|POST|DELETE /api/nba/sheets?date`,
