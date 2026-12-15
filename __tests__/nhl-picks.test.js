@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { studyWeight, studyWeightGoals, blendRates, shotRate, curWeight, project, TEAM_SHOTS_FIT, GOALS_FIT, LEAGUE_PP_SOG, fromModel, blendProjection, formOf, isSoftThird, FORM, poissonAtLeast, shotsAtLeast, fairOdds, shotsAllowed, positionAllowed, isBackToBack, pickGame, notesFor, seasonYearOf, SHOTS_FLOOR, LEAGUE_POS, withActuals, hitOf } from '../lib/nhl-data/picks';
-import { roleTerm, onPowerPlayUnit, SHOT_ROLE_FIT, SLOT_TOI, SHOT_RATE_MIX, blockTerm, SHOT_BLOCK_FIT } from '../lib/nhl-data/picks-pure';
+import { roleTerm, onPowerPlayUnit, SHOT_ROLE_FIT, SLOT_TOI, SHOT_RATE_MIX, blockTerm, SHOT_BLOCK_FIT, usualLine, promotedGoalsBump, GOALS_PROMOTED } from '../lib/nhl-data/picks-pure';
 
 const game = (sog, icf = sog * 1.8, g = 0.3, iscf = 1.5, toi = 17) => ({ sog, icf, g, iscf, toi });
 
@@ -484,6 +484,48 @@ describe('the shots read: blocked attempts (SHOT_BLOCK_FIT, 2026-12-14)', () => 
     expect(a.lamS).toBeGreaterThan(c.lamS);
     expect(a.p3).toBeGreaterThan(c.p3);
     expect(a.lamG).toBe(c.lamG);
+  });
+});
+
+describe('the goals read: promotions (GOALS_PROMOTED, 2026-12-14)', () => {
+  const lined = (lines) => lines.map((line) => ({ ...game(1.1, 2, 0.15, 1.4, 11.1), line }));
+  test('his usual line is the median of his last ten stored games that carry one, from his fifth', () => {
+    expect(usualLine(lined([4, 4, 4, 4, 4]))).toBe(4);
+    expect(usualLine(lined([4, 4, 4, 4]))).toBe(null);
+    expect(usualLine(lined([4, null, 4, 4, null, 4]))).toBe(null);   // four games with a line
+    // Kapanen on Dec 14: a fourth-liner all season, posted on line 2 on Dec 12.
+    expect(usualLine(lined([4, 4, 4, 4, 4, 4, 4, 4, 4, 2]))).toBe(4);
+    // The last ten only: a forward who moved up for good reads his new line.
+    expect(usualLine(lined([4, 4, 4, 4, 4, 4, 2, 2, 2, 2, 2, 2, 2, 2]))).toBe(2);
+    // An even count takes the upper middle.
+    expect(usualLine(lined([1, 1, 1, 2, 2, 2]))).toBe(2);
+    expect(usualLine([])).toBe(null);
+    expect(usualLine(null)).toBe(null);
+  });
+  test('a forward posted two or more lines above his usual line reads x1.25 goals', () => {
+    const r = { usualLine: 4 };
+    expect(promotedGoalsBump(r, 'RW', 2)).toBe(GOALS_PROMOTED.bump);
+    expect(promotedGoalsBump(r, 'C', 1)).toBe(GOALS_PROMOTED.bump);
+    expect(promotedGoalsBump({ usualLine: 3 }, 'LW', 1)).toBe(GOALS_PROMOTED.bump);
+    // One line up, his own line, or down: nothing.
+    expect(promotedGoalsBump(r, 'RW', 3)).toBe(1);
+    expect(promotedGoalsBump({ usualLine: 2 }, 'RW', 2)).toBe(1);
+    expect(promotedGoalsBump({ usualLine: 1 }, 'RW', 3)).toBe(1);
+    // Defensemen, no posted line, or no usual line: nothing.
+    expect(promotedGoalsBump({ usualLine: 3 }, 'D', 1)).toBe(1);
+    expect(promotedGoalsBump(r, 'RW', null)).toBe(1);
+    expect(promotedGoalsBump({ usualLine: null }, 'RW', 1)).toBe(1);
+    expect(promotedGoalsBump(null, 'RW', 1)).toBe(1);
+  });
+  test('it moves the goals read and leaves the shots read alone', () => {
+    const rates = blendRates(lined([4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]), []);
+    expect(rates.usualLine).toBe(4);
+    const up = project(rates, { home: true, pos: 'RW', line: 2 });
+    const same = project({ ...rates, usualLine: 2 }, { home: true, pos: 'RW', line: 2 });
+    expect(up.lamS).toBe(same.lamS);
+    expect(up.p3).toBe(same.p3);
+    expect(up.lamG / same.lamG).toBeCloseTo(GOALS_PROMOTED.bump, 1);
+    expect(up.p1g).toBeGreaterThan(same.p1g);
   });
 });
 

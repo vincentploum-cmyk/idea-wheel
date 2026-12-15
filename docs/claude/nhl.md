@@ -746,6 +746,25 @@
   season (3+ landed 20% over, shots 8%; fixed the same day), those 10%+ below (6% under) and first-pair defensemen's goals
   (36% over). The last was a swing, not a bias: the same pairs read 16% high from Oct 20 to Nov 14, 1.05x over both, so
   nothing changed. **Read the flags when touching the model, and bring any that holds over a second window to Vincent.**
+- **The goals read: promotions** (`GOALS_PROMOTED`, `usualLine`, `promotedGoalsBump` in `picks-pure.js`; `blendRates`
+  carries `usualLine`; Vincent, 2026-12-14: "Yes", after Kapanen scored from RW2 at 12%, a fourth-liner all season). The
+  goals read takes his own minutes (season and last five), never tonight's posted line, so a forward posted two or more
+  lines above his usual line (the median of his last ten stored games' line slots, from his fifth with one) gets x1.25
+  goals; shots untouched, defensemen not. On the stored games' lines those forwards scored 83 against 58.2 read over 323
+  forward-games of 2026-27 (x1.42, Oct 20 - Dec 12; mostly 3 -> 1 and 4 -> 2, about five a night) and 180 against 152.3
+  over 763 of 2025-26 (x1.18, from Nov 15, never fitted); fitted on either half of this season x1.42 / x1.44, each better
+  on the other half (Poisson loss +0.65 / +0.47 per 1,000), and last season's x1.18 read on this season +0.33 / +0.45 by
+  half. x1.25 holds on both seasons (+0.46 per 1,000 here, +0.09 on 2025-26, where x1.42 loses 0.04), as the
+  blocked-attempts b did; replayed through `project` it moves the same 323 games (read 58.2 -> 72.7, 83 scored) and no
+  shot. Checked and left out the same day, on the stored pre-game lineups (`data/lineups/<date>.json`: warm-up tweets,
+  else Daily Faceoff, else NHL.com's preview): up one line scored the read (x0.98 / x1.01); down a line scored under it
+  (x0.88 / x0.84) but a factor for it lost on this season's halves (-0.34 / -0.63); a sliding factor by the posted
+  line's minutes over his own or over his usual line's (`SLOT_TOI`) cut the one-line moves the read had right
+  (x0.98 -> x0.90). Promoted forwards' shots ran x1.09 / x1.01: the shots read already takes the posted line.
+  Also checked that day, from Vincent's screenshots, and left out (each over the board's read, this season and 2025-26):
+  a full green lane (L10 / L15), the opponent's iSCF allowed at the position (season, L15, L10, L5), many chances with few
+  shots allowed on L5, the opponent's L5 iSCF #1-3 (goals x0.94 / x0.96) or iSCF, iCF and shots all #1-11 (x1.00 /
+  x0.93), and a high-volume shooter's home games (read 2.5+ at home took x0.998; a tiered home term lost held out).
 - **Vincent's goals rule** (`MATCHUP_GOALS`, `matchupGoalsBump` in `picks-pure.js`; 2026-12-09, from his 12-08 plays:
   Toffoli / Wennberg / Stenberg vs SEA, Amadio vs ANA). A line 1-2 forward whose opponent ranks top 3 in chances (iSCF)
   allowed to his position over BOTH its last 10 and last 15 games gets 1.24x his goals; shots untouched, D and lines 3-4 not.
