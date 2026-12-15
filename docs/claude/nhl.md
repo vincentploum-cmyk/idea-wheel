@@ -245,8 +245,18 @@
   chips carrying the latest saved model run's λ shots / goals for the slate date from
   `lib/nhl-data/model-runs.js` — printed as the board reads them since 2026-10-31 (`slateWithBoardReads`, the bullet
   "One number per skater" under Automation; the run's own on the hover) —, or a matchup read when no run exists; at the
-  top of each rink card the model's plays for that team (`sidePlays` in `slate.js`, `ModelPlays` in `Rink.jsx`): the
-  Best bets boards' rule, `boardPlays` in `model-core.js` (shared with the Model tab's boards and the scorecard's
+  top of each rink card **the best plays on the toggle's market** (Vincent, 2026-12-14: "Above each rink, I need to see
+  the best shots plays and best goal plays when switching the toggle from shots to goals"; `bestPlaysOf` /
+  `bestPlaysBySide` in `board-reads.js`, `side.best` on the slate route, `BestPlays` in `Rink.jsx`): under Shots the side's
+  three likeliest 3+ SOG, under Goals its three likeliest 1+ G, on the chance Best bets prints (the picks payload's `all`
+  rows), each with the odds that chance is worth (`fairOdds`) and the book's price on the same bet (the o2.5 rung for 3+,
+  FanDuel's first as `prop-lines.js` picks it, else the best book's; the anytime price for a goal, a pick'em figure never)
+  and the edge in points, green (`is-value`) at 3+ points over the price (`BEST_PLAYS.value`; the plays that beat the price
+  by 3+ points paid on the 2026-12-14 book check, under it they lost; books post a 3+ line on few skaters under 25% and
+  rarely past +300); "no price yet" before the morning's pull; ringed on the ice; graded on the box score once the game
+  is in. On Dec 14's payload 58 of 60 plays carried a price, 4 at value (Suzuki and Reinhart 3+ at +122). Without the
+  board's payload the model's strip stands: the model's plays for that team (`sidePlays` in `slate.js`, `ModelPlays` in
+  `Rink.jsx`): the Best bets boards' rule, `boardPlays` in `model-core.js` (shared with the Model tab's boards and the scorecard's
   replay), two shots plays and two goal plays at most from the saved run on the board's figures, each on the floor it cleared with the attack-score tier, the picked skaters ringed on the ice,
   each play washed green (hit the floor) or red (fell short) with the box-score figure once the game is stored, dashed and dimmed when the skater has no box-score row, nothing shown without a run; finished games show the
   box score; above each game's team verdicts a game-total read, `gameTotalRead` in

@@ -1346,6 +1346,8 @@ td .nhlx-rk-slot.nhlx-rk-pt { font-size: 11px; padding: 0 5px; vertical-align: 0
 .nhlx-play.is-miss:hover { border-color: var(--bad-fg); }
 .nhlx-play-got { font-weight: 700; font-variant-numeric: tabular-nums; }
 .nhlx-play.is-dnp { opacity: 0.6; border-style: dashed; }
+/* The best plays strip (Rink.jsx BestPlays, 2026-12-14): the book's price under the chance, green when the board beats it by 3+ points. */
+.nhlx-play-meta .nhlx-play-price.is-value { color: var(--ok-fg); font-weight: 600; }
 /* A skater in the plays strip, ringed on the ice. */
 .nhlx-rk-chip.is-pick { border-color: var(--primary); box-shadow: 0 0 0 1.5px var(--primary); }
 .nhlx-rk-numsrc { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }

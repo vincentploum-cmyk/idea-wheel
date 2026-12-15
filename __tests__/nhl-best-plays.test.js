@@ -1,0 +1,51 @@
+import { describe, expect, test } from '@jest/globals';
+import { bestPlaysOf, bestPlaysBySide, BEST_PLAYS } from '../lib/nhl-data/board-reads';
+
+// A skater row as the picks payload carries it (`g.all`, shuffle-pure.js skaterRow): the board's chances and his book read.
+const row = (name, p3, p1g, book = null, extra = {}) => ({ id: name.length, name, team: 'MTL', opp: 'EDM', pos: 'C', line: 2, chances: { p2: 0.7, p3, p4: 0.2, p1g }, lamS: p3 * 5, lamG: p1g, book, heat: null, oppPos: null, spot: null, ...extra });
+const sogBook = (rungs) => ({ sog: { line: 2.5, mark: 3, odds: rungs.find((r) => r.line === 2.5)?.odds ?? null, book: 'FanDuel', lines: rungs } });
+
+describe('the best plays above each rink (bestPlaysOf, 2026-12-14)', () => {
+  test('the likeliest three for 3+ shots and for 1+ goal, each on its own chance', () => {
+    const rows = [row('A', 0.30, 0.10), row('B', 0.55, 0.20), row('C', 0.46, 0.35), row('D', 0.20, 0.28), row('E', 0.10, 0.05)];
+    const best = bestPlaysOf(rows);
+    expect(best.shots.map((p) => p.name)).toEqual(['B', 'C', 'A']);
+    expect(best.goals.map((p) => p.name)).toEqual(['C', 'D', 'B']);
+    expect(best.shots[0]).toMatchObject({ market: '3+ SOG', stat: 'sog', min: 3, prob: 0.55, fair: '-122' });
+    expect(best.goals[0]).toMatchObject({ market: '1+ G', stat: 'g', min: 1, prob: 0.35, fair: '+186' });
+    expect(bestPlaysOf(rows, 2).shots).toHaveLength(2);
+    expect(BEST_PLAYS.n).toBe(3);
+  });
+  test('the price on the same bet: the o2.5 rung for 3+, the anytime price for a goal, and the edge over it', () => {
+    // Larkin on Dec 14: 46% for 3+ against +117 (46%): no edge.
+    const larkin = row('Dylan Larkin', 0.46, 0.28, { ...sogBook([{ line: 1.5, odds: -339, book: 'FanDuel' }, { line: 2.5, odds: 117, book: 'FanDuel' }]), goal: { odds: 260, book: 'FanDuel', dfs: false } });
+    const [s] = bestPlaysOf([larkin]).shots;
+    expect(s).toMatchObject({ odds: 117, book: 'FanDuel', implied: 0.461, edge: -0.001, value: false });
+    const [g] = bestPlaysOf([larkin]).goals;
+    expect(g).toMatchObject({ odds: 260, implied: 0.278, edge: 0.002, value: false });
+    // Beats the price by 3+ points: a value play.
+    const doan = row('Josh Doan', 0.3, 0.3, { goal: { odds: 270, book: 'DraftKings', dfs: false } });
+    expect(bestPlaysOf([doan]).goals[0]).toMatchObject({ odds: 270, book: 'DraftKings', implied: 0.27, edge: 0.03, value: true });
+  });
+  test('no price: a main line that is not o2.5, no ladder rung at 2.5, or a pick\'em product\'s figure', () => {
+    const r = row('X', 0.5, 0.3, { sog: { line: 3.5, odds: 150, book: 'FanDuel', lines: [{ line: 3.5, odds: 150 }] }, goal: { odds: 100, book: 'PrizePicks', dfs: true } });
+    const best = bestPlaysOf([r]);
+    expect(best.shots[0]).toMatchObject({ odds: null, implied: null, edge: null, value: false });
+    expect(best.goals[0]).toMatchObject({ odds: null, edge: null, value: false });
+    // A main line at 2.5 without a ladder still prices 3+.
+    expect(bestPlaysOf([row('Y', 0.5, 0.3, { sog: { line: 2.5, odds: 110, book: 'Caesars' } })]).shots[0]).toMatchObject({ odds: 110, book: 'Caesars' });
+    expect(bestPlaysOf([row('Z', 0.5, 0.3, null)]).shots[0].odds).toBe(null);
+  });
+  test('rows without a chance are left out; nothing in, nothing out', () => {
+    expect(bestPlaysOf([row('A', 0, 0), { name: 'B' }])).toEqual({ shots: [], goals: [] });
+    expect(bestPlaysOf(null)).toEqual({ shots: [], goals: [] });
+  });
+  test('by game and team off the picks payload', () => {
+    const payload = { games: [{ id: 7, all: [row('A', 0.5, 0.3), row('B', 0.4, 0.2, null, { team: 'EDM', opp: 'MTL' })] }, { id: 8, skaters: 12 }] };
+    const by = bestPlaysBySide(payload);
+    expect(Object.keys(by)).toEqual(['7']);
+    expect(by[7].MTL.shots.map((p) => p.name)).toEqual(['A']);
+    expect(by[7].EDM.goals.map((p) => p.name)).toEqual(['B']);
+    expect(bestPlaysBySide(null)).toEqual({});
+  });
+});
