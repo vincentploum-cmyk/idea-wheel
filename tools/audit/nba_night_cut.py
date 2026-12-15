@@ -2,6 +2,7 @@
 
   python3 -I tools/audit/nba_night_cut.py pull <propfinder.json> <out>   the positions (roster, depth chart) and the defense table
   python3 -I tools/audit/nba_night_cut.py game <picks.json> <out>        both sides' players with their pts / reb / ast ranges
+  python3 -I tools/audit/nba_night_cut.py logs <propfinder.json> <out>    every player's game log, the fields nba_role_lag.py reads
 """
 import json, sys
 
@@ -24,6 +25,9 @@ if mode == 'pull':
             'l10': ((df.get('windows') or {}).get('l10') or {}),
         },
     }
+elif mode == 'logs':
+    F = ('date', 'day', 'season', 'type', 'min', 'ast', 'reb', 'pts', 'tpm', 'potAst', 'usg', 'starter', 'passes', 'rebCh', 'team', 'opp')
+    cut = {'at': doc.get('at'), 'players': [{'key': x.get('key'), 'name': x.get('name'), 'team': x.get('team'), 'pos': x.get('pos'), 'games': [{k: g.get(k) for k in F} for g in (x.get('games') or [])]} for x in (doc.get('data') or {}).get('players') or []]}
 else:
     KEEP = ('exp', 'base', 'rate', 'matchup', 'matchupFrom', 'team', 'out', 'env', 'line', 'p', 'model', 'lineup', 'minutes', 'lift')
     sides = {}

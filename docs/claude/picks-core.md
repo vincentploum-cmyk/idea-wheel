@@ -255,6 +255,11 @@ config and keeps its own markets, teams, feeds and slate key:
   miss and every market's rung Brier down over the season (points 4.96 → 4.92, rebounds 1.99 → 1.97, assists 1.46 → 1.45, threes
   1.012 → 1.005, PRA 6.52 → 6.42), the pieces priced in the audit. `--cocktail before | recipe | site+{json} | before+{json}` on
   the replay; `tools/audit/nba_ab_rows.py` compares variants on the same player-games. `__tests__/nba-recipe.test.js`.
+  **The memory, checked against role changes on this season's stored nights** (Vincent, 2026-12-14: "yes look at the role
+  change lag", of Quickley's assists; `docs/audits/2026-12-15-nba-role-lag.md`): the rate a minute at half-life 15 (20 for
+  rebounds) across the seasons stays. No shorter half-life, no this-season-only rate, no correction by a player's own running
+  miss and no trigger on his last five beat it on Nov 24 – Dec 13; a player's miss on the early nights does not carry to the
+  later ones (assists: correlation −0.01), and the next game after a run follows the board, not the run.
 - **A ladder priced against itself** (2026-11-07, Vincent's screenshot: a 25-point scorer's o5.5 points at -143 between o3.5 at
   -24900 and o7.5 at -6150, the card's main line with a +68.6% edge): `playerProps` drops a line priced under a higher line of
   its market by more than `LADDER_CLASH` = 15 points of implied chance (another market's line filed under it), the line in the

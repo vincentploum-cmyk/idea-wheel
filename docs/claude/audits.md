@@ -433,3 +433,11 @@
   opponent's share at his spot adds nothing (assists −0.05, z −0.4; at PG −0.36, z −1.4; PGs against defenses in the top
   third by PG share −0.02 under the board), the cell at his spot reads weaker than all positions (+0.22 against +0.83), and
   no refit beat the board on Nov 24 – Dec 13. Rebounds the same. The number unchanged; the card reads nightly positions.
+- The NBA role-change lag (`docs/audits/2026-12-15-nba-role-lag.md`, `tools/audit/nba_role_lag.py` on the position test's rows
+  and the Dec 10 – 13 pulls' logs; Vincent, 2026-12-14: "yes look at the role change lag", of Quickley's assists, 5.8 projected
+  against 7.6): the board's rate rebuilt from the logs matches its own on every row. No shorter memory, no this-season-only rate,
+  no correction by a player's running miss beat the 15 / 20-game memory across seasons on Nov 24 – Dec 13; role changers
+  (this season's rate 1.25× last season's) sit +0.02 assists off the board; a player's early miss does not carry
+  (correlation −0.01; the most under-projected third early came in 5% under later); after a 1.3× run a creator's next game
+  ran +0.20 over the board. Quickley's run has real opportunity in it (potential assists ~11 → ~17, passes ~48 → ~62) and the
+  board moved 6.1 → 7.4. Nothing shipped.
