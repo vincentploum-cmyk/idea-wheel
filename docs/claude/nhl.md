@@ -372,7 +372,8 @@
   nothing to a skater's goals over his rate on 2025-26 and 2026-27 (the drivers audit), so no pick, tint or λ reads it.
   `__tests__/nhl-goalie-alert.test.jsx`.
 - Tonight's picks (`lib/nhl-data/picks.js` + `picks-pure.js`, `/api/nhl/data/picks`, `components/nhl/PicksPanel.jsx`,
-  the list at the top of Best bets): the best shots plays and the best goal plays in every game: every skater over
+  the list at the top of Best bets; no explanatory paragraph above the tables, Vincent 2026-12-15: "it needs to be simple
+  to digest", then "remove this" of it): the best shots plays and the best goal plays in every game: every skater over
   the floor (P(3+ SOG) 50%, P(1+ G) 35%), three to four a table (fill-ins marked `under`, the rest on a "next" line; a run row whose 3+ / 4+ pair is inverted is read off its λ; the run carries no 2+, it is read off the λ), with the break-even price, and the notes
   (softest spots, richest game, environment plays, near-ties, thin games, lineup sources) written from the picks
   (the lineup sources name Daily Faceoff's lines since 2026-11-30; an environment note per opponent; near-ties in whole points).

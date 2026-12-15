@@ -406,9 +406,6 @@ export default function PicksPanel() {
         </div>
       </div>
       {err ? <div className="nhlx-alert">{err}</div> : null}
-      <p className="nhlx-auto-meta nhlx-fg-how">
-        The best shots plays, goal plays and saves plays in every game, under the Soft spots: the regulars facing one of the five defenses that allow the most shots to their position. The percentage is the chance of the hit, the price under it the break-even; dimmed rows are under the floor. Click a skater for his card. The Saves table reads each team’s likely starter from the stored box scores (hover him for why) facing the shots the board expects of the opponent, against the book’s saves line from PropFinder’s pull when it has one: the over is the play when his chance beats the price.
-      </p>
       {board && !board.games.length ? <div className="nhlx-empty">No games on this date.</div> : null}
       {board?.softSpots?.length ? <SoftSpotsTable rows={board.softSpots} reliable={board.reliable?.sog || null} /> : null}
       {board?.goalValue?.length ? <GoalValueTable rows={board.goalValue} /> : null}
