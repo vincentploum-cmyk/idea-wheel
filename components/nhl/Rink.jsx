@@ -208,48 +208,54 @@ function ModelPlays({ side, actualFor }) {
 }
 
 // Above the ice, on the toggle's market (Vincent, 2026-12-14: "Above each rink, I need to see the best shots plays and best
-// goal plays when switching the toggle from shots to goals"): the side's three likeliest 3+ SOG under Shots, 1+ G under
-// Goals (slate `side.best`, `bestPlaysOf` in lib/nhl-data/board-reads.js: the chance as Best bets prints it), each with the
-// odds that chance is worth and the book's price on the same bet; green when the board beats the price by 3+ points.
-// After the game each is graded on the box score as the model's strip was.
+// goal plays when switching the toggle from shots to goals", then "I need best 3+ shots and best 4+ shots displayed"):
+// under Shots the side's three likeliest 3+ SOG and three likeliest 4+ SOG, under Goals its three likeliest 1+ G (slate
+// `side.best`, `bestPlaysOf` in lib/nhl-data/board-reads.js: the chance as Best bets prints it), each with the odds that
+// chance is worth and the book's price on the same bet; green when the board beats the price by 3+ points. After the
+// game each is graded on the box score as the model's strip was.
 const BOOK_SHORT = [[/fan\s*duel/i, 'FD'], [/draft\s*kings/i, 'DK'], [/mgm/i, 'MGM'], [/caesars/i, 'CZR'], [/fanatics/i, 'FAN'], [/bet\s*365/i, '365'], [/rivers/i, 'BR'], [/espn/i, 'ESPN']];
 const bookShort = (b) => { const s = String(b || ''); const hit = BOOK_SHORT.find(([re]) => re.test(s)); return hit ? hit[1] : s; };
 const fmtOdds = (o) => (o == null ? '—' : o > 0 ? `+${o}` : String(o));
 const signedPts = (e) => `${e > 0 ? '+' : e < 0 ? '−' : ''}${Math.abs(Math.round(e * 100))}`;
+/** The strip's groups on the toggle's market: [label, plays] — 3+ and 4+ SOG under Shots, 1+ G under Goals. */
+const bestGroups = (best, metric) => (metric === 'g' ? [['1+ G', best?.goals || []]] : [['3+ SOG', best?.shots || []], ['4+ SOG', best?.shots4 || []]]);
 
 function BestPlays({ side, metric, actualFor }) {
   const open = usePlayerCard();
   const goals = metric === 'g';
-  const list = (goals ? side.best?.goals : side.best?.shots) || [];
-  const graded = list.map((pl) => {
+  const groups = bestGroups(side.best, metric).map(([label, list]) => [label, list.map((pl) => {
     const a = actualFor ? actualFor(pl) : null;
     const got = a ? (a[pl.stat] ?? 0) : null;
     return { ...pl, got, hit: a ? got >= pl.min : null, dnp: !!actualFor && !a };
-  });
-  const scored = graded.filter((g) => g.hit != null);
-  const market = goals ? '1+ goal' : '3+ shots';
-  const note = !list.length ? 'No read yet' : scored.length ? `${scored.filter((g) => g.hit).length} of ${scored.length} hit` : actualFor ? 'Not in the box score' : `${market} · our % and its odds · the book's price`;
+  })]);
+  const all = groups.flatMap(([, list]) => list);
+  const scored = all.filter((g) => g.hit != null);
+  const market = goals ? '1+ goal' : '3+ and 4+ shots';
+  const note = !all.length ? 'No read yet' : scored.length ? `${scored.filter((g) => g.hit).length} of ${scored.length} hit` : actualFor ? 'Not in the box score' : `${market} · our % and its odds · the book's price`;
   const unit = goals ? 'G' : 'SOG';
   const price = (pl) => (pl.odds != null ? `${pl.book || 'The book'} ${fmtOdds(pl.odds)} implies ${Math.round(pl.implied * 100)}%: edge ${signedPts(pl.edge)} points${pl.value ? ', a value play (the board beats the price by 3+ points)' : ''}` : 'No book price on it yet');
   const outcome = (pl) => (pl.hit == null ? (pl.dnp ? ' · did not play' : '') : ` · ${pl.hit ? 'HIT' : 'MISS'}: ${pl.got} ${unit}`);
   return (
-    <div className="nhlx-plays" title={`${side.team}'s three likeliest to get ${market} tonight on the board's chance as Best bets prints it (calibrated to what such calls have landed this season). The odds beside each % are what that chance is worth; the price is ${goals ? 'the anytime-goal price' : 'the over 2.5 shots price'}, FanDuel's first, else the best book's. Green: the board beats the price by 3+ points. Switch Shots / Goals below to change the market.`}>
+    <div className="nhlx-plays" title={`${side.team}'s three likeliest to get ${goals ? '1+ goal' : '3+ shots, then 4+ shots,'} tonight on the board's chance as Best bets prints it (calibrated to what such calls have landed this season). The odds beside each % are what that chance is worth; the price is ${goals ? 'the anytime-goal price' : 'the over 2.5 / over 3.5 shots price'}, FanDuel's first, else the best book's. Green: the board beats the price by 3+ points. Switch Shots / Goals below to change the market.`}>
       <div className="nhlx-plays-head"><b>Best {goals ? 'goal' : 'shots'} plays · {side.team} vs {side.opp}</b><small className="nhlx-auto-meta">{note}</small></div>
-      {list.length > 0 && (
-        <div className="nhlx-plays-row">
-          {graded.map((pl) => (
-            <button key={`${pl.kind}-${pl.name}`} type="button" className={`nhlx-play${pl.id ? '' : ' is-static'}${pl.hit == null ? (pl.dnp ? ' is-dnp' : '') : pl.hit ? ' is-hit' : ' is-miss'}`} onClick={() => pl.id && open({ id: pl.id, opp: side.opp, venue: side.venue, pos: pl.pos, line: pl.line })} title={`${pl.name} · ${pl.market}: the board says ${Math.round(pl.prob * 100)}%, worth ${pl.fair} · ${price(pl)}${outcome(pl)}`}>
-              <Headshot id={pl.id} size={26} />
-              <span className="nhlx-play-meta">
-                <b>{shortName(pl.name)}<Flags c={pl} stat={pl.stat} /></b>
-                <span><em>{Math.round(pl.prob * 100)}%</em> {pl.fair}{pl.hit != null ? <> · <strong className="nhlx-play-got">{pl.got} {unit}</strong></> : pl.dnp ? <> · DNP</> : null}</span>
-                <span className={`nhlx-play-price${pl.value ? ' is-value' : ''}`}>{pl.odds != null ? <>{bookShort(pl.book)} {fmtOdds(pl.odds)} · edge {signedPts(pl.edge)}</> : 'no price yet'}</span>
-              </span>
-              {pl.hit != null ? <i className={`nhlx-play-mark ${pl.hit ? 'is-hit' : 'is-miss'}`} aria-label={pl.hit ? 'hit' : 'miss'}>{pl.hit ? '✓' : '✗'}</i> : null}
-            </button>
-          ))}
+      {groups.map(([label, list]) => (list.length > 0 ? (
+        <div key={label} className="nhlx-plays-group">
+          {groups.length > 1 ? <small className="nhlx-plays-market">{label}</small> : null}
+          <div className="nhlx-plays-row">
+            {list.map((pl) => (
+              <button key={`${pl.market}-${pl.name}`} type="button" className={`nhlx-play${pl.id ? '' : ' is-static'}${pl.hit == null ? (pl.dnp ? ' is-dnp' : '') : pl.hit ? ' is-hit' : ' is-miss'}`} onClick={() => pl.id && open({ id: pl.id, opp: side.opp, venue: side.venue, pos: pl.pos, line: pl.line })} title={`${pl.name} · ${pl.market}: the board says ${Math.round(pl.prob * 100)}%, worth ${pl.fair} · ${price(pl)}${outcome(pl)}`}>
+                <Headshot id={pl.id} size={26} />
+                <span className="nhlx-play-meta">
+                  <b>{shortName(pl.name)}<Flags c={pl} stat={pl.stat} /></b>
+                  <span><em>{Math.round(pl.prob * 100)}%</em> {pl.fair}{pl.hit != null ? <> · <strong className="nhlx-play-got">{pl.got} {unit}</strong></> : pl.dnp ? <> · DNP</> : null}</span>
+                  <span className={`nhlx-play-price${pl.value ? ' is-value' : ''}`}>{pl.odds != null ? <>{bookShort(pl.book)} {fmtOdds(pl.odds)} · edge {signedPts(pl.edge)}</> : 'no price yet'}</span>
+                </span>
+                {pl.hit != null ? <i className={`nhlx-play-mark ${pl.hit ? 'is-hit' : 'is-miss'}`} aria-label={pl.hit ? 'hit' : 'miss'}>{pl.hit ? '✓' : '✗'}</i> : null}
+              </button>
+            ))}
+          </div>
         </div>
-      )}
+      ) : null))}
     </div>
   );
 }
@@ -525,7 +531,7 @@ export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, m
   const actualFor = (p) => (actual ? actual.m[`id:${p.id}`] || actual.m[`nm:${String(p.name).toLowerCase()}`] || (p.id == null ? actual.bySurname(p.name) : null) || null : null);
   // The skaters in the plays strip, ringed on the ice: the best plays on the toggle's market, else the model's plays.
   const picked = useMemo(() => {
-    const strip = side.best ? (metric === 'g' ? side.best.goals : side.best.shots) || [] : [...(side.plays?.shots || []), ...(side.plays?.goals || [])];
+    const strip = side.best ? bestGroups(side.best, metric).flatMap(([, list]) => list) : [...(side.plays?.shots || []), ...(side.plays?.goals || [])];
     return new Set(strip.map((pl) => (pl.id != null ? `id:${pl.id}` : `nm:${String(pl.name).toLowerCase()}`)));
   }, [side.best, side.plays, metric]);
   const isPicked = (p) => picked.has(`id:${p.id}`) || picked.has(`nm:${String(p.name).toLowerCase()}`);

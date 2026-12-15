@@ -254,7 +254,16 @@
   and the edge in points, green (`is-value`) at 3+ points over the price (`BEST_PLAYS.value`; the plays that beat the price
   by 3+ points paid on the 2026-12-14 book check, under it they lost; books post a 3+ line on few skaters under 25% and
   rarely past +300); "no price yet" before the morning's pull; ringed on the ice; graded on the box score once the game
-  is in. On Dec 14's payload 58 of 60 plays carried a price, 4 at value (Suzuki and Reinhart 3+ at +122). Without the
+  is in. On Dec 14's payload 58 of 60 plays carried a price, 4 at value (Suzuki and Reinhart 3+ at +122). **Under Shots
+  a 3+ row and a 4+ row** (Vincent, 2026-12-15: "I need best 3+ shots and best 4+ shots displayed"; `best.shots4`, the
+  three likeliest on `chances.p4`, priced at the o3.5 rung or a main line at 3.5, never the o2.5 price; each row led by
+  its market, `nhlx-plays-market`; graded across both rows, so "x of 6 hit"). FanDuel's stored ladder has no o3.5 rung,
+  so the 4+ price is the best other book's (Fanatics, DraftKings). Checked before it shipped, on the site's printed reads:
+  each team's top three at 4+ this season, board 25% against 24% landed (×0.96, z −1.1; ×0.93 from Nov 22, ×0.98 from
+  Dec 1), no flag; the 4+ row is nearly always the 3+ row's players (40 of 2,316 differ). On the stored prices (Dec 3–12)
+  books need 24% at 4+ where priced forwards landed 16%, and the 11 4+ bets the board beat by 3+ points went 0 for 11:
+  too few to act on, but a green 4+ mark is the long shot it looks. Tonight (Dec 15) 66 of 66 4+ plays priced, 2 at
+  value. Without the
   board's payload the model's strip stands: the model's plays for that team (`sidePlays` in `slate.js`, `ModelPlays` in
   `Rink.jsx`): the Best bets boards' rule, `boardPlays` in `model-core.js` (shared with the Model tab's boards and the scorecard's
   replay), two shots plays and two goal plays at most from the saved run on the board's figures, each on the floor it cleared with the attack-score tier, the picked skaters ringed on the ice,
