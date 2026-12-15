@@ -7,6 +7,7 @@ import { usePlayerCard } from './PlayerCard';
 import { SlateDateContext } from './player-card-context';
 import { fairOdds, hitOf, SOFT_TOP, SOFT_SPOT_MIN_SOG, SOFT_SPOT_MAX_LINE, topSpotText } from '@/lib/nhl-data/picks-pure';
 import { fmtOdds } from '@/lib/nfl/odds';
+import { shotsPriceRead, bookShort } from '@/lib/nhl-data/board-reads';
 import { SAVES_MARKS, SAVES_LEAD, SAVES_FLOOR, savesHit } from '@/lib/nhl-data/goalies-pure';
 import { Flags } from './flags';
 
@@ -57,6 +58,29 @@ function BookCell({ b, stat, c, reliable }) {
     </td>
   );
 }
+
+/**
+ * Best bets' shots against the book, one cell a rung (Vincent, 2026-12-15: "Will I see the shot's edges per game on the
+ * best bet view?"): over (min - 0.5) shots at FanDuel's price, else the best sportsbook's, never a pick'em figure
+ * (`shotsPriceRead` in board-reads.js, the prices the strip above the rinks reads), and under it the edge: the board's
+ * chance at min, as the table prints it, minus what the price implies. Green on an edge, red without; graded at min.
+ */
+const BOOK_RUNGS = [3, 4];
+function ShotsBookCell({ c, min, reliable }) {
+  const p = min === 3 ? c.p3 : c.p4;
+  const r = shotsPriceRead(c.book, min, p);
+  if (!r) return <td className="is-num nhlx-pk-book" title={`No sportsbook price on over ${min - 0.5} shots yet`}><small>—</small></td>;
+  const hit = c.actual == null ? null : hitOf(c, 'sog', min);
+  const ok = reliable?.step != null && p != null && p >= reliable.step;
+  const edgeText = r.edge == null ? '—' : `${r.edge > 0 ? '+' : ''}${Math.round(r.edge * 100)}% edge`;
+  const title = `Over ${min - 0.5} shots (${min}+) at ${r.book || 'the book'}: ${fmtOdds(r.odds)} implies ${pct(r.implied)}; the board gives ${pct(p)}, an edge of ${r.edge == null ? '—' : `${Math.round(r.edge * 100)} points`}.${reliable?.step != null ? ` Shots at the book’s line have paid from ${pct(reliable.step)} this season.` : ''}${hit == null ? '' : hit ? ' Hit.' : ' Missed.'}`;
+  return (
+    <td className={`is-num nhlx-pk-book${r.edge > 0 ? ' is-edge' : r.edge != null ? ' is-noedge' : ''}${ok ? ' is-reliable' : ''}${hit == null ? '' : hit ? ' is-hit' : ' is-miss'}`} title={title}>
+      <b>{bookShort(r.book)} {fmtOdds(r.odds)}</b><small>{edgeText}</small>
+    </td>
+  );
+}
+const bookHead = (min) => <th key={min} className="is-num" title={`Over ${min - 0.5} shots (${min}+): the price, FanDuel’s first, else the best sportsbook’s (never a pick’em figure), and under it the edge: the board’s ${min}+ chance minus what the price implies`}>Book {min}+</th>;
 
 /** Finished game: the skater's box-score figure for the table's stat. */
 function Got({ c, stat, unit }) {
@@ -173,7 +197,7 @@ function ShotsTable({ g, reliable = null }) {
             <th className="is-num is-wide" title="2+ shots: the chance, and the break-even price under it">2+</th>
             <th className="is-num" title="3+ shots: the chance, and the break-even price under it">3+</th>
             <th className="is-num" title="4+ shots: the chance, and the break-even price under it">4+</th>
-            {booked ? <th className="is-num" title="The book’s main shots line (PropFinder’s pull): the board’s chance at it with the price, and the edge under it (the chance minus what the price implies)">Book</th> : null}
+            {booked ? BOOK_RUNGS.map(bookHead) : null}
             {g.final ? <th className="is-num" title="Shots on goal in the box score">Got</th> : null}
           </tr>
         </thead>
@@ -182,7 +206,7 @@ function ShotsTable({ g, reliable = null }) {
             <tr key={c.id} className={`${c.under ? 'is-under' : ''}${rowGrade(c, 'sog', 3)}`} title={[c.under ? 'Under the 50% floor for 3+ shots: listed to make three' : null, rowTitle(c, 'sog', 3, 'SOG'), stTitle(c, 'sog')].filter(Boolean).join(' · ') || undefined}>
               <Player c={c} stat="sog" />
               <Prob p={c.p2} raw={c.raw?.p2} wide hit={hitOf(c, 'sog', 2)} /><Prob p={c.p3} raw={c.raw?.p3} lead hit={hitOf(c, 'sog', 3)} /><Prob p={c.p4} raw={c.raw?.p4} hit={hitOf(c, 'sog', 4)} />
-              {booked ? <BookCell b={c.book?.sog || null} stat="sog" c={c} reliable={reliable} /> : null}
+              {booked ? BOOK_RUNGS.map((m) => <ShotsBookCell key={m} c={c} min={m} reliable={reliable} />) : null}
               {g.final ? <Got c={c} stat="sog" unit="SOG" /> : null}
             </tr>
           ))}
@@ -229,7 +253,7 @@ export function SoftSpotsTable({ rows, reliable = null }) {
               <th className="is-num is-wide" title="2+ shots: the chance, and the break-even price under it">2+</th>
               <th className="is-num" title="3+ shots: the chance, and the break-even price under it">3+</th>
               <th className="is-num" title="4+ shots: the chance, and the break-even price under it">4+</th>
-              {booked ? <th className="is-num" title="The book’s main shots line (PropFinder’s pull): the board’s chance at it with the price, and the edge under it">Book</th> : null}
+              {booked ? BOOK_RUNGS.map(bookHead) : null}
               {final ? <th className="is-num" title="Shots on goal in the box score">Got</th> : null}
             </tr>
           </thead>
@@ -240,7 +264,7 @@ export function SoftSpotsTable({ rows, reliable = null }) {
                 <td className="nhlx-pk-soft-spot" title={topSpotText(c, 'sog')}><b>#{c.softSpot.rank}</b><small>to {c.pos}</small></td>
                 <td className="is-num is-wide"><b>{c.rates?.sog != null ? Number(c.rates.sog).toFixed(2) : '—'}</b><small>a game</small></td>
                 <Prob p={c.p2} raw={c.raw?.p2} wide hit={hitOf(c, 'sog', 2)} /><Prob p={c.p3} raw={c.raw?.p3} lead hit={hitOf(c, 'sog', 3)} /><Prob p={c.p4} raw={c.raw?.p4} hit={hitOf(c, 'sog', 4)} />
-                {booked ? <BookCell b={c.book?.sog || null} stat="sog" c={c} reliable={reliable} /> : null}
+                {booked ? BOOK_RUNGS.map((m) => <ShotsBookCell key={m} c={c} min={m} reliable={reliable} />) : null}
                 {final ? (c.actual === undefined ? <td /> : <Got c={c} stat="sog" unit="SOG" />) : null}
               </tr>
             ))}

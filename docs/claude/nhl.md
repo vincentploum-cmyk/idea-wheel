@@ -835,7 +835,11 @@
   empty skater blocks; a sportsbook's price beats a pick'em product's; a failed injury read keeps the stored report;
   `skaterPropFor`'s surname fallback needs the first initial too; the NHL item spellings are still unseen in a real pull:
   read the stored `sample` after the first one) (`skaterPropsOf`; the ladder
-  reader `propLinesOf` in `prop-lines.js` is the goalies' reader factored out: the main line nearest a coin flip, the best
+  reader `propLinesOf` in `prop-lines.js` is the goalies' reader factored out: the main line nearest a coin flip among the
+  lines a sportsbook prices (`pickMain`; a pick'em product's line only when no sportsbook prices any, Vincent 2026-12-15:
+  PrizePicks' "over 2 at -137", the nearer toss-up, was Luke Hughes's main while FanDuel had o2.5 at +132, so Best bets
+  printed his 3+ edge -11 for a +4; 10 of Dec 15's 211 priced skaters, about half of Dec 2–6's; `bookMain`, applied in
+  `skaterPropFor`, re-picks a stored file's main the same way, so every page and the audit read the sportsbook line), the best
   price a side, a period's or a window's line left out; "Player Shots on Goal" / "SOG" / "Shots" without blocked shots or
   attempts, "Anytime Goal Scorer" / "To Score" / "Goals" at 0.5 without the first scorer, 2+ goals or points) and stores
   them per slate at `data/propfinder/skater-props/<date>.json` ({ at, date, skaters: [{ pfId, name, key, team, pos, sog,
@@ -846,9 +850,14 @@
   (`bookRead` in `edge-pure.js`, `book` on every candidate and shuffle row): at the book's main shots line (o2.5 = 3+,
   `markOf`) the board's chance of clearing it (`chanceAtHeight`: the board's own 2+ … 4+, else his λ through the
   calibration's fits, never above the rung below) against what the price implies, and his anytime price against his 1+ G,
-  `edge` = the chance minus the implied probability; Best bets' Shots and Goals tables carry a **Book** column when any row
-  has a line ("3+ 58% · -140", the edge under it green on an edge, red without; `BookCell` in `PicksPanel.jsx`, ringed
-  when the chance clears the market's reliable threshold; once the game is stored, hit or miss at the book's mark). **The
+  `edge` = the chance minus the implied probability; Best bets' Goals table carries a **Book** column when any row has a
+  price ("+200", the edge under it green on an edge, red without; `BookCell` in `PicksPanel.jsx`, ringed when the chance
+  clears the market's reliable threshold; once the game is stored, hit or miss). Its Shots tables and Soft spots carry
+  **Book 3+ and Book 4+** (Vincent, 2026-12-15: "Will I see the shot's edges per game on the best bet view?", then "Yes
+  build both"; until then one cell at the book's main line, so a skater whose main was o3.5 showed only his 4+, Tkachuk's
+  FanDuel 3+ never): `ShotsBookCell`, the o2.5 and o3.5 prices as the strip above the rinks reads them (`shotsPriceRead` /
+  `priceAtShots` in `board-reads.js`: FanDuel's first, else the best sportsbook's, a pick'em figure never) against the
+  table's own 3+ and 4+ ("FD +132" over "+4% edge"), graded at each height. On Dec 15 all 35 shots rows had both priced. **The
   audit** (`bookRecord` + `edgeReport`): the scorecard reads the slate's stored lines on every graded skater-game (only
   when stored before the game's puck drop, `props.at` against the positions file's start time) and grades the board's chance
   as the board prints it now — the λ at the board's weights (`readsOf`) through the calibration as it stands, the run's λ
@@ -882,7 +891,7 @@
   `MispricedPanel.jsx` fetching today's `/api/nhl/data/picks`. The payload's `mispriced` (`mispricedPlays(slateCands, games,
   fits)` in `lib/nhl-data/mispriced-pure.js`, the calibration's fits when the board prints calibrated): every rung of his
   shots ladder (`book.sog.lines`: the over at its price, at `chanceAtHeight` — his 2+ … 4+, else his λ through the fits; the
-  main line's under at the under's price), his anytime goal (`book.goal`, a pick'em figure left out) and each starter's
+  main line's under at the under's price; a pick'em product's rung left out, 2026-12-15), his anytime goal (`book.goal`, a pick'em figure left out) and each starter's
   saves line (`saves[]`, over and under at `pLine`); finished games left out, the board's chance over the price only (the
   payload stays small), the biggest edge first. The record line above the table is the picks' `reliable` (the edge
   audit's lowest chance that has paid). The model's math is untouched.

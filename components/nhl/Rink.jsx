@@ -10,6 +10,7 @@ import { rankThird } from './pf-ui';
 import { defaultDefenseTab, defenseBandFromTab, defenseTabText, shotsEnvRank, shotsEnvText, goalsEnvRank } from '@/lib/nhl-data/propfinder-csv';
 import { lineupRead } from '@/lib/nhl-data/lineup-read';
 import { surnameMatcher } from '@/lib/nhl-data/model-key';
+import { bookShort } from '@/lib/nhl-data/board-reads';
 
 // Tactical board: one team's whole lineup on a full vertical rink (85 × 200 ft,
 // attacking goal at the top). Forward lines stack in the attacking half with
@@ -213,8 +214,6 @@ function ModelPlays({ side, actualFor }) {
 // `side.best`, `bestPlaysOf` in lib/nhl-data/board-reads.js: the chance as Best bets prints it), each with the odds that
 // chance is worth and the book's price on the same bet; green when the board beats the price by 3+ points. After the
 // game each is graded on the box score as the model's strip was.
-const BOOK_SHORT = [[/fan\s*duel/i, 'FD'], [/draft\s*kings/i, 'DK'], [/mgm/i, 'MGM'], [/caesars/i, 'CZR'], [/fanatics/i, 'FAN'], [/bet\s*365/i, '365'], [/rivers/i, 'BR'], [/espn/i, 'ESPN']];
-const bookShort = (b) => { const s = String(b || ''); const hit = BOOK_SHORT.find(([re]) => re.test(s)); return hit ? hit[1] : s; };
 const fmtOdds = (o) => (o == null ? '—' : o > 0 ? `+${o}` : String(o));
 const signedPts = (e) => `${e > 0 ? '+' : e < 0 ? '−' : ''}${Math.abs(Math.round(e * 100))}`;
 /** The strip's groups on the toggle's market: [label, plays] — 3+ and 4+ SOG under Shots, 1+ G under Goals. */
