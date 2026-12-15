@@ -18,9 +18,9 @@ const games = [{ id: 'g1', date: '2026-11-02T00:00Z', away: 'BOS', home: 'NY', f
 const logs = (f) => Array.from({ length: 12 }, (_, i) => ({ date: `2026-10-${String(31 - i).padStart(2, '0')}`, season: 2026, type: 'REG', opp: 'NY', min: 34, pts: 20, reb: 6, ast: 4, tpm: 1, stl: 1, blk: 0, tov: 2, ...f(i) }));
 const player = (id, name, team, pos, f, props, min = 34) => ({ id, name, key: name.toLowerCase(), team, pos, games: logs((i) => ({ min, ...f(i) })), props });
 const pf = { at: '2026-11-01T14:00:00Z', data: { players: [
-  player('p1', 'Big Glass', 'BOS', 'C', (i) => ({ reb: 11 + (i % 3) }), [{ market: 'reb', line: 6.5, odds: -110, underOdds: -110, isMain: true, lines: [{ line: 4.5, odds: -300, underOdds: 220 }, { line: 6.5, odds: -110, underOdds: -110, main: true }, { line: 8.5, odds: 160, underOdds: -200 }] }]),
-  player('p2', 'Steady Hands', 'BOS', 'PG', (i) => ({ ast: 5 + (i % 3) }), [{ market: 'ast', line: 5.5, odds: -110, underOdds: -110, isMain: true }]),
-  player('p3', 'Bench Guy', 'NY', 'SG', (i) => ({ tpm: 2 + (i % 2) }), [{ market: 'tpm', line: 1.5, odds: -110, underOdds: -110, isMain: true }], 12),
+  player('p1', 'Big Glass', 'BOS', 'C', (i) => ({ reb: 11 + (i % 3) }), [{ market: 'reb', line: 6.5, odds: -110, underOdds: -110, isMain: true, books: 12, fair: 0.55, fairBooks: 12, lines: [{ line: 4.5, odds: -300, underOdds: 220 }, { line: 6.5, odds: -110, underOdds: -110, main: true, books: 12, fair: 0.55, fairBooks: 12 }, { line: 8.5, odds: 160, underOdds: -200 }] }]),
+  player('p2', 'Steady Hands', 'BOS', 'PG', (i) => ({ ast: 5 + (i % 3) }), [{ market: 'ast', line: 5.5, odds: -110, underOdds: -110, isMain: true, books: 12, fair: 0.5, fairBooks: 12 }]),
+  player('p3', 'Bench Guy', 'NY', 'SG', (i) => ({ tpm: 2 + (i % 2) }), [{ market: 'tpm', line: 1.5, odds: -110, underOdds: -110, isMain: true, books: 12, fair: 0.6, fairBooks: 12 }], 12),
 ], defense: null } };
 const sport = { groups: GROUPS, teamLogo: (t) => `/logo/${t}.png`, teamName: (t) => t, headshotUrl: (id) => `/head/${id}.png`, totalStat: 'pts', totalUnit: 'points' };
 
@@ -59,6 +59,10 @@ describe('the value layer rendered', () => {
     expect(ladder).toContain('is-best');
     expect(ladder).toContain('is-main');
     expect(ladder).toContain('best value');
+    // A ladder where every rung loses rings none and says so.
+    const losing = renderToStaticMarkup(<Ladder rungs={[{ line: 0.5, p: 0.993, odds: -24615 }, { line: 3.5, p: 0.47, odds: -106 }]} side="over" unit="reb" label="Rebounds" />);
+    expect(losing).not.toContain('is-best');
+    expect(losing).toContain('no rung beats its price');
   });
   test('a group table: EV · Price · Chance, the marginal rows behind the switch', () => {
     const t = board.games[0].tables.threes;

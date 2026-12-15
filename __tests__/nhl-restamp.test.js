@@ -52,3 +52,37 @@ describe('restampPositions', () => {
     expect(mockStored.get(gamesPath(date)).games[0].skaters[0]).toMatchObject({ pos: 'LW', line: 2, posSource: 'lineup' });
   });
 });
+
+describe('restampPositions settles the read against the box score', () => {
+  test('the tweet the snapshot stands on is read again, and a group it left out takes the previous game', async () => {
+    const { lineupsPath } = require('../lib/nhl-data/ingest');
+    const names = ['Kartye', 'Zibanejad', 'Lafrenière', 'Cuylle', 'Miller', 'Tarasenko', 'Sasson', 'McLeod', 'Chmelar', 'Raddysh', 'Laba', 'Rempe'];
+    const first = { Kartye: 'Tye', Zibanejad: 'Mika', Lafrenière: 'Alexis', Cuylle: 'Will', Miller: 'J.T.', Tarasenko: 'Vladimir', Sasson: 'Max', McLeod: 'Ryan', Chmelar: 'Jaroslav', Raddysh: 'Taylor', Laba: 'Noah', Rempe: 'Matt' };
+    const fwd = names.map((n, i) => sk(500 + i, `${first[n]} ${n}`, 'NYR', 'CBJ', 'H', i % 3 === 1 ? 'C' : 'LW', 1));
+    const def = ['Adam Fox', 'Vladislav Gavrikov', 'Sean Durzi', 'Marcus Pettersson', 'Matthew Robertson', 'Scott Morrow'].map((n, i) => sk(600 + i, n, 'NYR', 'CBJ', 'H', 'D', 1));
+    const season = 20262027;
+    const mk = (date, id) => ({ id, season, date, away: { abbrev: 'CBJ' }, home: { abbrev: 'NYR' }, skaters: [...fwd, ...def].map((s) => ({ ...s })) });
+    const prevDate = '2026-12-11'; const date = '2026-12-13';
+    const prevGame = mk(prevDate, 21);
+    prevGame.skaters.filter((s) => s.pos === 'D').forEach((s, i) => { s.line = Math.floor(i / 2) + 1; s.posSource = 'lineup'; });
+    mockStored.set(rowsPath(season), { season, fields: ROW_FIELDS, rows: prevGame.skaters.map((s) => toRow(prevGame, s)) });
+    const game = mk(date, 22);
+    mockStored.set(gamesPath(date), { date, games: [game] });
+    // The stored read: the colon in "NYR: Kartye-Zibanejad-Lafrenière" skipped the first line, so the three below it sat a
+    // line high; the tweet named no pairs.
+    const players = {};
+    names.slice(3).forEach((n, i) => { const s = fwd[i + 3]; players[s.name.toLowerCase()] = { name: s.name, id: s.id, pos: ['LW', 'C', 'RW'][i % 3], line: Math.floor(i / 3) + 1 }; });
+    const at = '2026-12-13T22:36:08.481Z';
+    mockStored.set(positionsPath(date), { date, games: { 22: { away: 'CBJ', home: 'NYR', teams: { NYR: { source: 'gamedaytweets', players, meta: { gdtAt: at, gdtImage: null, gdtConfirmed: false, gdtChanged: 0 } } } } } });
+    const text = 'NYR: Kartye-Zibanejad-Lafrenière\nCuylle-Miller-Tarasenko\nSasson-McLeod-Chmelar\nRaddysh-Laba-Rempe https://t.co/x';
+    mockStored.set(lineupsPath(date), { date, gdt: { NYR: { players: {}, meta: { at, text } } } });
+
+    const out = await restampPositions(date);
+    expect(out).toMatchObject({ covered: 1, noLine: 0, fixes: { prev: 6 }, reread: ['22:NYR'] });
+    const stamped = mockStored.get(gamesPath(date)).games[0].skaters;
+    const slot = (name) => { const s = stamped.find((x) => x.name.endsWith(name)); return `${s.pos}${s.line}${s.slotFix ? `:${s.slotFix}` : ''}`; };
+    expect(['Kartye', 'Zibanejad', 'Lafrenière', 'Miller', 'Rempe', 'Fox', 'Durzi', 'Morrow'].map(slot)).toEqual(['LW1', 'C1', 'RW1', 'C2', 'RW4', 'D1:prev', 'D2:prev', 'D3:prev']);
+    // The snapshot itself is left as it was read.
+    expect(Object.keys(mockStored.get(positionsPath(date)).games[22].teams.NYR.players)).toHaveLength(9);
+  });
+});

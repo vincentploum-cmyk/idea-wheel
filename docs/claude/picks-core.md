@@ -24,7 +24,8 @@ config and keeps its own markets, teams, feeds and slate key:
   (`components/picks/value-filters.js` `useValueFilters(sport)`: localStorage `ir:value:<sport>`, through
   `useSyncExternalStore` so the server render shows the defaults; `rankGames` / `topPlays` re-read `board.best` and
   `g.matchup`), so a slider never refetches. `ladderValue(rungs, side)` prices every rung for the ladder view, the best-EV
-  rung marked. **The read API** (`lib/picks/v1.js`, `GET /api/v1/slate/{nba|nfl}?date[&season&week&type][&minEv&maxJuice
+  rung marked **only when it beats its price** (Vincent, 2026-12-14: Kris Murray's o0.5 rebounds at -24615, -0.3%, was ringed
+  the best value, the least bad of fourteen losing rungs; the `Ladder` head then says "no rung beats its price"). **The read API** (`lib/picks/v1.js`, `GET /api/v1/slate/{nba|nfl}?date[&season&week&type][&minEv&maxJuice
   &minChance&sort&marginal=1]` → { games: [{ matchup, kickoff, line, leak_tier, matchup_score, plays_with_edge, top_plays }]
   by score, top_plays by EV }, `GET /api/v1/picks/{sport}/{gameId}` → the tables with every row's value, the marginal rows,
   both sides' players with ranges and ladders; each row player, market, model_chance, fair_price, book_price, EV_pct, edge,
@@ -279,6 +280,35 @@ config and keeps its own markets, teams, feeds and slate key:
   NHL skaters' and goalies' lines), on the board's stored rungs, main price and PropFinder plays (`lib/picks/board.js`: a pull
   stored before the check reads clean, the no-vig chance nulled with any side) and in the Lean rows. On the NFL's week-14
   board: 734 of 17,457 priced rungs touched, both sides gone on 128. `__tests__/prices.test.js`.
+- **Books no bet is placed at** (Vincent, 2026-12-14, "find ways to beat the books"; `lib/picks/prices.js`): `NO_BET_BOOK`
+  (Bovada, Pinnacle, Stake: offshore; bwin, Betano, Unibet, William Hill: international, William Hill's US book is Caesars with
+  the same items; Polymarket's international exchange, "Polymarket (USA)" stays) never sets the best price: `priced` in
+  `propfinder.js` takes the best over and under among the rest, the no-vig chance still off every book's pair (Pinnacle's are
+  the sharpest there are). `STALE_BOOK` (Polymarket) is in neither: its NBA props sat 50% over the consensus all of Dec 14 and
+  topped the best bets at +142 to +177. A line only such books price has no price and no row. On the board (`betPair` in
+  `ladderOf`, the PropFinder plays) a stored side at a no-bet book is unpriced: a stored pull's ladder rows name no book, so the
+  main rung takes the pull's `book` / `underBook` (the same quote). NFL and NBA alike (the shared `priced`); the NHL's own
+  `prop-lines.js` is unchanged. `__tests__/nba-market-read.test.js`.
+- **The market read** (`lib/picks/calibration.js`; the NBA's `MARKET_READ`, `docs/claude/nba.md`): `marketChance(stated, noVig,
+  { a, trust })` = σ(a + logit(noVig) + trust · (logit(stated) − logit(noVig))); `marketTrust(calibration, market, spec)` the fit
+  where `reads.market.rungs[market].use`, else the spec's audit trust (`from: 'audit'`), null without a spec. `calibrationOf(graded,
+  { marketRead })` sends a rung priced both ways by `minBooks`+ books (`noVig` in (0, 1)) to `fitMarketRead` (free a and trust,
+  ridge toward [0, prior]; a negative trust falls to 0, over 1 to 1; null under `MARKET_MIN` 600) and `marketReadChecked` (the
+  last `CHECK_NIGHTS` held out, `use` only with 7+ nights and a held-out Brier no worse than the prior's), and keeps it out of
+  the book anchor's priced rungs. The board (`ladderOf`'s `trust`, from `sidesOf` and the shuffle) prints it on such rungs with
+  `marketRead: { trust, a, from }` and `own` (the calibrated stated chance, the Model column); the anchor stays for a rung priced
+  one way. `edgePickOf` with a cocktail `marketRead` makes a best bet only on such a main rung (the market read's `edgeMin`,
+  both sides, a side the read gives 50%+); `marketReadPlay` gives a play on that line the rung's chance, its side's `own`,
+  `noVig` and book (the side player's copy too).
+- **The closing-line log** (`lib/picks/clv.js`, pure; the NBA's in `lib/nba/store.js`): `mergeClvLog(prev, board, { now,
+  pullAt })` keeps each game's market-read main lines (`clvReadsOf`: active players, `marketRead` rungs) as first read and last
+  read before the tip, an alternate rung at a logged line moving its close once the main line moved past it, and the board's
+  best bet on each row as it first showed (`pick`, the price then; `pickNow` the side or null). A started game is never
+  written. `gradeClv(entries)`: the picks against the close (`pickClv`: `clv` = closing no-vig chance of the side − the price's
+  implied, `closeEv`, `moved`, `seen` only when the close came off a later pull, `laterRead`), by market, edge band and side;
+  the market-move read (`lead` = own − noVig at the first read, `move` = the no-vig's change; agree rate, toward, slope);
+  `floor`: every price the read gives half or more by its edge at the first read (`FLOOR_BANDS`, under 0 to 5+), against the
+  close; the chances on the results (books first / close, printed, own). `clvRecordLine(report)` is the Mispriced tab's line.
 - **The books' own lines, saved** (Vincent, 2026-11-24: "start with saving the real book line"): `bookLineMarkets` on
   `makePropfinder` (the NBA: points, rebounds, assists, threes, PRA) → `bookLines(raw)`: every book's line per player and
   market with the over and the under where the book posts it, its main flag and update time, and `consensusLine` (each book's
@@ -428,6 +458,25 @@ config and keeps its own markets, teams, feeds and slate key:
   anchored; every 10-point bucket within 1-3 points of what landed; the plays with an edge went from 4,228 (the old
   rule) to 269. Those 269 still lost (-10.8%): overs landed about 7 points under their price on those nights, so expect
   a much thinner best-bets list. `__tests__/picks-book-anchor.test.js`.
+  **The margin is a one-book over's** (Vincent, 2026-12-14, Kris Murray's rebounds ladder: "this is ridiculous"): every price
+  stored before 2026-12-13 was one book's over, no under (the Dec 10 pull: Betsafe, Betano, PrizePicks, Sleeper, DraftKings
+  Pick 6; the pick'em products' fixed -137 / -145 landed 48% against 58% implied), and that is the margin `a` learned
+  (rebounds' rungs -0.22, plays -0.29). The odds route (2026-12-13, `docs/claude/nba.md`) brought the best over of up to
+  30 books and their no-vig chance; the one-book margin read on those put every rung of his ladder 4-7 points under its
+  price, all fourteen rungs red (o3.5 at -106, no-vig 51.3%, his own read 56%: printed 47%, EV -8.7%). `priceRead(implied,
+  { books, noVig })`: a line `SHOP_BOOKS` (2) books or more price is read at their no-vig chance (the best over where no under
+  is priced) **with no margin**; one book's price keeps it; a price at `STEEP` (-400) or steeper has no anchor read (the fit
+  never saw one: -24615 had printed 99.3% off one book's quote), the board's own calibrated chance prints. The fit learns the
+  margin on the one-book rows alone (a shopped row's intercept term is 0) and the slope on both; plays and rungs carry `books`
+  and `noVig` into the graded rows for it (`playChance(…, implied, { books, noVig })`, the PropFinder play `c.books` /
+  `c.noVig` off the prop's `books` / `fair`). Dec 13, the first graded night with shopped prices (2,236 rungs priced both
+  ways, the scorecard's rows): Brier 0.1793 so, 0.1803 with the margin, 0.1799 stated, 0.1825 the no-vig price alone;
+  rebounds 0.1537 / 0.1559 / 0.1540 (landed 50.0%, the margin's mean 43.8%). The one-book rungs that night still read
+  better with the margin (0.1218 against 0.1226). His ladder after: o3.5 52% (+1.5%), o5.5 at +350 (no-vig 23.5%) ringed at
+  +7.5% — the edge there is the shopped price over the books' consensus, the anchor's slope (0.2) moving little off it.
+  The market read landed the same day on main: a rung priced both ways by its `minBooks` (5) books or more goes to the market
+  read first (`ladderOf`: `pMarket ?? pAnchored ?? calibrated`) and is kept out of the anchor's fit; `priceRead` covers the
+  rest (two to four books both ways, a line several books price one way only, one book's price, which keeps the margin).
 - `propfinder.js` (`makePropfinder`): `/<LEAGUE>/teams` and `/<LEAGUE>/players?teamIds=…&hydrate=stats&withOddsOnly=true`
   through `pfGetJson` in `lib/nhl-data/propfinder-api.js`. The NHL endpoints were checked; the
   NFL / NBA game-row field names have not been seen yet, so every stat is read through the

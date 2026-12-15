@@ -61,6 +61,13 @@
   Nov 13 odds audit: only an 8+ point edge paid) and the NHL's from the picks' `reliable`. Rows: `lib/picks/mispriced.js`
   (NFL / NBA, off the board on the page) and `lib/nhl-data/mispriced-pure.js` (the NHL picks' `mispriced`); `docs/claude/nfl.md`,
   `nba.md`, `nhl.md`. `__tests__/mispriced.test.js`.
+  **The NBA's tab on the market read** (Vincent, 2026-12-14: "our model is just copying whatever the books know"):
+  `marketOnly` (`BoardMispriced`) keeps the rows the market read printed (two-sided, 5+ books); a row with `marketRead` adds the
+  **Model** column (`own`, the board's own chance, sortable) and its own legend (Ours = No-vig moved toward Model by the earned
+  share), No-vig is the books' consensus with the count of books pricing both sides under it (`fairBooks`), the book behind
+  every rung price, the under on alternates too, and **Check news** moves to Model (`newsGap`: Model 25+ points off No-vig).
+  `record` takes a list: the NBA's static evidence line and the closing-line log's (`GET /api/nba/clv` `record`, read once the
+  tab opens). The NFL and NHL tabs are unchanged.
 - **Player search on the NFL and NBA pages** (Vincent, 2026-11-01: "I should be able to search on players for both nba
   and nfl"): a box in each page's head (`components/picks/PlayerSearch.jsx`, the matcher in `lib/picks/player-search.js`:
   every word of the query starts a word of his name or is his team's code — "cun", "det jalen" —, accents ignored, the

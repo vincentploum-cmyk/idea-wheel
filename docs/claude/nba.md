@@ -294,6 +294,25 @@
   alike } on the payload, the rows `is-like` (the market cell keeps its green / red), a line over the tabs ("2 players at
   PF like him · his line: …"), the look-alike's line on the row's hover. `__tests__/nba-vs-position.test.js` (the builder on the MIA at ORL fixture, the table rendered, the look-alikes) and "His
   lines tonight" (every play the board has on him, click one to draw it).
+- **Each night's positions, stored** (Vincent, 2026-12-14, on the card's "What PGs did against CHA": "are we storing the final
+  lineup after each game to find out if those positions really held true?", then "store nightly positions then run the PG
+  test"). Until then `positionBook` gave a player one position for the season, the best slot any stored pull ever showed, so
+  a guard listed PG1 for one night counted as a PG in every game; on this season's nights to Dec 13 the night's position
+  differs from that book on about a quarter of the player-games. `nightPositions` (`lib/nba/night-positions.js`, pure) places
+  every player who played a night by that night's word: RotoWire's five for a starter it named (the box score's `starter`
+  flag; RotoWire was the closer five on 25 of 29 graded differences), else the night's depth chart (his lowest depth), else
+  the night's roster position (G → SG, F → SF), else ESPN's group; each team keeps who started and whether RotoWire's five
+  was that five (`sameFive`, `missed`). Stored at `nba/<date>/positions.json` (`ensureNightPositions` in `lib/nba/store.js`)
+  by the refresh route once every game of the night is final (the overnight and morning `only=schedule` reads of last
+  night; `force` when new box scores landed), and `only=positions&from&to` (token or admin) backfills a range (a pull is
+  ~20 MB: ten nights a call). The card's rows read the night's position first (`vsPositionRows`' `nights`, `nightPositionsFor`
+  builds an unstored night in memory from its pull, lineups and box scores, writing nothing), the season book after (a
+  night that fell back to ESPN's group yields to a pull that knows him); the hover names the source ("PG in RotoWire's
+  starting five that night"). `__tests__/nba-night-positions.test.js`. The PG test it was built for
+  (`docs/audits/2026-12-14-nba-position-share.md`): the PG weakness is real (CHA gives PGs 9.7 a game with nightly positions,
+  37.9% of its assists, the league 33.7%) but adds nothing on top of the board's projection (assists at PG −0.36, z −1.4),
+  the cell at his spot reads weaker than all positions, and the board as shipped beat every refit on Nov 24 – Dec 13: **the
+  matchup stays on all positions** (with the position's last ten at ^0.18).
   Data: `GET /api/nba/player?key&date` → `playerFor` in `lib/picks/store.js` (the slate's PropFinder
   pull: his logs newest first, his props with their ladders, the game, the opponent's rows with ranks,
   `league` and `windows`); the plays ride in from the opener. The pull goes through RotoWire's lineup outs and the box
@@ -438,11 +457,13 @@
     the projection's miss on both halves of the nights): 0, the projection unchanged, until the graded nights say so.
   - *Edges off the board's own number.* `edgeRows` reads the ladder before the line blend (`edgeLadders`) and the rung's own
     chance where the book anchor printed the price's (`own`: its calibration alone), both sides; a market's best bet needs
-    `EDGE_MIN` (0.08 for every market for now). The stored nights cannot set it per stat: their lines are pick'em lines (the
+    `EDGE_MIN` (0.08 for every market for now; since 2026-12-14 the site's best bets read the market read's chance, floor 3
+  points, below). The stored nights cannot set it per stat: their lines are pick'em lines (the
     "points edge 10+ paid 32%" of the Nov 13 audit came mostly from 0.5 to 7.5 point lines on bench players).
   - *Games payload.* The pull asks `/NBA/v2` once (`gamesPayload`) and reports its fields (`gamesSeen`): whether PropFinder
     carries a spread, a total or the starting fives. Injuries stay ESPN's (PropFinder's injury routes answer 404).
-- **The book's line in the projection** (Vincent, 2026-11-13: "check whether the odds from propfinder can help us find
+- **The book's line in the projection** (off since 2026-12-14: `lineBlend: null`, the market read below; the cocktails before it
+  keep it) (Vincent, 2026-11-13: "check whether the odds from propfinder can help us find
   opportunities"; `docs/audits/2026-11-13-nba-odds.md`): `LINE_BLEND` = { pts: 0.5, pra: 0.5, band: [-160, 130] } on the
   cocktail (`lineBlend`): the points and PRA centre moves half way to the book's main line where its over is priced inside the
   band, after the learned read, the ladder built again (`ranges[market].lineRead` = { factor, before, line, odds }, the card's
@@ -692,9 +713,26 @@
   (flagged, flagged and short, short and missed, changed), PRA's MAE each way, the main rung's chance printed / stated /
   own (Brier, log loss, buckets), the edge picks each makes graded at their price, the picks that change, per night. A
   late scratch is graded by neither. No page shows it yet (the picks `Scorecard.jsx` is not mounted).
+- **A bench player turned starter, checked and left as is** (Vincent, 2026-12-14: "look at the starter role projection, fix";
+  Kris Murray projected 4.1 rebounds after 9 straight starts at 29.5 minutes and 5.0 a game, his season 22 games with the bench
+  stint at 0.7–21 minutes). His read: `decRate` 0.1585 a minute (the 20-game memory) × `decMin` 25.9 (this season at the 3-game
+  half-life, the bench games still in it), `lineup.role` 'starter' (share 1, factor 1), the team ceiling × 0.915 on MEM's
+  rebounds. Two fixes measured, neither kept. (1) **His minutes in his role** (the decayed minutes of his starts alone, his flat
+  average in them, the rate over his starts, `LINEUP_MINUTES` applied to starters too), on ESPN's box scores of 2025-26 (1,235
+  games) and this season to Dec 13 (370), RotoWire's five stood in by who started: for a starter whose season mixes bench games
+  and starts and who has started his last 5+ (139 player-games this season, 1,159 last) the board's minutes are 0.2 under and
+  0.07 over what he played and its projection unbiased (rebounds +0.00 / +0.08); every role read is worse on points, rebounds and
+  assists both seasons (rebounds MAE 1.989 → 2.005 and 2.035 → 2.050 on his starts alone; the model on starters 1.993 / 2.066);
+  8+ straight starts after a season mostly off the bench, 2025-26's 289 player-games of 48 players: minutes 27.8 read, 27.7
+  played. The 3-game half-life catches up within a handful of starts. (2) **The idle players out of the team ceiling's sum**
+  (Adama Bal and Quinten Post, flagged idle, put MEM's rebounds over its 45.5): on the site's graded nights Dec 8–13 (the boards'
+  `scale` / `teamProj`, each side's sum without its idle players, `ranges[stat].exp` × the new scale over the old) every stat
+  reads worse — rebounds bias −0.05 → +0.23, MAE 1.849 → 1.872; points 4.514 → 4.608; assists 1.370 → 1.407; threes 0.978 →
+  0.982 — the cut is right on average. His 5.0 in nine starts against 4.1 is inside a nine-game sample's swing (± 0.9).
+  `nba-box-fetch.mjs` for the box scores; the study was a one-off script, not kept.
 - **2026-12-10 accuracy pass** (`lib/nba/picks.js`, `lib/picks/board.js`, `lib/model-flags.js`; replayed over 2026–27 with `model-trees.json`, strictly OOS Nov 14 – Dec 8, `n = 2,790`/stat):
   (1) **`LINEUP_MINUTES_BENCH`** (`bench: true`): runs `lineupMinutes(games, false, null)` capped at `<= 1` when `!inFive && share < 0.5` (`role: 'bench'`), keeping Min-column arrows (`minutesOn`) restricted to `promoted`/`demoted` and adding bench copy in `lineupText`; bench points MAE `3.977 → 3.945` (bias `+0.69 → +0.47`) and PRA `5.296 → 5.188` (`+1.24 → +0.65`). (2) **`reach: 0`** globally (stops `reach: 0.3` from lifting PRA/steals/blocks after `reachBy` turned it off only for points/rebounds/assists/threes). (3) **`STAR_OUT_TRIMMED`** (0.75× `STAR_OUT`: `{ pts: 0.52, reb: 0.22, ast: 0.41, tpm: 0.3, pra: 0.46, default: 0.34 }`) to curb overlap with `model-trees.json`. (4) **`nbaVacatedMinutesHalf` and `nbaPraFromParts` defaulted to `'on'`** (`lib/model-flags.js`, NHL `nhlP1pCalibration` stays `'shadow'`). Combined OOS (`Nov 14 – Dec 8`): points MAE `4.653 → 4.635` (bias `+0.33 → +0.21`), rebounds `1.903 → 1.897`, assists `1.395 → 1.392`, threes `0.991 → 0.990`, PRA `5.960 → 5.886` (`+0.71 → +0.21`), steals `0.754 → 0.747`, blocks `0.524 → 0.520`, minutes `4.579 → 4.315` (`+1.76 → +0.90`). Previous preset preserved as `COCKTAIL_BEFORE_BENCH_FIX`.
-- Routes: `GET /api/nba/picks?date`, `GET /api/nba/shuffle?date&market`, `GET /api/nba/scorecard?from&to`, `GET /api/nba/experiments?from&to`, `GET|POST|DELETE /api/nba/sheets?date`,
+- Routes: `GET /api/nba/picks?date`, `GET /api/nba/shuffle?date&market`, `GET /api/nba/scorecard?from&to`, `GET /api/nba/experiments?from&to`, `GET /api/nba/clv?from&to` (the closing-line log graded, token or admin), `GET|POST|DELETE /api/nba/sheets?date`,
   `POST /api/nba/refresh?date&only=schedule|propfinder`, `GET /api/nba/status?date`, `GET /api/nba/player?key&date`,
   `GET|POST /api/nba/injuries?date` (the admin's injury overrides); `POST /api/nba/refresh?only=calibration` (token or
   admin) grades the season again now and relearns the calibration and the reliable chances without waiting for new box
@@ -703,7 +741,7 @@
   `.github/workflows/nba-data.yml`: 9:47 ET and 5:23 PM ET (schedule + PropFinder), 2:11 AM ET
   (last night's box scores). UI: `components/nba/NbaApp.jsx` (date picker), `NbaBoard.jsx`,
   `NbaSources.jsx`. Tests: `__tests__/nba-board.test.js` (`fixtures/espn-nba-summary.json`).
-- **The Mispriced tab** (Vincent, 2026-12-13; the table in `docs/claude/site.md`): `mispricedRows(board, { labelOf })`
+- **The Mispriced tab** (since 2026-12-14 on the market read with a Model column, below) (Vincent, 2026-12-13; the table in `docs/claude/site.md`): `mispricedRows(board, { labelOf })`
   (`lib/picks/mispriced.js`) off the night's board on the page, the same rows as the NFL's (`docs/claude/nfl.md`): each
   priced rung's over, the main rung's under where a price is stored, the plays the ladders lack. The chance is the one the
   board prints, through its book anchor where it holds (`playChance`), so the Mispriced edge is the printed one, not the
@@ -721,3 +759,30 @@
   nearest a coin flip, no longer one pick'em product's over), the no-vig chance the line blend reads (`lineCentre`: `noVig`
   where both sides are priced, the fit's `hold` stood in for it on the pick'em overs), the book anchor's price, unders on
   the best bets (`edgePickOf` reads both sides) and the Mispriced tab. `__tests__/prices.test.js`.
+- **The market read: beat the books, not echo them** (Vincent, 2026-12-14: "our model is just copying whatever the books know
+  because our projected are always around the -110 odds... We should be smarter and find ways to beat the books for NBA";
+  `docs/audits/2026-12-14-nba-beat-the-books.md`). Why the page echoed the price: the printed chance was the book anchor's
+  (wModel 0.44 on points, 0.07–0.09 on the rest) and the points centre moved ¾ of the way to the line. Against one book's
+  overs (Nov 14 – Dec 13, 28 nights) the board's own read is worth a third to a half of its disagreement with the price, never
+  all of it (logistic weight c past the price: pts 0.37–0.45, reb 0.41–0.54, ast 0.61, tpm 0.32–0.40, pra 0.34–0.51, fading in
+  the second half); its full-trust edges lost (4+ pts: reb −2%, tpm −16%). And the anchor, fit on one book's −150 overs, printed
+  rebounds' and threes' overs ~6 points under the 30 books' no-vig chance once the odds route came in (Dec 13): fake under
+  edges, 64 of 77 best bets unders. **Shipped** (`COCKTAIL` = `COCKTAIL_BEFORE_MARKET_READ` + `lineBlend: null` + `marketRead:
+  MARKET_READ`; `tools/audit/nba-audit.mjs` preset `beforeMarketRead`):
+  (1) a rung priced both ways by 5+ books prints the books' no-vig chance moved toward the board's own by the trust (`MARKET_READ.
+  trust`: pts 0.25, reb 0.2, ast 0.25, tpm 0.1, pra 0.25, stl / blk 0.2 — the scorecard's weights × 0.75, measured against one
+  book, not the consensus), both sides; the play on the line takes it; the nightly relearn fits (a, trust) on the graded
+  two-sided rungs and uses the fit once it beats the audit's on held-out nights (600 rungs, 7 nights: about Dec 20);
+  (2) best bets only on those lines: the read against the best price, 3+ points (`edgeMin`), the side 50%+ (tonight: 2, from 41);
+  (3) no line blend: the projection is the board's own;
+  (4) the best price only at a book a bet can be placed at from the US (`NO_BET_BOOK`, `docs/claude/picks-core.md`), Polymarket
+  out of the consensus too;
+  (5) the Mispriced tab on the market read with a Model column, the card's *Books · Model* chip and rung hover;
+  (6) the closing-line log (`lib/picks/clv.js`; `logClv` after every PropFinder pull and every 10 minutes of page builds before
+  the tips, `clv/nba/<date>.json`; `GET /api/nba/clv`): the best bets against the closing no-vig price, whether the market moved
+  toward the board's own number, and every price by its edge (`floor`) — the read that sets the floor and the trust from here.
+  Measured on Dec 14's two pulls: every single book's price −6.7% against the consensus; prices 2–4% over the morning consensus
+  kept +2.0% at the evening's (73% beat it). The board's own chance runs low (under the books on 58–83% of main lines; on the
+  graded nights 0.01–0.08 logit under the results): 0–0.5 point through the trust, the fit's `a` takes it. Tests:
+  `__tests__/nba-market-read.test.js`; the older edge tests run on two-sided fixtures (`nba-best-edge`, `picks-value*`) or
+  on `COCKTAIL_BEFORE_MARKET_READ` (`nba-board`'s anchor row, `nba-model`'s line blend).

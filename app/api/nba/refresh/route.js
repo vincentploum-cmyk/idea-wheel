@@ -1,5 +1,6 @@
 import { authorize, DATE_RE } from '@/lib/nhl-data/util';
-import { resolveSlate, ensureSchedule, ensureInjuries, ensureLineups, lineupsLive, pullPropfinderSlate, publicRefreshAllowed, relearnCalibration, logExperiments } from '@/lib/nba/store';
+import { resolveSlate, ensureSchedule, ensureInjuries, ensureLineups, lineupsLive, pullPropfinderSlate, publicRefreshAllowed, relearnCalibration, logExperiments, logClv, ensureNightPositions } from '@/lib/nba/store';
+import { addDays } from '@/lib/nhl-data/util';
 import { scheduledSlotDone } from '@/lib/scheduler';
 
 export const runtime = 'nodejs';
@@ -36,6 +37,18 @@ async function handle(request) {
       const rel = cal?.reliability || null;
       return Response.json({ ok: true, calibration: cal ? { at: cal.at, from: cal.from, to: cal.to, nights: cal.nights, plays: cal.plays, rungs: cal.rungs, stored: !!cal.stored, plays_fits: Object.keys(cal.reads?.plays || {}).length, rung_fits: Object.keys(cal.reads?.rungs || {}).length } : null, reliability: rel ? Object.fromEntries(Object.entries(rel.markets || {}).map(([m, x]) => [m, { threshold: x.threshold, n: x.n, landed: x.landed, breakEven: x.breakEven, plays: x.plays }])) : null }, { headers: { 'Cache-Control': 'no-store' } });
     }
+    // `only=positions` (token or admin): each night's positions stored (nba/<date>/positions.json, lib/nba/night-positions.js)
+    // from `from` to `to` (or `date`); `force=1` builds a stored night again.
+    if (only === 'positions') {
+      if (!auth.ok) return auth.response;
+      const from = url.searchParams.get('from') || date; const to = url.searchParams.get('to') || from;
+      if (!from || !DATE_RE.test(from) || !DATE_RE.test(to) || from > to) return Response.json({ error: 'from and to (or date) are needed' }, { status: 400 });
+      const nights = [];
+      for (let d = from, i = 0; d <= to && i < 120; d = addDays(d, 1), i++) {
+        try { nights.push(await ensureNightPositions(d, { force: url.searchParams.get('force') === '1' })); } catch (err) { nights.push({ date: d, stored: false, error: err.message }); }
+      }
+      return Response.json({ ok: true, nights }, { headers: { 'Cache-Control': 'no-store' } });
+    }
     const slate = await resolveSlate({ date });
     const out = { slate };
     // `only=lineups` (admin): RotoWire's starting lineups read now, nothing else (Vincent, 2026-11-13: "a button to pull the
@@ -60,6 +73,12 @@ async function handle(request) {
       out.lineups = lu.feed?.teams ? { at: lu.feed.fetchedAt, fetched: lu.fetched, teams: Object.keys(lu.feed.teams).length, confirmed: Object.values(lu.feed.teams).filter((t) => t.status === 'confirmed').length } : { fetched: false };
       // New box scores: the season's scorecard graded again in the background, the board's calibration learned from it.
       if (resultsStored) relearnCalibration().catch((err) => console.warn('[nba] calibration relearn failed:', err.message));
+      // The night over (every game final): where each player stood, stored once (the overnight and morning reads of last night).
+      // A postponed game stays 'post' without being final; ensureNightPositions holds the night to its counted games.
+      const counted = (schedule?.games || []).filter((g) => !g.preseason);
+      if (counted.some((g) => g.final) && counted.every((g) => g.final || g.state === 'post')) {
+        try { out.positions = await ensureNightPositions(slate.date, { force: resultsStored > 0 }); } catch (err) { console.warn('[nba] night positions failed:', err.message); out.positions = { error: err.message }; }
+      }
     }
     if (auth.ok && only !== 'schedule') {
       out.propfinder = await pullPropfinderSlate(slate, { force: url.searchParams.get('force') === '1' });
@@ -67,6 +86,8 @@ async function handle(request) {
       // reported here and never fails the pull.
       if (out.propfinder?.ok && !out.propfinder.skipped) {
         try { out.experiments = await logExperiments(slate); } catch (err) { console.warn('[nba] experiments log failed:', err.message); out.experiments = { error: err.message }; }
+        // The closing-line log (lib/picks/clv.js): the pull's market reads and best bets, the last before each tip its close.
+        try { out.clv = await logClv(slate); } catch (err) { console.warn('[nba] closing-line log failed:', err.message); out.clv = { error: err.message }; }
       }
     }
     return Response.json({ ok: true, ...out }, { headers: { 'Cache-Control': 'no-store' } });

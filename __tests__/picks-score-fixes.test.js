@@ -10,7 +10,7 @@ describe('the ladder’s under side', () => {
   test('an anchored rung reads the board’s own chance, never the complement of the anchored over', () => {
     const rung = { line: 8.5, main: true, p: 0.46, own: 0.528, anchored: true, odds: -104, underOdds: -104, evUnder: null, fair: '+117' };
     const [u] = ladderValue([rung], 'under');
-    expect(u).toMatchObject({ p: 0.472, odds: -104, best: true });
+    expect(u).toMatchObject({ p: 0.472, odds: -104, best: false });   // a losing rung is never the best value (2026-12-14)
     expect(u.ev).toBeLessThan(0);
     expect(u.edge).toBeLessThan(0);
     // The over side is the anchored chance as printed.
