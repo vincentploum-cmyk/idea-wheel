@@ -5,9 +5,9 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 // One player's card: ?key=<normalised name>&date=YYYY-MM-DD → his logs, lines, the night's game and
-// what the opponent gives up at each position, from the slate's PropFinder pull. `&part=vs` → { vsPosition }: what other
-// players at each position did against the opponent this season, asked beside the card (the season's box scores are a
-// slower read than the card's own).
+// what the opponent gives up at each position, from the slate's PropFinder pull. `&part=vs` → { vsPosition, nights }: what other
+// players at each position did against the opponent this season and the position he played on each night of his logs,
+// asked beside the card (the season's box scores and the nights' files are a slower read than the card's own).
 export async function GET(request) {
   const auth = await authorize(request);
   if (!auth.ok) return auth.response;

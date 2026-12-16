@@ -91,11 +91,24 @@ function RateTile({ label, hit, active, onClick }) {
 }
 
 /**
+ * The position he played that night, under each bar of the card's graph (`nights` on the `part=vs` payload,
+ * `nightsOfGames` in lib/nba/night-positions.js; Vincent, 2026-12-16: "can we do the same for basketball", the NHL card's
+ * "C2"): "PF" when he started there, "PF·B" off the bench. `nightText` says it in full on the bar's hover.
+ */
+export const nightLabel = (x) => (x?.pos ? `${x.pos}${x.starter ? '' : '·B'}` : '');
+const NIGHT_FROM = { lineup: 'RotoWire’s five', roster: 'PropFinder’s roster position', espn: 'ESPN’s box score' };
+export const nightText = (x) => {
+  if (!x?.pos) return '';
+  const from = x.from === 'depth' ? (x.slot && x.depth ? `${x.slot}${x.depth} on PropFinder’s depth chart` : 'PropFinder’s depth chart') : NIGHT_FROM[x.from] || null;
+  return `${x.starter ? 'Started' : 'Off the bench'} at ${x.pos}${from ? ` (${from})` : ''}`;
+};
+
+/**
  * Per-game bars against the line, PropFinder's way: green over, red under, the average pill at the right. Each game is
  * dated by its ET night (`day`, `etDayOf` in lib/picks/propfinder.js); `date` is PropFinder's UTC date, a day late for an
- * evening tip, and stands in only on a pull stored before 2026-11-24.
+ * evening tip, and stands in only on a pull stored before 2026-11-24. `nights`: the night's position under each bar.
  */
-export function Bars({ games, market, line, unit, showAtt = false }) {
+export function Bars({ games, market, line, unit, showAtt = false, nights = null }) {
   const [hover, setHover] = useState(null);
   const box = useRef(null);
   const [width, setWidth] = useState(720);
@@ -110,7 +123,8 @@ export function Bars({ games, market, line, unit, showAtt = false }) {
   }, []);
   const list = [...games].reverse();   // oldest left, newest right
   const n = list.length;
-  const padL = 30; const padR = 70; const padB = 36; const padT = 18; const H = 230;
+  // The row under the dates holds the night's position, kept while the nights load so the graph does not jump when they land.
+  const padL = 30; const padR = 70; const padB = 50; const padT = 18; const H = 244;
   const slot = Math.max(28, Math.min(120, Math.floor((width - padL - padR) / Math.max(n, 1))));
   const W = padL + n * slot + padR;
   const vals = list.map((g) => statOf(g, market) ?? 0);
@@ -133,6 +147,7 @@ export function Bars({ games, market, line, unit, showAtt = false }) {
             const x = padL + i * slot + (slot - bw) / 2;
             const top = y(v); const h = Math.max(0, y(0) - top);
             const att = atts[i];
+            const at = nightLabel(nights?.[g.day || g.date]);
             return (
               <g key={`${g.date}-${i}`} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
                 <rect x={padL + i * slot} y={padT} width={slot} height={H - padT - padB} fill="transparent" />
@@ -140,6 +155,7 @@ export function Bars({ games, market, line, unit, showAtt = false }) {
                 {v > 0 ? <rect x={x} y={top} width={bw} height={h} className={v > line ? 'nhlx-hist-over' : 'nhlx-hist-under'} /> : <rect x={x} y={y(0) - 3} width={bw} height={3} className="nhlx-hist-under" />}
                 {v > 0 && h > 16 ? <text x={x + bw / 2} y={top + 14} className="nhlx-hist-val" textAnchor="middle">{v}</text> : att != null && att > 0 ? null : <text x={x + bw / 2} y={top - 5} className="nhlx-hist-val is-out" textAnchor="middle">{v}</text>}
                 {(slot >= 40 || i % 2 === 0) && <><text x={x + bw / 2} y={H - padB + 14} className="nhlx-hist-x" textAnchor="middle">{g.home === true || g.home === 1 ? 'vs' : '@'} {g.opp || '—'}</text><text x={x + bw / 2} y={H - padB + 27} className="nhlx-hist-x nhlx-hist-date" textAnchor="middle">{mdy(g.day || g.date)}</text></>}
+                {at ? <text x={x + bw / 2} y={H - padB + 41} className={`nhlx-hist-x nhlx-hist-slot${slot < 40 ? ' is-tight' : ''}`} textAnchor="middle">{at}</text> : null}
               </g>
             );
           })}
@@ -149,7 +165,7 @@ export function Bars({ games, market, line, unit, showAtt = false }) {
       </div>
       {hover != null && list[hover] && (
         <div className="nhlx-hist-tip">
-          <b>{list[hover].day || list[hover].date} · {list[hover].home === true || list[hover].home === 1 ? 'vs' : '@'} {list[hover].opp || '—'}</b>
+          <b>{list[hover].day || list[hover].date} · {list[hover].home === true || list[hover].home === 1 ? 'vs' : '@'} {list[hover].opp || '—'}{nights?.[list[hover].day || list[hover].date] ? ` · ${nightText(nights[list[hover].day || list[hover].date])}` : ''}</b>
           <span>{list[hover].pts ?? 0} PTS · {list[hover].reb ?? 0} REB · {list[hover].ast ?? 0} AST · {list[hover].tpm ?? 0}{attOf(list[hover], 'tpa') != null ? `/${attOf(list[hover], 'tpa')}` : ''} 3PM{attOf(list[hover], 'fga') != null ? ` · ${list[hover].fgm ?? '—'}/${attOf(list[hover], 'fga')} FG` : ''} · {list[hover].stl ?? 0} STL · {list[hover].blk ?? 0} BLK · {list[hover].tov ?? 0} TO{list[hover].min != null ? ` · ${num(list[hover].min, 0)} min` : ''}</span>
         </div>
       )}
@@ -259,6 +275,8 @@ function Card({ req, date, onClose }) {
   // What other players at his position did against the opponent: its own request (`part=vs`), slower than the card's
   // (the season's box scores), so the card opens on its logs first. undefined while it loads, null without one.
   const [vs, setVs] = useState(undefined);
+  // The position he played each night (`nights` on the same request): the label under each bar.
+  const [nights, setNights] = useState(null);
   const [err, setErr] = useState('');
   const [market, setMarket] = useState(req.market || 'pts');
   const [lines, setLines] = useState({});
@@ -299,7 +317,7 @@ function Card({ req, date, onClose }) {
     q.set('part', 'vs');
     fetch(`/api/nba/player?${q}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (live) setVs(j?.vsPosition || null); })
+      .then((j) => { if (live) { setVs(j?.vsPosition || null); setNights(j?.nights || null); } })
       .catch(() => { if (live) setVs(null); });
     return () => { live = false; };
   }, [req.key, date]);
@@ -445,7 +463,7 @@ function Card({ req, date, onClose }) {
                 }); })()}
               </div>
             ) : null}
-            {!data && !err ? <div className="nhlx-empty">Loading the logs…</div> : spanGames.length ? <Bars games={spanGames} market={market} line={line} unit={STAT_LABEL[market] || market} showAtt={showAtt} /> : <div className="nhlx-empty">{span === 'h2h' ? `No logged games vs ${opp}.` : 'No logged games for this player yet.'}</div>}
+            {!data && !err ? <div className="nhlx-empty">Loading the logs…</div> : spanGames.length ? <Bars games={spanGames} market={market} line={line} unit={STAT_LABEL[market] || market} showAtt={showAtt} nights={nights} /> : <div className="nhlx-empty">{span === 'h2h' ? `No logged games vs ${opp}.` : 'No logged games for this player yet.'}</div>}
             <div className="nhlx-rates">
               {splits.map(([k, label]) => <RateTile key={k} label={label} hit={hitRate(splitGames(games, k, splitCtx), market, line)} active={span === k} onClick={() => setSpan(k)} />)}
             </div>

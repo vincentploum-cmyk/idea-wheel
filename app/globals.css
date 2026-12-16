@@ -919,6 +919,7 @@ body.nhlx-modal-open { overflow: hidden; }
 .nhlx-hist-date { fill: var(--muted); opacity: 0.8; }
 /* The player card's graph: the position and line he played that night under each bar, every split (Histogram `showSlot`). */
 .nhlx-hist-slot { fill: var(--heading); font-weight: 600; }
+.nhlx-hist-slot.is-tight { font-size: 10px; }   /* "SG·B" under a narrow bar (the NBA card's season split) */
 .nhlx-hist-val { font-size: 13px; fill: var(--rink-ink); font-family: var(--font-ui); font-weight: 600; }
 .nhlx-hist-val.is-out { fill: var(--heading); }
 .nhlx-hist-over { fill: var(--rink-soft); }
