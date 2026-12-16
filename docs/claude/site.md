@@ -51,8 +51,8 @@
   stay, an old `#board` / `#shuffle` link opens Games. The NHL app has ten (below).
 - The NHL app is unchanged apart from its path: hash tabs, routes, storage, model math.
 - **A Mispriced tab on all three pages** (Vincent, 2026-12-13: "Add a misspriced tab for each nfl, nba and nhl in which you
-  compare the price of the books with the projected %"): `#mispriced` on the NFL (after Lean), the NBA (after PRA) and the NHL
-  (after Best bets). One table, `components/picks/Mispriced.jsx`: every priced line of a game still to start where the
+  compare the price of the books with the projected %"): `#mispriced` on the NFL (after Lean), the NBA (after PRA; **off the
+  page since 2026-12-16**, `docs/claude/nba.md`) and the NHL (after Best bets). One table, `components/picks/Mispriced.jsx`: every priced line of a game still to start where the
   chance the board prints beats the best price's implied chance — Price (book, else the books' count), Book %, No-vig (both
   sides priced), Ours, Edge (points), EV; pills All / Overs / Unders / the yes-no bets (`yesLabel`: TD scorer on the NFL, Goal scorer on the NHL, Yes/no on the NBA; Vincent, 2026-12-13, on "Yes": "WHAT?") and Any edge / 3+ (default) / 5+ / 10+, a market
   select, an Alternate lines box (main lines only by default), 100 rows then "Show all". The edge pills read "+3 pts" etc. (our % over the book's, in points). Ours prints its fair odds under the % (Vincent: "under 'ours' we should list the odds so I can compare"). Every column sorts (`MP_SORTS` / `sortMispriced`, the edge biggest first by default) and the header row is frozen: the table scrolls in its own box a screen tall (`.ir-mp-wrap`), the header sticky at its top. The NFL leaves the tackle markets off (`NFL_MISPRICED_SKIP`: def_tkl, def_ast, def_tkl_ast; Vincent, 2026-12-13). The clock that hides started games is read after the first paint (`components/site/use-now.js`). **Check news** under Ours when ours is

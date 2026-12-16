@@ -13,7 +13,6 @@ import NbaSearch from './NbaSearch';
 import NbaFirstBasket from './NbaFirstBasket';
 import NbaBigGames from './NbaBigGames';
 import NbaOutBoosts from './NbaOutBoosts';
-import { BoardMispriced } from '@/components/picks/Mispriced';
 import { labelOf as nbaLabelOf } from '@/lib/nba/markets';
 import { teamLogo as nbaLogo } from '@/lib/nba/teams';
 import { NbaGames, NbaStatList, useNbaShuffles } from './NbaGames';
@@ -26,7 +25,9 @@ const fmtDate = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, 
 // propfinder tables for each game when clicking on the game"): plain tabs drawn as pills — the games first, each opening
 // on PropFinder's tables and its players' ladders, the same lists across the night per stat, the big games, the first
 // basket and the data sources. The Best plays board (EV, juice, the floors), the Boards, the Cheat sheet and the Shuffle
-// tabs are off the page; their components and routes stay, and an old #board / #shuffle link opens Games.
+// tabs are off the page; their components and routes stay, and an old #board / #shuffle link opens Games. The Mispriced
+// tab too since 2026-12-16 (Vincent: "the mispriced view for nba is useless"): its edges were mostly one book off the
+// consensus on 0.5 steals and blocks, some against the board's own read; an old #mispriced link opens Games.
 const TABS = [
   ['matchups', 'Games'],
   ['pts', 'Points'],
@@ -34,7 +35,6 @@ const TABS = [
   ['ast', 'Assists'],
   ['tpm', 'Threes'],
   ['pra', 'PRA'],
-  ['mispriced', 'Mispriced'],
   ['big', 'Big games'],
   ['out', 'Teammates out'],
   ['firstbasket', 'First basket'],
@@ -43,9 +43,6 @@ const TABS = [
 ];
 const STAT_TABS = ['pts', 'reb', 'ast', 'tpm', 'pra'];
 const TAB_KEYS = TABS.map(([key]) => key);
-// What the evidence behind the market read says (docs/audits/2026-12-14-nba-beat-the-books.md), above the Mispriced table;
-// the closing-line log's own line (GET /api/nba/clv `record`, lib/picks/clv.js) follows it once a logged pick has a close.
-const NBA_MISPRICED_RECORD = 'Why Ours leans on the books: over Nov 14 – Dec 13 the model alone was worth about a third of its disagreement with the price. On Dec 14, prices 2–4 points over the morning consensus kept +2.0 points at the evening’s (73% beat the close); the average book price lost 6.7%.';
 const LINEUP_POLL_MS = 5 * 60 * 1000;   // the open page's look for confirmed lineups
 
 /**
@@ -61,16 +58,6 @@ export default function NbaApp({ email }) {
   const [busy, setBusy] = useState(false);
   const [pull, setPull] = useState({ busy: false, msg: '' });
   const [gameId, setGameId] = useState('');   // the game picked in the head's dropdown ('' = every game; Vincent, 2026-10-31)
-  // The closing-line log's line for the Mispriced tab (GET /api/nba/clv: the last 14 nights' best bets against the close),
-  // read once the tab opens; nothing shows while it loads or before a logged pick has a close.
-  const [clvLine, setClvLine] = useState(null);
-  const clvOpen = mounted('mispriced');
-  useEffect(() => {
-    if (!clvOpen) return undefined;
-    let live = true;
-    fetch('/api/nba/clv', { cache: 'no-store' }).then((res) => (res.ok ? res.json() : null)).then((j) => { if (live && j?.record) setClvLine(j.record); }).catch(() => {});
-    return () => { live = false; };
-  }, [clvOpen]);
 
   // The loads are numbered and the newest wins (the date box fires a change per valid date typed; the override and the
   // pulls reload on their own): only its answer is drawn, only it clears `busy`. `on` holds the day on the page and the
@@ -228,16 +215,6 @@ export default function NbaApp({ email }) {
             </div>
           </section>
         ))}
-
-        <section className="nhlx-bench nhlx-tabpanel ir-nfl-panel" id="mispriced" role="tabpanel" aria-labelledby="tab-mispriced" hidden={tab !== 'mispriced'}>
-          <div className="nhlx-wrap">
-            <section className="nhlx-pk" aria-label="Mispriced">
-              {head()}
-              {notes()}
-              {mounted('mispriced') ? (board ? <BoardMispriced board={board} labelOf={nbaLabelOf} logoOf={nbaLogo} record={[NBA_MISPRICED_RECORD, clvLine]} marketOnly /> : !err ? <div className="nhlx-empty">Loading the slate…</div> : null) : null}
-            </section>
-          </div>
-        </section>
 
         <section className="nhlx-bench nhlx-tabpanel ir-nfl-panel" id="big" role="tabpanel" aria-labelledby="tab-big" hidden={tab !== 'big'}>
           <div className="nhlx-wrap">

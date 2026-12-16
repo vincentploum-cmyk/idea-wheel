@@ -757,6 +757,13 @@ now kept too (`nightPosMemo`, until a write under its date). The split tiles (L5
   `.github/workflows/nba-data.yml`: 9:47 ET and 5:23 PM ET (schedule + PropFinder), 2:11 AM ET
   (last night's box scores). UI: `components/nba/NbaApp.jsx` (date picker), `NbaBoard.jsx`,
   `NbaSources.jsx`. Tests: `__tests__/nba-board.test.js` (`fixtures/espn-nba-summary.json`).
+- **The Mispriced tab is off the NBA page since 2026-12-16** (Vincent: "the mispriced view for nba is useless"; `NbaApp.jsx`:
+  the tab, its section and its closing-line fetch out, an old `#mispriced` link opens Games; `mispricedRows`, the shared
+  `Mispriced.jsx`, `/api/nba/clv` and the closing-line log stay). Why, on the board of Dec 16: 23 lines at the default +3 pts,
+  13 of them 0.5 steals / blocks, the edges a single book off the consensus (Polymarket +203 on Brunson's 0.5 blocks: +7 edge
+  with the board's own read at 26%); a list where the board's own read and the consensus both beat the price (21 main lines)
+  would sell the model's full-trust edges, which lost on the audit (`docs/audits/2026-12-14-nba-beat-the-books.md`: rebounds
+  −2%, threes −16%). The best bets stay the board's picks. What the tab was:
 - **The Mispriced tab** (since 2026-12-14 on the market read with a Model column, below) (Vincent, 2026-12-13; the table in `docs/claude/site.md`): `mispricedRows(board, { labelOf })`
   (`lib/picks/mispriced.js`) off the night's board on the page, the same rows as the NFL's (`docs/claude/nfl.md`): each
   priced rung's over, the main rung's under where a price is stored, the plays the ladders lack. The chance is the one the
