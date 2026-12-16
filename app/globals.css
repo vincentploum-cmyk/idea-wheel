@@ -917,6 +917,8 @@ body.nhlx-modal-open { overflow: hidden; }
 .nhlx-hist-tick { font-size: 12px; fill: var(--muted); font-family: var(--font-ui); }
 .nhlx-hist-x { font-size: 11.5px; fill: var(--muted); font-family: var(--font-ui); }
 .nhlx-hist-date { fill: var(--muted); opacity: 0.8; }
+/* The H2H graph: the position and line he played that night under each bar (Histogram `showSlot`). */
+.nhlx-hist-slot { fill: var(--heading); font-weight: 600; }
 .nhlx-hist-val { font-size: 13px; fill: var(--rink-ink); font-family: var(--font-ui); font-weight: 600; }
 .nhlx-hist-val.is-out { fill: var(--heading); }
 .nhlx-hist-over { fill: var(--rink-soft); }

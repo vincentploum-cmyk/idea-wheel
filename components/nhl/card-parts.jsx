@@ -63,9 +63,12 @@ export function RateTile({ label, hit, active, onClick, disabled }) {
 /**
  * Per-game columns against the line (`tip(game)` → [head, detail] words the hover; the skater's by default), drawn PropFinder's way: a flat bar per game, green
  * over the line and red under, the value inside, shot attempts (iCF) as an outline when
- * "Total shots" is on, the average as a line with its pill at the right.
+ * "Total shots" is on, the average as a line with its pill at the right. `showSlot`: the position and line he played that
+ * night under each bar ("C2", `slotOf`), the card's H2H graph (Vincent, 2026-12-16: "When we see the h2h per player can
+ * we also display the position he played during those games?").
  */
-export function Histogram({ games, statKey, line, avgValue, showTotal, unit, tip = skaterTip }) {
+export const slotOf = (g) => (g?.pos ? `${g.pos}${g.line ? g.line : ''}` : '');
+export function Histogram({ games, statKey, line, avgValue, showTotal, unit, tip = skaterTip, showSlot = false }) {
   const [hover, setHover] = useState(null);
   // The bars share the pane's width (a slot per game, 28px at the least, scrolling beyond that).
   const box = useRef(null);
@@ -80,7 +83,7 @@ export function Histogram({ games, statKey, line, avgValue, showTotal, unit, tip
     return () => ro?.disconnect();
   }, []);
   const n = games.length;
-  const padL = 30; const padR = 70; const padB = 36; const padT = 18; const H = 230;
+  const padL = 30; const padR = 70; const padB = showSlot ? 50 : 36; const padT = 18; const H = showSlot ? 244 : 230;
   const slot = Math.max(28, Math.min(120, Math.floor((width - padL - padR) / Math.max(n, 1))));
   const W = padL + n * slot + padR;
   const totalKey = statKey === 'sog' ? 'icf' : null;
@@ -125,6 +128,7 @@ export function Histogram({ games, statKey, line, avgValue, showTotal, unit, tip
                   <>
                     <text x={x + bw / 2} y={H - padB + 14} className="nhlx-hist-x" textAnchor="middle">{g.venue === 'H' ? 'vs' : '@'} {g.opp}</text>
                     <text x={x + bw / 2} y={H - padB + 27} className="nhlx-hist-x nhlx-hist-date" textAnchor="middle">{mdy(g.date)}</text>
+                    {showSlot && slotOf(g) ? <text x={x + bw / 2} y={H - padB + 41} className="nhlx-hist-x nhlx-hist-slot" textAnchor="middle">{slotOf(g)}</text> : null}
                   </>
                 )}
               </g>
