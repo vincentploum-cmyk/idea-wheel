@@ -64,8 +64,9 @@ export function RateTile({ label, hit, active, onClick, disabled }) {
  * Per-game columns against the line (`tip(game)` → [head, detail] words the hover; the skater's by default), drawn PropFinder's way: a flat bar per game, green
  * over the line and red under, the value inside, shot attempts (iCF) as an outline when
  * "Total shots" is on, the average as a line with its pill at the right. `showSlot`: the position and line he played that
- * night under each bar ("C2", `slotOf`), the card's H2H graph (Vincent, 2026-12-16: "When we see the h2h per player can
- * we also display the position he played during those games?").
+ * night under each bar ("C2", `slotOf`), on every split of the player card's graph (Vincent, 2026-12-16: "When we see the
+ * h2h per player can we also display the position he played during those games?", then "show the positions under the
+ * graph for the others L10, L10 etc as well"); the goalie card leaves it off.
  */
 export const slotOf = (g) => (g?.pos ? `${g.pos}${g.line ? g.line : ''}` : '');
 export function Histogram({ games, statKey, line, avgValue, showTotal, unit, tip = skaterTip, showSlot = false }) {
@@ -128,9 +129,10 @@ export function Histogram({ games, statKey, line, avgValue, showTotal, unit, tip
                   <>
                     <text x={x + bw / 2} y={H - padB + 14} className="nhlx-hist-x" textAnchor="middle">{g.venue === 'H' ? 'vs' : '@'} {g.opp}</text>
                     <text x={x + bw / 2} y={H - padB + 27} className="nhlx-hist-x nhlx-hist-date" textAnchor="middle">{mdy(g.date)}</text>
-                    {showSlot && slotOf(g) ? <text x={x + bw / 2} y={H - padB + 41} className="nhlx-hist-x nhlx-hist-slot" textAnchor="middle">{slotOf(g)}</text> : null}
                   </>
                 )}
+                {/* The slot fits a 28px column, so every bar carries it, even where the opponent and date skip one. */}
+                {showSlot && slotOf(g) ? <text x={x + bw / 2} y={H - padB + 41} className="nhlx-hist-x nhlx-hist-slot" textAnchor="middle">{slotOf(g)}</text> : null}
               </g>
             );
           })}

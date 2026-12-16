@@ -218,7 +218,7 @@ function Card({ req, onClose }) {
                 </div>
 
                 {games.length ? (
-                  <Histogram games={games} statKey={statKey} line={line} avgValue={graphAvg} showTotal={showTotal} unit={def[2]} showSlot={span === 'h2h'} />
+                  <Histogram games={games} statKey={statKey} line={line} avgValue={graphAvg} showTotal={showTotal} unit={def[2]} showSlot />
                 ) : (
                   <div className="nhlx-empty">{span === 'h2h' ? `No stored games vs ${req.opp} yet.` : 'No stored games for this player yet.'}</div>
                 )}

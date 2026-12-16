@@ -1331,9 +1331,10 @@
   box score, the last-lineup fill and the card find him, and `slotOnSnapshot` prefers the entry placed in the lineup; a
   player a real lineup leaves out reads "RW · not in the lineup"), market tabs carrying the hit rate for the pressed split, the Over + line block, the
   per-game bar graph (green over / red under, iCF outline with "Total shots", the average pill),
-  the split tiles ('25-'26, H2H, Home/Away, L5, L10, L20; press one to draw its games; the H2H graph prints under each
-  bar the position and line he played that night, "C2", `showSlot` / `slotOf` in `card-parts.jsx`, Vincent 2026-12-16:
-  "When we see the h2h per player can we also display the position he played during those games?"), the splits
+  the split tiles ('25-'26, H2H, Home/Away, L5, L10, L20; press one to draw its games; every split's graph prints under
+  each bar the position and line he played that night, "C2", on every bar however narrow, `showSlot` / `slotOf` in
+  `card-parts.jsx`, Vincent 2026-12-16: "When we see the h2h per player can we also display the position he played during
+  those games?", then "show the positions under the graph for the others L10, L10 etc as well"), the splits
   table, and on the right the opponent's "Defense Allowed" panel (`DefenseAllowed` in
   `components/nhl/pf-ui.jsx`: Year / Range / Position dropdowns, per game ↔ total, rank-tinted
   cells, the by-position rows) fed by `defense` in the player payload (`propfinderDefenseTabs`), and under it the
