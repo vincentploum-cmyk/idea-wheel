@@ -6,7 +6,7 @@ import { headshotUrl } from '@/lib/nba/espn';
 import { tierBoard, ladderBoard, withEveryone, matchupOf, NBA_BOARDS } from '@/lib/picks/boards';
 import { Matchup } from '@/components/picks/Boards';
 import { AllowedTable, windowsOf, tableFor, windowLabel, zoneTone, envPos as envPosOf } from './NbaCourt';
-import { NbaPlayerCardProvider, useNbaPlayerCard, WoEdgeTag } from './NbaPlayerCard';
+import { NbaPlayerCardProvider, useNbaPlayerCard, WoEdgeTag, PosEdgeTag } from './NbaPlayerCard';
 
 // The NBA page laid out as the NFL's (Vincent, 2026-11-01: "for nba, I need the same layout as nfl with as addition the
 // propfinder tables for each game when clicking on the game"): the night's games as a sportsbook lists them, each opening
@@ -62,6 +62,8 @@ export function tierRows(board, shuffles, market, gameId = null) {
   const spot = new Map();
   // His priced line of the stat with the widest without-teammates edge (board.js WO_EDGE), for the row's "w/o edge" tag.
   const wo = new Map();
+  // His priced line of the stat with the widest edge at tonight's position (lib/nba/position-edge.js), for the "at SF edge" tag.
+  const pe = new Map();
   // His Q1 read for the stat (lib/nba/quarter.js, put on the board by boardFor): the row's Q1 badge.
   const q1 = new Map();
   // Played last night (board.js `b2b`): the row's B2B tag (docs/audits/2026-11-24-nba-top10.md: the list's marks land less often then).
@@ -71,13 +73,15 @@ export function tierRows(board, shuffles, market, gameId = null) {
     if (p.b2b) b2b.add(`${t}|${p.key}`);
     if (p.q1?.[market]) q1.set(`${t}|${p.key}`, p.q1[market]);
     for (const x of p.plays || []) {
-      const e = x.market === market ? x.without?.edge : null;
-      if (!e) continue;
-      const k = `${t}|${p.key}`; const prev = wo.get(k);
-      if (!prev || e.gap > prev.gap) wo.set(k, { ...e, line: x.line, side: x.side, names: x.without.names || [] });
+      if (x.market !== market) continue;
+      const k = `${t}|${p.key}`;
+      const e = x.without?.edge;
+      if (e && (!wo.get(k) || e.gap > wo.get(k).gap)) wo.set(k, { ...e, line: x.line, side: x.side, names: x.without.names || [] });
+      const at = x.posEdge;
+      if (at && (!pe.get(k) || at.gap > pe.get(k).gap)) pe.set(k, { ...at, line: x.line, side: x.side });
     }
   }
-  return rows.map((r) => ({ ...r, envPos: spot.get(`${r.team}|${r.key}`) || null, woEdge: wo.get(`${r.team}|${r.key}`) || null, q1: q1.get(`${r.team}|${r.key}`) || null, b2b: b2b.has(`${r.team}|${r.key}`), matchup: matchupOf(board, { ...r, market: r.market || market }) })).sort((a, b) => (b.proj ?? -1) - (a.proj ?? -1) || a.player.localeCompare(b.player));
+  return rows.map((r) => ({ ...r, envPos: spot.get(`${r.team}|${r.key}`) || null, woEdge: wo.get(`${r.team}|${r.key}`) || null, posEdge: pe.get(`${r.team}|${r.key}`) || null, q1: q1.get(`${r.team}|${r.key}`) || null, b2b: b2b.has(`${r.team}|${r.key}`), matchup: matchupOf(board, { ...r, market: r.market || market }) })).sort((a, b) => (b.proj ?? -1) - (a.proj ?? -1) || a.player.localeCompare(b.player));
 }
 
 function Who({ r, game = false, onOpen }) {
@@ -93,6 +97,7 @@ function Who({ r, game = false, onOpen }) {
           {r.b2b ? <> · <span className="ir-health is-b2b" title={B2B_NOTE[r.market] || B2B_NOTE.pts}>B2B</span></> : null}
           {r.caveat && r.health !== 'DTD' ? <span className="ir-bd-role is-role">{r.caveat}</span> : null}
           {r.woEdge ? <WoEdgeTag e={r.woEdge} /> : null}
+          {r.posEdge ? <PosEdgeTag e={r.posEdge} /> : null}
         </small>
       </span>
     </div>

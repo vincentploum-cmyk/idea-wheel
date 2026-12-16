@@ -8,7 +8,7 @@ import { headshotUrl } from '@/lib/nba/espn';
 import { fmtOdds } from '@/lib/nfl/odds';
 import { boardRead, windowRead, blendText, recipeText, recipeOf, dampText, pullText, reachText, lineupText } from '@/lib/picks/projection';
 import { asStated } from '@/lib/picks/calibration';
-import { ladderValue, fmtEv } from '@/lib/picks/value';
+import { ladderValue, fmtEv, sensibleRungs } from '@/lib/picks/value';
 import { POS_TABS, atPosition, vsPositionSummary, profileText, LIKE_RULE } from '@/lib/nba/vs-position-pure';
 
 // The NBA player card, laid out as the NHL card (components/nhl/PlayerCard.jsx): the top bar
@@ -58,13 +58,27 @@ export function hitRate(games, market, line) {
 }
 
 /** The games a split draws from a player's logs (newest first): l5 / l10 / l20 / season / h2h / venue. */
-export function splitGames(games, span, { season, opp, venue, withoutIds = null }) {
+export function splitGames(games, span, { season, opp, venue, withoutIds = null, nights = null, pos = null }) {
+  // "at SF": his games this season at the position he plays tonight, placed by their nights (`nights` from the part=vs request).
+  if (span === 'pos') return pos && nights ? games.filter((g) => nights[g.day || g.date]?.pos === pos) : [];
   // "w/o": his games without the key teammates out tonight (the ids from /api/nba/player).
   if (span === 'without') { const ids = withoutIds instanceof Set ? withoutIds : new Set((withoutIds || []).map(String)); return games.filter((g) => g.gameId != null && ids.has(String(g.gameId))); }
   if (span === 'h2h') return games.filter((g) => g.opp === opp);
   if (span === 'venue') return games.filter((g) => (venue === 'H' ? g.home === true || g.home === 1 : g.home === false || g.home === 0));
   if (span === 'season') { const szn = games.filter((g) => g.season === season); return szn.length >= SEASON_MIN ? szn : games.slice(0, 82); }
   return games.slice(0, Number(span.slice(1)));
+}
+
+/**
+ * "at SF edge o8.5 · 78% vs 52%": his record this season at the position he plays tonight against the price's chance, when it
+ * beats it by 10 points over 8 games or more and beats his record at his other spots (`posEdge` on the play,
+ * lib/nba/position-edge.js POS_EDGE; Vincent, 2026-12-16: "I need to see directly if a certain player performed well on that
+ * position"). The w/o edge's green look, beside it under the player.
+ */
+export function PosEdgeTag({ e }) {
+  const side = e.side === 'under' ? 'u' : e.side === 'yes' ? '' : 'o';
+  const title = `At ${e.pos} this season he cleared ${side}${e.line} in ${e.hits} of ${e.n} games (${pct(e.rate)}); at his other spots ${e.other.hits} of ${e.other.n} (${pct(e.other.rate)}). The book’s price says ${pct(e.implied)}. A flag, not in the board’s chance: this season about half of such a gap has held.`;
+  return <span className="ir-bd-role is-wo" title={title}>at {e.pos} edge {side}{e.line} · {pct(e.rate)} vs {pct(e.implied)}</span>;
 }
 
 /** "w/o edge o5.5 · 76% vs 58%": his record without tonight's absent teammates against the price's chance (board.js WO_EDGE). */
@@ -349,8 +363,11 @@ function Card({ req, date, onClose }) {
   const without = data?.without?.gameIds?.length ? data.without : null;
   // The stat's lines whose record without tonight's absent teammates beats the price (board.js WO_EDGE), the widest first.
   const woEdges = plays.filter((x) => x.market === market && x.without?.edge).sort((a, b) => b.without.edge.gap - a.without.edge.gap).slice(0, 3);
-  const splits = [['l5', 'L5'], ['l10', 'L10'], ['l20', 'L20'], ['season', seasonLabel], ...(opp ? [['h2h', `vs ${opp}`]] : []), ...(venue ? [['venue', venue === 'H' ? 'Home' : 'Away']] : []), ...(without ? [['without', `w/o ${without.names.join(' + ')}`]] : [])];
-  const splitCtx = { season, opp, venue, withoutIds: without?.gameIds || null };
+  const posEdges = plays.filter((x) => x.market === market && x.posEdge).sort((a, b) => b.posEdge.gap - a.posEdge.gap).slice(0, 3);
+  // The position he plays tonight (the board's spot, else his slot, else his roster position): the "at SF" split once the nights land.
+  const posTonight = [bp?.envPos, bp?.slot, data?.player?.pos ?? req.player?.pos].map((x) => String(x || '').toUpperCase()).map((v) => (v === 'G' ? 'SG' : v === 'F' ? 'SF' : v)).find((v) => POSITIONS.includes(v)) || null;
+  const splits = [['l5', 'L5'], ['l10', 'L10'], ['l20', 'L20'], ['season', seasonLabel], ...(nights && posTonight ? [['pos', `at ${posTonight}`]] : []), ...(opp ? [['h2h', `vs ${opp}`]] : []), ...(venue ? [['venue', venue === 'H' ? 'Home' : 'Away']] : []), ...(without ? [['without', `w/o ${without.names.join(' + ')}`]] : [])];
+  const splitCtx = { season, opp, venue, withoutIds: without?.gameIds || null, nights, pos: posTonight };
   const spanGames = splitGames(games, span, splitCtx);
   // The attempts behind the made count over the pressed split: "3PA 6.2 a game · 34%" (made over attempted, the games that carry attempts).
   const attChip = (() => {
@@ -456,18 +473,18 @@ function Card({ req, date, onClose }) {
             {(bp?.ladders?.[market] || []).length ? (
               <div className="ir-pc-ladder" aria-label="Ladder">
                 {/* Every rung with the value of the over at its price (lib/picks/value.js ladderValue), the best-EV rung ringed when it beats its price: the brief's level 3, which rung to take. */}
-                {(() => { const vals = new Map(ladderValue(bp.ladders[market], 'over').map((v) => [v.line, v])); return bp.ladders[market].map((r) => {
+                {(() => { const shown = sensibleRungs(bp.ladders[market], { keep: line }); const vals = new Map(ladderValue(shown, 'over').map((v) => [v.line, v])); return shown.map((r) => {
                   const tone = r.p >= 0.55 ? 'soft' : r.p < 0.35 ? 'tough' : 'mid';
                   const v = vals.get(r.line);
                   return <button key={r.line} type="button" className={`ir-ladder-rung is-${tone}${r.main ? ' is-main' : ''}${r.line === line ? ' is-active' : ''}${v?.best ? ' is-best' : ''}${v?.ev != null ? (v.ev > 0 ? ' is-value' : ' is-novalue') : ''}`} onClick={() => setLines({ ...lines, [market]: r.line })} title={`o${r.line}: ${pct(r.p)} tonight = ${rungMix(r)} (${pct(r.emp)}: L5 ${pct(r.rates.l5)} · L10 ${pct(r.rates.l10)} · season ${pct(r.rates.season)}, ${r.rates.n} games)${r.odds != null ? ` · ${fmtOdds(r.odds)} · EV ${fmtEv(v?.ev)} a unit${v?.best ? ' · the best value on the ladder' : ''}` : ` · break-even ${r.fair}`}${r.main ? ' · the book’s main line' : ''}${asStated(r.raw)}${readNote(r)}`}><b>o{r.line}</b><i>{pct(r.p)}</i><small>{r.odds != null ? fmtOdds(r.odds) : r.fair}</small>{v?.ev != null ? <em>{fmtEv(v.ev)}</em> : null}</button>;
                 }); })()}
               </div>
             ) : null}
-            {!data && !err ? <div className="nhlx-empty">Loading the logs…</div> : spanGames.length ? <Bars games={spanGames} market={market} line={line} unit={STAT_LABEL[market] || market} showAtt={showAtt} nights={nights} /> : <div className="nhlx-empty">{span === 'h2h' ? `No logged games vs ${opp}.` : 'No logged games for this player yet.'}</div>}
+            {!data && !err ? <div className="nhlx-empty">Loading the logs…</div> : spanGames.length ? <Bars games={spanGames} market={market} line={line} unit={STAT_LABEL[market] || market} showAtt={showAtt} nights={nights} /> : <div className="nhlx-empty">{span === 'h2h' ? `No logged games vs ${opp}.` : span === 'pos' ? `No game at ${posTonight} this season yet.` : 'No logged games for this player yet.'}</div>}
             <div className="nhlx-rates">
               {splits.map(([k, label]) => <RateTile key={k} label={label} hit={hitRate(splitGames(games, k, splitCtx), market, line)} active={span === k} onClick={() => setSpan(k)} />)}
             </div>
-            {woEdges.length ? <p className="ir-pc-woedge">{woEdges.map((x) => <WoEdgeTag key={x.id} e={{ ...x.without.edge, line: x.line, side: x.side, names: x.without.names || [] }} />)}</p> : null}
+            {woEdges.length || posEdges.length ? <p className="ir-pc-woedge">{woEdges.map((x) => <WoEdgeTag key={x.id} e={{ ...x.without.edge, line: x.line, side: x.side, names: x.without.names || [] }} />)}{posEdges.map((x) => <PosEdgeTag key={`pos-${x.id}`} e={{ ...x.posEdge, line: x.line, side: x.side }} />)}</p> : null}
             {without ? <p className="nhlx-auto-meta ir-pc-without">{withoutText(without)}</p> : null}
             <div className="nhlx-pfd-wrap nhlx-pc-stats">
               <table className="nhlx-pfd-table">

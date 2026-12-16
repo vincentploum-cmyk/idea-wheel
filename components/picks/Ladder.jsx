@@ -1,7 +1,7 @@
 'use client';
 
 import { fmtOdds } from '@/lib/nfl/odds';
-import { ladderValue, fmtEv } from '@/lib/picks/value';
+import { ladderValue, fmtEv, sensibleRungs } from '@/lib/picks/value';
 
 // The alternate-line ladder of a play with the value of every rung (the brief of 2026-10-31, level 3: "Books expose
 // every rung; your job is to say WHICH one"): per rung the line, the board's chance of clearing it, the book's price
@@ -12,7 +12,8 @@ import { ladderValue, fmtEv } from '@/lib/picks/value';
 const pct = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 
 export default function Ladder({ rungs, side = 'over', unit = '', label = '', line = null, onPick = null, compact = false }) {
-  const rows = ladderValue(rungs, side);
+  // Only the rungs worth reading: priced -300 to +400, the main line and the picked one whatever theirs (sensibleRungs).
+  const rows = ladderValue(sensibleRungs(rungs, { side, keep: line }), side);
   if (!rows.length) return <small className="ir-nfl-none">No ladder for this market.</small>;
   const best = rows.find((r) => r.best) || null;
   const mark = side === 'under' || side === 'no' ? 'u' : 'o';

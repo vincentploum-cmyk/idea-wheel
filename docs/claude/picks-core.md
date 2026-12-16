@@ -39,7 +39,12 @@ config and keeps its own markets, teams, feeds and slate key:
   the chance, the projection against the line and the matchup; the market tabs, "Soft matchups only", the marginal rows
   dimmed with the floor they miss when the switch is on; a row opens the card on the NBA, the **ladder** button opens
   level 3 under the row — `Ladder.jsx`, the alternate lines with the board's chance, the price and the EV of every rung,
-  the best-EV rung ringed, the main line marked; the NBA card's rung buttons carry the same EV and ring). Level 2, the
+  the best-EV rung ringed, the main line marked; the NBA card's rung buttons carry the same EV and ring). **Only the rungs
+  worth reading** (Vincent, 2026-12-16, of a points ladder from o9.5 at -1730 to o49.5 at +6000: "keep only the most logical
+  ones, remove the extremes"): `sensibleRungs` in `value.js` keeps a rung priced from `LADDER_BAND` -300 to +400 (the book's
+  chance 75% to 20%; an unpriced rung by the board's chance in the same band), the main line and the picked line whatever
+  their price; the best-EV ring is picked among the rungs kept; the NBA card's line menu still lists every priced line.
+  `Ladder.jsx` and the NBA card's rungs both; `__tests__/ladder-band.test.js` (his screenshot's ladder: o17.5 to o28.5). Level 2, the
   games **folded to one line, closed by default**, in the overview's order (the NFL's `Board.jsx` `GameHead` +
   `GameSummary`, the NBA's `NbaGame.jsx` `GameFold`: the matchup, the tip, the leak badges, "N +EV", the top play with its
   EV, the score; Expand all / Collapse all; a Top Matchups card or the NBA head's dropdown opens one game alone); inside,
