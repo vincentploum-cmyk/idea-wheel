@@ -6,6 +6,7 @@
 // unchanged: when the local app changes, port the functions here (and the UI
 // pieces in NhlModel.jsx). Everything below is exported at the bottom.
 import * as XLSX from "xlsx";
+import { skaterPoints } from "../../lib/nhl-data/skater-points";
 
 // ─── POISSON ─────────────────────────────────────────────────────────────────
 
@@ -404,7 +405,7 @@ function parseMatchups(wbSeason, wbL5) {
     const l5Map = {};
     for (const sb of l5.skaterBlocks) {
       for (const p of sb.players) {
-        l5Map[p.name.toLowerCase()] = {
+        l5Map[normTeam(sb.team) + "|" + p.name.toLowerCase()] = {
           toi: p.toi,
           goals: p.goals,
           assists: p.assists,
@@ -445,7 +446,7 @@ function parseMatchups(wbSeason, wbL5) {
         ...sb,
         oppDef,
         players: sb.players.map((p) => {
-          const l5p = l5Map[p.name.toLowerCase()] || {};
+          const l5p = l5Map[normTeam(sb.team) + "|" + p.name.toLowerCase()] || {};
           return {
             ...p,
             iffSeason: p.iff,
@@ -5885,7 +5886,16 @@ function buildProjections(games, histData, playerHomeAway, lineupData, paceData)
         p2g = clamp(poissonAtLeast(lambdaGDisplay, 2), 0, 0.999);
         p3g = clamp(poissonAtLeast(lambdaGDisplay, 3), 0, 0.999);
 
+        // Apply once after the original point and goal ladders are complete.
+        // Keep the base pair for the scorecard and the old calibration experiment.
+        const pfPoints = skaterPoints(skater, isHome, p1p, p2p, p1g, p2g);
+        if (pfPoints?.pfPointsMode === "on") {
+          p1p = pfPoints.pfPoint1;
+          p2p = pfPoints.pfPoint2;
+        }
+
         results.push({
+          ...pfPoints,
           name: skater.name,
           team: block.team,
           pos: posKey,

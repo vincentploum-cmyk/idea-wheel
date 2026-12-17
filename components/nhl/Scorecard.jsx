@@ -117,7 +117,7 @@ export function P1pExperiment({ x }) {
   const better = (k, lower = true) => (x.base[k] == null || x.cal[k] == null ? null : (lower ? x.cal[k] < x.base[k] : x.cal[k] > x.base[k]) ? 'cal' : 'base');
   const bBrier = better('brier');
   const bLog = better('logLoss');
-  const rows = [['base', 'Model’s figure', 'p1p as buildProjections leaves it'], ['cal', 'Calibrated', 'sigmoid(−0.117 + 0.53 × logit p)']];
+  const rows = [['base', 'Model’s figure', 'original 1+ probability'], ['cal', 'Calibrated', 'sigmoid(−0.117 + 0.53 × logit p)']];
   return (
     <>
       <div className="nhlx-db-table-wrap">
@@ -512,7 +512,7 @@ export default function Scorecard() {
         <div>
           <div className="nhlx-today-date">Scorecard</div>
           <div className="nhlx-auto-sub">
-            {card ? `${card.slates} slate${card.slates === 1 ? '' : 's'} · ${card.games} game${card.games === 1 ? '' : 's'} · ${card.players} player-games graded · ${card.missing} projected skaters not in a box score · ${fmtDate(card.from)} – ${fmtDate(card.to)}` : busy ? 'Grading saved runs…' : ''}
+            {card ? `${card.slates} slate${card.slates === 1 ? '' : 's'} · ${card.games} game${card.games === 1 ? '' : 's'} · ${card.players} player-games graded · ${card.missing} projected skaters not in a box score${card.unverified ? ` · ${card.unverified} games without a verified start excluded` : ''} · ${fmtDate(card.from)} – ${fmtDate(card.to)}` : busy ? 'Grading saved runs…' : ''}
           </div>
         </div>
         <div className="nhlx-auto-actions">
@@ -548,6 +548,19 @@ export default function Scorecard() {
           </div>
           {market ? <Calibration market={market} /> : null}
 
+          {card.experiments?.points?.length > 0 && (
+            <>
+              <h3 className="nhlx-sc-h">Skater points <small>Same players and games. Lower Brier scores mean more accurate probabilities.</small></h3>
+              <div className="nhlx-sc-grid">
+                {card.experiments.points.map(({ min, base, fit }) => (
+                  <ScoreRows key={min} label={`${min}+ points`} rows={[
+                    [`Original · Brier ${base.brier.toFixed(4)}`, base],
+                    [`PropFinder fit · Brier ${fit.brier.toFixed(4)}`, fit],
+                  ]} />
+                ))}
+              </div>
+            </>
+          )}
           {card.experiments?.p1p ? (
             <>
               <h3 className="nhlx-sc-h">Experiment: 1+ point calibrated <small>the model’s 1+ point figure against the audit’s calibration, on the same player-games</small></h3>
