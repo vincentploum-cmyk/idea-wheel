@@ -329,6 +329,16 @@ now kept too (`nightPosMemo`, until a write under its date). The split tiles (L5
   37.9% of its assists, the league 33.7%) but adds nothing on top of the board's projection (assists at PG −0.36, z −1.4),
   the cell at his spot reads weaker than all positions, and the board as shipped beat every refit on Nov 24 – Dec 13: **the
   matchup stays on all positions** (with the position's last ten at ^0.18).
+  **The green lane, checked and not taken** (Vincent, 2026-12-17: "Can you see if the green lane is applicable for nba?", after
+  the NHL's shots lane shipped): a player whose opponent is top 10 of 30 at his night position (`positions.json`) on every cell of
+  the stat in PropFinder's Defensive Matchups as stored before the night (`propfinder-defensive-matchups.json`, from Nov 8),
+  against the scorecard's graded projections (`rows=1`), Nov 8 – Dec 16, 37 nights, 27,000 player-night markets. Over his own
+  average the lane is real but small (points PTS · 3PM · 3PA · FTM +4.6% against +0.6% for the rest; rebounds +1.7% against
+  −3.1%; the full lane PTS · REB · AST · 3PM · 3PA about +4%; assists and threes ~0) — the NHL's shots lane is +14% — and the
+  board's matchup already carries most of it: over the board, assists, threes and PRA nothing; points +3% to +5% but bench
+  players only (starters +0.1%, +1.1%); the full lane's rebounds +6.3% (z 1.7, both halves, starters too) on 231 nights, the one
+  to recheck; ~60 checks, none holding at z 2 in both halves and among starters. Against the book the lanes' main overs lose as
+  much as the rest (points −12% ROI against −9%, threes −18% against −13%; rebounds −9.5% against −14.5%). No term, no flag.
   Data: `GET /api/nba/player?key&date` → `playerFor` in `lib/picks/store.js` (the slate's PropFinder
   pull: his logs newest first, his props with their ladders, the game, the opponent's rows with ranks,
   `league` and `windows`); the plays ride in from the opener. The pull goes through RotoWire's lineup outs and the box
