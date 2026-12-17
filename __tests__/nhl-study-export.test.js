@@ -1,7 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import * as XLSX from 'xlsx';
 import { defenseBlocks, matchupWorkbooks } from '../lib/nhl-data/propfinder-api';
-import { parseMatchupWorkbook, slateExport } from '../lib/nhl-data/study-export';
+import { parseMatchupWorkbook, slateExport, seasonRanksOf } from '../lib/nhl-data/study-export';
 import { TEAMS, PLAYERS } from './fixtures/propfinder-api';
 
 // The study export reads back the matchup workbooks the daily pull stores (built here the same way).
@@ -23,6 +23,17 @@ describe('study export', () => {
     // The two workbooks carry the same defense block once.
     expect(out.defense.filter((d) => d.team === 'PHI' && d.pos === 'D')).toHaveLength(1);
     expect(out.props.skaters[0]).toEqual({ name: 'Sidney Crosby', team: 'PIT', pos: 'C', sog: { lines: [] }, goal: null });
+  });
+  test('the season ranks per team and position, for the nightly grading\'s green shots lane', () => {
+    const { defense } = parseMatchupWorkbook(reread(books.season.wb));
+    const def = defenseBlocks(TEAMS, { season: 2025 });
+    const ranks = seasonRanksOf(defense);
+    expect(Object.keys(ranks).sort()).toEqual(['PHI', 'PIT']);
+    expect(Object.keys(ranks.PHI)).toEqual(['All', 'LW', 'C', 'RW', 'D']);
+    for (const k of ['g', 'sog', 'icf', 'iff', 'iscf']) expect(ranks.PHI.D[k]).toBe(def.ranks.PHI.D[k] ?? null);
+    // a block for another window is not the season table
+    expect(seasonRanksOf([{ team: 'PHI', window: 'Last 10 Games', pos: 'D', sogRank: 1 }])).toEqual({});
+    expect(seasonRanksOf(null)).toEqual({});
   });
   test('missing files give an empty date, not an error', () => {
     expect(slateExport('2026-10-01', {})).toEqual({ date: '2026-10-01', defense: [], skaters: [], props: null });

@@ -218,6 +218,18 @@ describe('scorecard: the study read', () => {
     expect(read10({ id: 1, team: 'EDM', opp: 'CGY', venue: 'H', pos: 'G' })).toBeNull();
     expect(() => study.at('2026-10-09')).toThrow();
   });
+  test('reads the green shots lane off that night\'s PropFinder season table, as the board does', () => {
+    const { isShotLane } = require('../lib/nhl-data/picks-pure');
+    const rows = [];
+    for (let k = 1; k <= 9; k += 1) rows.push(row(`2026-10-0${k}`, 400 + k, 7, 'EDM', 'CGY', 'H', 'C', 3, 0, 6, 2, 19), row(`2026-10-0${k}`, 400 + k, 8, 'CGY', 'EDM', 'A', 'C', 2, 0, 4, 1, 17));
+    const green = { CGY: { C: { g: 20, sog: 2, icf: 3, iff: 3, iscf: 4 } } };
+    const at = (lanes, line) => studyRead(rows, 2026).at('2026-10-12', lanes)({ id: 7, team: 'EDM', opp: 'CGY', venue: 'H', pos: 'C', line });
+    expect(isShotLane(green.CGY.C)).toBe(true);
+    expect(at(green, 1).lamS / at(null, 1).lamS).toBeCloseTo(1.04, 2);
+    expect(at(green, 1).lamG).toBe(at(null, 1).lamG);
+    expect(at(green, 3)).toEqual(at(null, 3));
+    expect(at({ CGY: { C: { sog: 2, icf: 3, iff: 15, iscf: 4 } } }, 1)).toEqual(at(null, 1));
+  });
 });
 
 describe('scorecard: the predicted scores graded', () => {

@@ -392,7 +392,25 @@
   allowed a game over the league's, to the power 0.63, its games shrunk to the league at games / (games + 5), and 0.53
   off the cell's 0.687: `TEAM_SHOTS_FIT`; shots only; Vincent: "no just 2 and 3"; the cell alone had skaters against the
   tightest fifth of cells shooting 1.18× the formula, `docs/audits/2026-11-13-nhl-formula-refit.md`; `picks.js` and the
-  scorecard's `studyRead` pass it, without it the formula is as it was); **since 2026-12-04 the goals read is refitted on this season alone**
+  scorecard's `studyRead` pass it, without it the formula is as it was); **since 2026-12-17 two shots rules ride on top**
+  (Vincent, after Connelly, Lehkonen 8 SOG and Gauthier 8 SOG against green lanes: "Yes build the shots/ goals fixes to
+  improve the accuracy"; every scenario on this season's graded games was found on one half and checked on the other):
+  the **green shots lane** (`SHOT_LANE`, `isShotLane`): a line 1–2 forward whose opponent is top 11 (rank 1 = allows the
+  most) on all four shots cells of **PropFinder's season table at his position** (Shots/G, ICF/G, IFF/G, iSCF/G) reads
+  ×1.04 shots — `picks.js` reads it off the side's season tab (`seasonDefenseTab`, this season's only), the scorecard's
+  `studyRead` off that night's stored workbook (`seasonLanes` → `data/slates/<date>/season.xlsx`, `seasonRanksOf` in
+  `study-export.js`), so the History tab and the calibration grade what the board printed. Fitted as a term over the
+  board's read (Oct 20 – Nov 17: 469 lane games took 2.39 SOG against 2.32 → 2.41, 3+ 42.2% against 39.7% → 41.8%;
+  Nov 18 – Dec 16: 543 games, 2.25 against 2.19 → 2.28, 3+ 38.9% against 36.9% → 38.9%; about 22% of line 1–2 forward
+  games). Lines 3–4 and D showed nothing; the full six-cell lane lifted goals about +30% over his own average, but a goals
+  term on top of the read did not hold out of sample, so goals are as they were; L5 lanes are noise; the form chips predict
+  nothing. The **shooting D** (`D_SHOOTER`): a D the read puts at 1.6+ shots no longer takes the opponent team's cut below
+  neutral (the team part of `TEAM_SHOTS_FIT`; a loose team still lifts him) and reads ×1.05 — at 1.6+ against a team
+  allowing few shots he was read 1.94 and took 2.25 (the cut put him at 0.85 of his own average; he shot 0.99 of it);
+  learned on one half and scored on the other, deviance −5.3 / −7.9, the D 1.6+ read 1.98 → 2.12 (took 2.10) and 1.97 →
+  2.10 (took 2.11). Forwards showed nothing beyond chance across ~30,000 checks (8 found, about 9 expected); a gradient-boosted
+  model was worse than the read out of sample. Both studies read PropFinder's pre-game tables (the study export) and the
+  stored scorecard rows, Oct 20 – Dec 16; **since 2026-12-04 the goals read is refitted on this season alone**
   (`GOALS_FIT`; Vincent, after NYR's 10 on SJS with Miller at 27% and Zibanejad at 23%: "our predictions are off ... I knew they
   would have a higher than normal chance against SJS who has been terrible lately", and "I don't care about last season"): his
   goals (shrunk as before), chances and shots a game, his minutes (last five and season), his power-play shots a game (`ppSog` in

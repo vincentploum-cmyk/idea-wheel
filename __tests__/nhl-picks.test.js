@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { studyWeight, studyWeightGoals, blendRates, shotRate, curWeight, project, TEAM_SHOTS_FIT, GOALS_FIT, LEAGUE_PP_SOG, fromModel, blendProjection, formOf, isSoftThird, FORM, poissonAtLeast, shotsAtLeast, fairOdds, shotsAllowed, positionAllowed, isBackToBack, pickGame, notesFor, seasonYearOf, SHOTS_FLOOR, LEAGUE_POS, withActuals, hitOf } from '../lib/nhl-data/picks';
-import { roleTerm, onPowerPlayUnit, SHOT_ROLE_FIT, SLOT_TOI, SHOT_RATE_MIX, blockTerm, SHOT_BLOCK_FIT, usualLine, promotedGoalsBump, GOALS_PROMOTED } from '../lib/nhl-data/picks-pure';
+import { roleTerm, onPowerPlayUnit, SHOT_ROLE_FIT, SLOT_TOI, SHOT_RATE_MIX, blockTerm, SHOT_BLOCK_FIT, usualLine, promotedGoalsBump, GOALS_PROMOTED, SHOT_LANE, isShotLane, D_SHOOTER } from '../lib/nhl-data/picks-pure';
 
 const game = (sog, icf = sog * 1.8, g = 0.3, iscf = 1.5, toi = 17) => ({ sog, icf, g, iscf, toi });
 
@@ -141,6 +141,50 @@ describe('tonight’s picks', () => {
     expect(at(soft, avgTeam).lamS).toBeGreaterThan(at(LEAGUE_POS.C, avgTeam).lamS);
     expect(at(soft, avgTeam).lamS).toBeLessThan(at(soft, null).lamS);
     expect(TEAM_SHOTS_FIT).toEqual({ team: 0.63, cell: -0.53, k: 5 });
+  });
+  test('the green shots lane: x1.04 for a line 1-2 forward when all four shots cells are top 11 (SHOT_LANE, 2026-12-17)', () => {
+    expect(SHOT_LANE).toEqual({ mult: 1.04, rank: 11, lines: [1, 2], keys: ['sog', 'icf', 'iff', 'iscf'] });
+    // Lehkonen on Dec 16: Shots #2, ICF #3, IFF #3, iSCF #4
+    expect(isShotLane({ g: 20, sog: 2, icf: 3, iff: 3, iscf: 4 })).toBe(true);
+    expect(isShotLane({ sog: 11, icf: 11, iff: 11, iscf: 11 })).toBe(true);
+    expect(isShotLane({ sog: 2, icf: 3, iff: 12, iscf: 4 })).toBe(false);   // one cell out
+    expect(isShotLane({ sog: 2, icf: 3, iff: 3 })).toBe(false);             // a cell missing
+    expect(isShotLane(null)).toBe(false);
+    const r = { n: 20, sog: 2.5, icf: 4.6, g: 0.3, iscf: 2.2, toi: 18, toiL5: 18 };
+    const at = (pos, line, shotLane) => project(r, { home: true, oppPos: LEAGUE_POS[pos], pos, line, shotLane });
+    for (const pos of ['C', 'LW', 'RW']) {
+      for (const line of [1, 2]) {
+        const off = at(pos, line, false); const on = at(pos, line, true);
+        expect(on.lamS / off.lamS).toBeCloseTo(1.04, 2);
+        expect(on.p3).toBeGreaterThan(off.p3);
+        expect(on.lamG).toBe(off.lamG);   // goals as they were
+      }
+      expect(at(pos, 3, true)).toEqual(at(pos, 3, false));
+      expect(at(pos, null, true)).toEqual(at(pos, null, false));
+    }
+    expect(at('D', 1, true)).toEqual(at('D', 1, false));
+  });
+  test('the shooting D: at 1.6+ shots no team cut below neutral, and x1.05 (D_SHOOTER, 2026-12-17)', () => {
+    expect(D_SHOOTER).toEqual({ min: 1.6, mult: 1.05 });
+    const lg = 28;
+    const tight = { sog: 24, games: 30, league: lg }; const avg = { sog: lg, games: 30, league: lg }; const loose = { sog: 32, games: 30, league: lg };
+    const ratio = (t) => ((t.sog * t.games + lg * 5) / (t.games + 5)) / lg;
+    const shooter = { n: 30, sog: 2.4, icf: 5.2, g: 0.15, iscf: 1.0, toi: 23, toiL5: 23 };
+    const quiet = { n: 30, sog: 1.0, icf: 2.2, g: 0.05, iscf: 0.4, toi: 18, toiL5: 18 };
+    const at = (rates, oppTeam, pos = 'D') => project(rates, { home: true, oppPos: LEAGUE_POS[pos], pos, line: 1, oppTeam });
+    // the formula as it was, for the comparison: a skater read without the rule is the C read's shape; here, by hand
+    const base = at(shooter, avg).lamS / D_SHOOTER.mult;   // an average team: no team part, so only the x1.05
+    expect(base).toBeGreaterThan(D_SHOOTER.min);
+    // a tight team no longer cuts him: the same read as an average team
+    expect(at(shooter, tight).lamS).toBeCloseTo(at(shooter, avg).lamS, 1);
+    // a loose team still lifts him, at its usual 0.63 power, x1.05
+    expect(at(shooter, loose).lamS / at(shooter, avg).lamS).toBeCloseTo(Math.pow(ratio(loose), 0.63), 1);
+    // a D under 1.6: as it was, the tight team's cut kept and no x1.05
+    expect(at(quiet, tight).lamS / at(quiet, avg).lamS).toBeCloseTo(Math.pow(ratio(tight), 0.63), 1);
+    expect(at(quiet, avg).lamS).toBeLessThan(D_SHOOTER.min);
+    // forwards: as they were
+    const fwd = { n: 30, sog: 3.2, icf: 6.0, g: 0.3, iscf: 2.4, toi: 19, toiL5: 19 };
+    expect(at(fwd, tight, 'C').lamS / at(fwd, avg, 'C').lamS).toBeCloseTo(Math.pow(ratio(tight), 0.63), 1);
   });
   test('with a saved run the row carries the model’s own numbers, the study’s beside them', () => {
     const study = { lamS: 3.08, p3: 0.59, p4: 0.37, p1g: 0.4 };
