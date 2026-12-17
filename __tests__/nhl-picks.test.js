@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { studyWeight, studyWeightGoals, blendRates, shotRate, curWeight, project, TEAM_SHOTS_FIT, GOALS_FIT, LEAGUE_PP_SOG, fromModel, blendProjection, formOf, isSoftThird, FORM, poissonAtLeast, shotsAtLeast, fairOdds, shotsAllowed, positionAllowed, isBackToBack, pickGame, notesFor, seasonYearOf, SHOTS_FLOOR, LEAGUE_POS, withActuals, hitOf } from '../lib/nhl-data/picks';
-import { roleTerm, onPowerPlayUnit, SHOT_ROLE_FIT, SLOT_TOI, SHOT_RATE_MIX, blockTerm, SHOT_BLOCK_FIT, usualLine, promotedGoalsBump, GOALS_PROMOTED, SHOT_LANE, isShotLane, D_SHOOTER } from '../lib/nhl-data/picks-pure';
+import { roleTerm, onPowerPlayUnit, SHOT_ROLE_FIT, SLOT_TOI, SHOT_RATE_MIX, blockTerm, SHOT_BLOCK_FIT, usualLine, promotedGoalsBump, GOALS_PROMOTED, SHOT_LANE, isShotLane, D_SHOOTER, GOALS_SPIKE, goalsSpikeCut } from '../lib/nhl-data/picks-pure';
 
 const game = (sog, icf = sog * 1.8, g = 0.3, iscf = 1.5, toi = 17) => ({ sog, icf, g, iscf, toi });
 
@@ -185,6 +185,37 @@ describe('tonight’s picks', () => {
     // forwards: as they were
     const fwd = { n: 30, sog: 3.2, icf: 6.0, g: 0.3, iscf: 2.4, toi: 19, toiL5: 19 };
     expect(at(fwd, tight, 'C').lamS / at(fwd, avg, 'C').lamS).toBeCloseTo(Math.pow(ratio(tight), 0.63), 1);
+  });
+  test('the opponent\'s recent goal spike at his position trims his goals (GOALS_SPIKE, 2026-12-17)', () => {
+    expect(GOALS_SPIKE).toEqual({ games: 10, k: 0.02, cap: 1.6, b: -0.3 });
+    expect(goalsSpikeCut(null, 'C')).toBe(1);
+    expect(goalsSpikeCut({ goalsRecent: { C: 0.6 } }, 'C')).toBe(1);   // fewer lately: as it was
+    expect(goalsSpikeCut({ goalsRecent: { C: 1 } }, 'C')).toBe(1);
+    expect(goalsSpikeCut({ goalsRecent: { C: 1.3 } }, 'C')).toBeCloseTo(Math.pow(1.3, -0.3), 6);
+    expect(goalsSpikeCut({ goalsRecent: { C: 3 } }, 'C')).toBeCloseTo(Math.pow(1.6, -0.3), 6);   // held to 1.6
+    expect(goalsSpikeCut({ goalsRecent: { C: 1.3 } }, 'D')).toBe(1);   // another position's cell
+    // the table: goals a skater at the position over the team's last 10 games against its season, from its 10th game
+    const rows = [];
+    const add = (k, goalsAtC) => {
+      const d = `2026-10-${String(k + 1).padStart(2, '0')}`;
+      for (let i = 0; i < 4; i++) rows.push({ opp: 'SEA', gameId: 2026020000 + k, date: d, pos: 'C', sog: 2, g: i < goalsAtC ? 1 : 0, iscf: 1 });
+      for (let i = 0; i < 6; i++) rows.push({ opp: 'SEA', gameId: 2026020000 + k, date: d, pos: 'D', sog: 1, g: 0, iscf: 0 });
+    };
+    for (let k = 0; k < 10; k++) add(k, 0);
+    for (let k = 10; k < 20; k++) add(k, 1);
+    const t = shotsAllowed(rows).teams.SEA;
+    // season: 10 goals over 80 C skater-games (0.125); last 10: 10 over 40 (0.25)
+    expect(t.goalsRecent.C).toBeCloseTo((0.25 + 0.02) / (0.125 + 0.02), 3);
+    expect(t.goalsRecent.D).toBe(1);
+    expect(shotsAllowed(rows.filter((r) => r.gameId < 2026020009)).teams.SEA.goalsRecent).toBeUndefined();   // nine games: none
+    // through the read: goals trimmed by the cut, shots untouched
+    const r = { n: 20, sog: 2.5, icf: 4.6, g: 0.3, iscf: 2.2, toi: 18, toiL5: 18 };
+    const lg = 28;
+    const at = (goalsRecent) => project(r, { home: true, oppPos: LEAGUE_POS.C, pos: 'C', line: 2, oppTeam: { sog: lg, games: 20, league: lg, goalsRecent } });
+    expect(at({ C: 1.5 }).lamG / at(null).lamG).toBeCloseTo(Math.pow(1.5, -0.3), 1);
+    expect(at({ C: 1.5 }).p1g).toBeLessThan(at(null).p1g);
+    expect(at({ C: 1.5 }).lamS).toBe(at(null).lamS);
+    expect(at({ C: 0.7 })).toEqual(at(null));
   });
   test('with a saved run the row carries the model’s own numbers, the study’s beside them', () => {
     const study = { lamS: 3.08, p3: 0.59, p4: 0.37, p1g: 0.4 };

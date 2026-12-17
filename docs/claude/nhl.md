@@ -819,7 +819,7 @@
   +1.1); goals one-sided — where it gave his position 30%+ more goals lately the read said 15.1% and 12.2% scored (1,194
   games, −15% / −17% / −23% over three windows; D 8.2% / 4.5%, line 3-4 F 14.8% / 11.5%, line 1-2 F 26.3% / 25.0%), where
   30%+ fewer, 16.2% / 16.5%. × (that ratio, held 1 .. 1.6) ^ −0.3 on the goals read saved −4.0 / −3.0 / −3.5 (Nov 30 on) and
-  moved 2% of chances 2+ points (15.1% → 13.8%). Proposed to Vincent, not built.
+  moved 2% of chances 2+ points (15.1% → 13.8%). Built the same day ("Build the goals fix"): see the goals spike below.
 - **The accuracy check on the History tab** (`lib/nhl-data/accuracy-pure.js`, `accuracy` on the scorecard, stored with the
   season build at `data/scorecard/accuracy.json`; `AccuracyCheck` in `Scorecard.jsx`; Vincent, 2026-12-09: "These are things
   you should see earlier and suggest to me"). The board's read (`row.study`, now carrying his `cur` / `base` / `n` shots
@@ -866,6 +866,16 @@
   other half. The season's table in its place helped one half only; goals allowed (L15 or season) did not help. Shots do
   not read it. SEA on 2026-12-08 (16% over): 1.06x, Stenberg 27% -> about 30%. Said wrong in chat first ("second-most",
   from a table rebuilt off the box scores): the site's PropFinder table had SEA #1, the most.
+- **The goals spike cut** (`GOALS_SPIKE`, `goalsSpikeCut` in `picks-pure.js`; Vincent, 2026-12-17: "Build the goals fix",
+  after the last-10 recheck in "Recent form"). `shotsAllowed` now carries each team's `goalsRecent[pos]` (C, LW, RW, D), from
+  its 10th game: (goals a skater at the position over its last 10 games + 0.02) / (the same over its season + 0.02), the
+  stored box scores, this season's; `picks.js` and the scorecard's `studyRead` pass it on `oppTeam`. Where it is over 1 the
+  goals read takes × (ratio, held to 1.6) ^ −0.3; at 1 or under, nothing (the "30%+ fewer" side read right: 16.2% / 16.5%).
+  Shots untouched. Why one-sided and why −0.3: a team giving a position 30%+ more goals lately was read 15.1% and gave 12.2%
+  (1,194 games, Oct 20 – Dec 16); the fitted exponent was −0.73 on one half and −0.34 on the other, −0.3 saved Poisson
+  deviance on both (−3.0 / −4.0) and walk-forward from Nov 10 (−6.0). The cut is at most 0.87 (ratio 1.6). SEA on
+  2026-12-16: C 1.108 (× 0.970), RW 1.435 (× 0.897), D 1.466 (× 0.892), LW 0.55 (none). The ratios agree with the study's on
+  all 384 team-position cells. The goal calibration refits on the next season grade, so the board's % stays honest.
 - **The edge over the book, graded** (`lib/nhl-data/skater-props.js`, `prop-lines.js`, `edge-pure.js`, `edge.js`; Vincent,
   2026-10-31: "run that edge audit for shots and goals" — no skater price had ever been stored, so nothing could be graded
   against the book; the goalies' saves lines were the only prices read). **The book's lines on the skaters**: the pull reads
