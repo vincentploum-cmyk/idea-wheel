@@ -339,6 +339,13 @@ now kept too (`nightPosMemo`, until a write under its date). The split tiles (L5
   players only (starters +0.1%, +1.1%); the full lane's rebounds +6.3% (z 1.7, both halves, starters too) on 231 nights, the one
   to recheck; ~60 checks, none holding at z 2 in both halves and among starters. Against the book the lanes' main overs lose as
   much as the rest (points −12% ROI against −9%, threes −18% against −13%; rebounds −9.5% against −14.5%). No term, no flag.
+  **The rebounds lane against every book** (Vincent, same day: "Check the rebounds lane for nba against the book lines";
+  `book-lines.json`, the latest snapshot before the first tip, Nov 24 – Dec 16, 21 nights, 1,819 player-nights): the
+  consensus line's over at the best book lost in the lane too (rebounds cell top 10 −6.5%, the rest −12.1%; top 5 −15.5%; the
+  full lane −7.7%), the halves disagree (−2% / −11%), and on the lines priced both ways the lane's over landed 44.6% against a
+  fair 49.1% (the rest 43.4% / 49.0%); the plus-money ladder rungs lost in every band but one (+3% at +350 – +600, 108 rungs).
+  Not a bet. Seen beside it: the **unders** of the lines priced both ways landed 56.2% at the consensus price, +9.1% on 378
+  (+5.4% / +11.7% by half; lines 4.5+ +15.8% on 209, 0.5 – 3.5 +0.8%); lane or not alike. 21 nights; not acted on.
   Data: `GET /api/nba/player?key&date` → `playerFor` in `lib/picks/store.js` (the slate's PropFinder
   pull: his logs newest first, his props with their ladders, the game, the opponent's rows with ranks,
   `league` and `windows`); the plays ride in from the opener. The pull goes through RotoWire's lineup outs and the box
