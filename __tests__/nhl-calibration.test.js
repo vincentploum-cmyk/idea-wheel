@@ -67,6 +67,22 @@ describe('calibration: the fit', () => {
     expect(calibrationFits(cal, { w: 0, wG: 1 })).toBe(true);
     expect(calibrationFits(cal, { w: 0.5, wG: 1 })).toBe(false);
   });
+
+  test('the board’s fit skips the games without a study read: the run’s λ alone is another read', () => {
+    const r = rng(5); const rows = [];
+    for (let i = 0; i < 4000; i++) {
+      const studyG = 0.05 + 0.6 * r();
+      rows.push({ lamS: 2, lamG: studyG, studyS: 2, studyG, sog: 2, g: r() < 1 - Math.exp(-studyG) ? 1 : 0 });   // the study's read is right
+    }
+    // The preseason and first games: the run's λ alone, high, on nights that rarely score.
+    for (let i = 0; i < 1000; i++) rows.push({ lamS: 2, lamG: 0.6, studyS: null, studyG: null, sog: 2, g: r() < 0.1 ? 1 : 0 });
+    const cal = calibrationOf(rows, { w: 1, wG: 1 });
+    expect(cal.reads.board.g[1].n).toBe(4000);
+    expect(cal.reads.board.g[1].b).toBeGreaterThan(0.85);
+    expect(calibrate(cal.reads.board.g[1], 0.45)).toBeGreaterThan(0.4);   // a 45% read still prints about 45%
+    // At a weight of 0 the board is the run's λ: every game counts.
+    expect(calibrationOf(rows, { w: 0, wG: 0 }).reads.board.g[1].n).toBe(5000);
+  });
 });
 
 describe('calibration: on the board and the shuffle', () => {

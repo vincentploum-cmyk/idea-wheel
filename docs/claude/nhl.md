@@ -646,7 +646,20 @@
   shuffle, whose rows carry the fits (`row.cal`) so `chanceAt` / `readAt` print the board's read calibrated (every other
   "Read from" as its Poisson tail; `raw` on the read for the hover). Learned again by every season-range `buildScorecard`
   (`saveCalibration` beside `saveBestRead`: the History tab's first grade, the morning refresh), never rewritten
-  unchanged. Hover a chance on Best bets or the shuffle for the figure as stated.
+  unchanged. Hover a chance on Best bets or the shuffle for the figure as stated. **The board's fit counts only the games
+  with a study read** wherever the board weighs the study (`calibrationOf`'s `usable`; Vincent, 2026-12-17, after Lehkonen
+  32% and Gauthier 30% printed to score against his 47% / 53% of games, and "the green lane effect is real"). The preseason
+  and a skater's first four games have no study read and fell back to the run's λ alone, 3,238 of the 18,228 games fitted
+  on Dec 16: they bent the board's goal fit to a −0.65, b 0.65 while the study's own fit was a −0.02, b 1.00, so every goal
+  chance on a study read printed squeezed. Graded on the printed `goalBoard` (Dec 2–15, 3,089): printed 24% landed 32%,
+  printed 30% landed 42%, on both halves; top-6 forwards in a full green lane (the rebuilt L15 lane) scored 33% printed
+  24%; season 0.5+ goals-a-game skaters 36% printed 26%. Refitted without them (Oct 13 – Dec 15 export): goal a −0.025,
+  b 1.00; by the new print 9 / 20 / 29 / 38 / 49% against 9 / 20 / 28 / 40 / 47% scored; Dec 16 Lehkonen 32 → 45%,
+  Gauthier 30 → 43%, Eichel 28 → 38%, depth forwards unchanged; 3+ SOG moves at most 1.6 points (the shots fits were
+  the study's already). The weights' walk-forward (`usableFor`) already needed both λ. A board row without a study read
+  now prints its run λ through the study-games fit (about 12 a night; the run read them 5.9% for a goal, 9.1% scored).
+  The goal % beating the anytime price has not paid (stored prices Dec 2–15: 3+ points over, 126 bets, −6.9%; 5+, 44,
+  −8.6%): the fix makes the chance honest, not a new goal edge.
 - **The shots read is a plain average of three rates** (`SHOT_RATE_MIX`, `SLOT_SHOTS`, `shotRate` in `picks-pure.js`, read by
   `project`'s λ shots; `line` is passed by `picks.js` and the scorecard's `studyRead`; Vincent, 2026-12-07 / 08, a week of cards
   far under FanDuel's prices — Nelson 34% against +130, Werenski 49% against −156 — then Burakovsky posted on Ottawa's first
