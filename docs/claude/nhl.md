@@ -810,6 +810,16 @@
   1.59 / 1.52 / 1.55); hot shots L5 beat it Dec 3 - 12 (1.57 against 1.45) and not the window before (1.43 against 1.46).
   Carlsson's own going in pointed down: last 5 shots 1.20 (season 1.62), attempts 3.00 (3.62), on net 60% (66%), no goal,
   no PP shot, 18.0 minutes (19.5).
+  **Rechecked 2026-12-17 on the read with the lane and the shooting D** (Vincent: "check if the average shots/ goals over the
+  last 10 games have an impact on the prediction", from the Matchups tab's "Cs vs SEA" table; the scorecard's `rows=1`,
+  13,351 graded games Oct 20 – Dec 16, `own10` / `own10G` / `ownSeason`): his last 10 adds nothing. Last 10 20%+ over his
+  season read 1.35 and took 1.35, 20%+ under read 1.39 and took 1.35; by goals in his last 10, 0 said 8.9% scored 8.8%, 4+
+  29.1% / 29.0%; a last-10 term held out saved −1.0 / −1.9 shots deviance on 7,000 games (b −0.05, pulling *down*) and lost
+  +0.2 / +0.2 on goals. The opponent's last 10 at his position against its season (stored box scores): shots nothing (+0.8 /
+  +1.1); goals one-sided — where it gave his position 30%+ more goals lately the read said 15.1% and 12.2% scored (1,194
+  games, −15% / −17% / −23% over three windows; D 8.2% / 4.5%, line 3-4 F 14.8% / 11.5%, line 1-2 F 26.3% / 25.0%), where
+  30%+ fewer, 16.2% / 16.5%. × (that ratio, held 1 .. 1.6) ^ −0.3 on the goals read saved −4.0 / −3.0 / −3.5 (Nov 30 on) and
+  moved 2% of chances 2+ points (15.1% → 13.8%). Proposed to Vincent, not built.
 - **The accuracy check on the History tab** (`lib/nhl-data/accuracy-pure.js`, `accuracy` on the scorecard, stored with the
   season build at `data/scorecard/accuracy.json`; `AccuracyCheck` in `Scorecard.jsx`; Vincent, 2026-12-09: "These are things
   you should see earlier and suggest to me"). The board's read (`row.study`, now carrying his `cur` / `base` / `n` shots
