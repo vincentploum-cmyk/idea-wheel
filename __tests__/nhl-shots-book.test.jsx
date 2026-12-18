@@ -23,6 +23,8 @@ const hughes = { line: 2, odds: -137, underOdds: null, book: 'PrizePicks', price
   { line: 3.5, odds: 310, underOdds: null, book: 'Fanatics', books: 3, main: false, prices: [{ book: 'Fanatics', odds: 310 }, { book: 'DraftKings', odds: 280 }] },
   { line: 4.5, odds: 750, underOdds: null, book: 'Fanatics', books: 3, main: false },
 ] };
+// The same ladder with FanDuel pricing the o3.5 too (+300).
+const fd4 = { ...hughes, line: 2.5, odds: 132, book: 'FanDuel', lines: hughes.lines.map((l) => (l.line === 3.5 ? { ...l, odds: 300, book: 'FanDuel', prices: [{ book: 'FanDuel', odds: 300 }] } : l)) };
 const item = (points, side, price, sportsbook, extra = {}) => ({ market: 'Player Shots on Goal', categoryMapping: 'Skater', sportsbook, selectionLine: side, points, price, ...extra });
 
 describe('the main shots line is a sportsbook’s (pickMain / bookMain)', () => {
@@ -60,12 +62,15 @@ describe('the 3+ and 4+ prices (priceAtShots / shotsPriceRead)', () => {
   test('the o2.5 and o3.5 rungs, a pick’em figure never', () => {
     const book = { sog: hughes };
     expect(priceAtShots(book, 3)).toEqual({ odds: 132, book: 'FanDuel' });
-    expect(priceAtShots(book, 4)).toEqual({ odds: 310, book: 'Fanatics' });
+    // o3.5 at Fanatics +310 and DraftKings +280, no FanDuel price: none (Vincent, 2026-12-18: "FanDuel only").
+    expect(priceAtShots(book, 4)).toBe(null);
     expect(shotsPriceRead(book, 3, 0.47)).toEqual({ odds: 132, book: 'FanDuel', implied: 0.431, edge: 0.039 });
-    expect(shotsPriceRead(book, 4, 0.24)).toEqual({ odds: 310, book: 'Fanatics', implied: 0.244, edge: -0.004 });
-    // A rung only a pick'em product prices, or a pick'em main line at 2.5: no price, unless a sportsbook sits in its prices.
+    expect(shotsPriceRead(book, 4, 0.24)).toBe(null);
+    expect(shotsPriceRead({ sog: fd4 }, 4, 0.24)).toEqual({ odds: 300, book: 'FanDuel', implied: 0.25, edge: -0.01 });
+    // A rung only a pick'em product prices, or a pick'em main line at 2.5: no price, unless FanDuel sits in its prices.
     expect(priceAtShots({ sog: { line: 2.5, odds: -120, book: 'PrizePicks', lines: [{ line: 2.5, odds: -120, book: 'Underdog' }] } }, 3)).toBe(null);
-    expect(priceAtShots({ sog: { line: 2.5, odds: -120, book: 'Underdog', prices: [{ book: 'Underdog', odds: -120 }, { book: 'Caesars', odds: -130 }] } }, 3)).toEqual({ odds: -130, book: 'Caesars' });
+    expect(priceAtShots({ sog: { line: 2.5, odds: -120, book: 'Underdog', prices: [{ book: 'Underdog', odds: -120 }, { book: 'Caesars', odds: -130 }] } }, 3)).toBe(null);
+    expect(priceAtShots({ sog: { line: 2.5, odds: -120, book: 'Underdog', prices: [{ book: 'Underdog', odds: -120 }, { book: 'Caesars', odds: -130 }, { book: 'FanDuel', odds: -135 }] } }, 3)).toEqual({ odds: -135, book: 'FanDuel' });
     expect(shotsPriceRead(null, 3, 0.5)).toBe(null);
     expect([bookShort('FanDuel'), bookShort('Fanatics'), bookShort('DraftKings'), bookShort('Hard Rock')]).toEqual(['FD', 'FAN', 'DK', 'Hard Rock']);
   });
@@ -80,14 +85,16 @@ describe('Best bets’ Book 3+ and Book 4+ cells', () => {
     expect(html).toContain('>Book 4+</th>');
     expect(html).not.toContain('>Book</th>');
     expect(html).toMatch(/<td class="is-num nhlx-pk-book is-edge"[^>]*><b>FD \+132<\/b><small>\+4% edge<\/small><\/td>/);
-    expect(html).toMatch(/<td class="is-num nhlx-pk-book is-noedge"[^>]*><b>FAN \+310<\/b><small>0% edge<\/small><\/td>/);
+    expect(html).not.toContain('FAN +310');   // Fanatics' o3.5: no FanDuel price, none
     expect(html).toContain('<b>FD -110</b><small>-5% edge</small>');
-    expect(html).toContain('No sportsbook price on over 3.5 shots yet');
+    expect((html.match(/title="No FanDuel price on over 3\.5 shots"/g) || []).length).toBe(2);
+    const fdHtml = renderToStaticMarkup(<SoftSpotsTable rows={[row({ book: { sog: { ...fd4, mark: 3 } } })]} />);
+    expect(fdHtml).toMatch(/<td class="is-num nhlx-pk-book is-noedge"[^>]*><b>FD \+300<\/b><small>-1% edge<\/small><\/td>/);
   });
   test('graded at its own height once the game is in: 3 shots hit 3+ and miss 4+', () => {
-    const html = renderToStaticMarkup(<SoftSpotsTable rows={[row({ actual: { sog: 3, g: 0 }, book: { sog: { ...hughes, line: 2.5, odds: 132, book: 'FanDuel', mark: 3 } } })]} />);
+    const html = renderToStaticMarkup(<SoftSpotsTable rows={[row({ actual: { sog: 3, g: 0 }, book: { sog: { ...fd4, mark: 3 } } })]} />);
     expect(html).toMatch(/nhlx-pk-book is-edge is-hit"[^>]*><b>FD \+132/);
-    expect(html).toMatch(/nhlx-pk-book is-noedge is-miss"[^>]*><b>FAN \+310/);
+    expect(html).toMatch(/nhlx-pk-book is-noedge is-miss"[^>]*><b>FD \+300/);
   });
   test('his last five beside the book (Vincent, 2026-12-18): shots a game over five games, a dash before the fifth', () => {
     const html = renderToStaticMarkup(<SoftSpotsTable rows={[row({ heat: { games: 5, sogL5: 2.6 } }), row({ id: 2, name: 'New Callup', heat: { games: 3, sogL5: 4 } })]} />);

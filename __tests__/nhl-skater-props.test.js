@@ -48,7 +48,10 @@ describe('the skaters’ lines off PropFinder’s players', () => {
   test('skaterPropFor: by name, the NHL spelling against PropFinder’s; the surname on the team as the fallback; the file path per slate', () => {
     const props = skaterPropsOf([mcdavid, legacy], { teamOf: (p) => p.team?.abbreviation || p.team?.code });
     expect(skaterPropFor(props, 'Connor McDavid', 'EDM')).toMatchObject({ name: 'Connor McDavid', sog: { line: 2.5 }, goal: { odds: 100 } });
-    expect(skaterPropFor(props, 'L. Draisaitl', 'EDM')).toMatchObject({ name: 'Leon Draisaitl' });
+    // Draisaitl's lines are BetMGM's alone: FanDuel only (Vincent, 2026-12-18), so none; the surname fallback on a FanDuel copy.
+    expect(skaterPropFor(props, 'Leon Draisaitl', 'EDM')).toBeNull();
+    const fdProps = { skaters: props.skaters.map((s) => (s.name === 'Leon Draisaitl' ? { ...s, sog: { ...s.sog, book: 'FanDuel', underBook: 'FanDuel', lines: s.sog.lines.map((l) => ({ ...l, book: 'FanDuel', underBook: 'FanDuel' })) }, goal: { ...s.goal, book: 'FanDuel' } } : s)) };
+    expect(skaterPropFor(fdProps, 'L. Draisaitl', 'EDM')).toMatchObject({ name: 'Leon Draisaitl', sog: { line: 3.5, odds: -105, underOdds: -115, book: 'FanDuel' }, goal: { odds: 120, book: 'FanDuel' } });
     expect(skaterPropFor(props, 'Connor McDavid', 'CGY')).toBeNull();
     expect(skaterPropFor(props, 'Zach Hyman', 'EDM')).toBeNull();
     expect(skaterPropFor(null, 'Connor McDavid', 'EDM')).toBeNull();

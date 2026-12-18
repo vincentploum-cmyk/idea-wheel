@@ -39,8 +39,13 @@ describe('goalie props: the saves lines off PropFinder’s players', () => {
   });
   test('savesLineFor: the stored goalie by name, the NHL spelling against PropFinder’s; the surname on the team as the fallback', () => {
     const props = goalieSavesProps([hill, legacy, noLine], { teamOf: (p) => p.team?.abbreviation || p.team?.code });
-    expect(savesLineFor(props, { id: 1, name: 'Adin Hill' }, 'VGK')).toMatchObject({ line: 27.5, odds: -110, underOdds: -105, implied: 0.524, name: 'Adin Hill' });
-    expect(savesLineFor(props, { id: 2, name: 'C. Hellebuyck' }, 'WPG')).toMatchObject({ line: 25.5 });
+    // FanDuel's line alone (Vincent, 2026-12-18: "FanDuel only"): Hill's 27.5 over is FanDuel's, its under DraftKings', so
+    // no under; 24.5 and 30.5 are DraftKings' alone. Hellebuyck's line is BetMGM's: none.
+    expect(savesLineFor(props, { id: 1, name: 'Adin Hill' }, 'VGK')).toMatchObject({ line: 27.5, odds: -110, underOdds: null, book: 'FanDuel', implied: 0.524, name: 'Adin Hill' });
+    expect(savesLineFor(props, { id: 1, name: 'Adin Hill' }, 'VGK').lines.map((l) => l.line)).toEqual([27.5]);
+    expect(savesLineFor(props, { id: 2, name: 'C. Hellebuyck' }, 'WPG')).toBeNull();
+    const fd = goalieSavesProps([{ ...legacy, props: [{ ...legacy.props[0], book: 'FanDuel' }] }], { teamOf: (p) => p.team?.abbreviation || p.team?.code });
+    expect(savesLineFor(fd, { id: 2, name: 'C. Hellebuyck' }, 'WPG')).toMatchObject({ line: 25.5, odds: -120, underOdds: 100, book: 'FanDuel' });
     expect(savesLineFor(props, { id: 3, name: 'Carter Hart' }, 'VGK')).toBeNull();
     expect(savesLineFor(props, { id: 4, name: 'Logan Thompson' }, 'WSH')).toBeNull();
     expect(savesLineFor(null, { id: 1, name: 'Adin Hill' }, 'VGK')).toBeNull();

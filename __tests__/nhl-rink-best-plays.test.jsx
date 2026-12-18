@@ -39,7 +39,7 @@ test('Shots: the likeliest 3+ SOG, then the likeliest 4+ SOG, each with the odds
   // 4+: Larkin's 26% first (no o3.5 price), Suzuki's 24% against FanDuel +280 (26%).
   expect(row4.indexOf('<em>26%</em> +285')).toBeLessThan(row4.indexOf('<em>24%</em> +317'));
   expect(row4).toContain('<span class="nhlx-play-price">FD +280 · edge −2</span>');
-  expect(row4).toContain('no price yet');
+  expect(row4).toContain('no FD price');
   expect(html).not.toContain('Model’s plays');
 });
 
@@ -49,7 +49,7 @@ test('Goals: the likeliest to score, a play without a price says so', () => {
   expect(html).toContain('<em>32%</em> +213');
   expect(html).toContain('FD +200 · edge −1');
   expect(html).toContain('<em>12%</em> +733');
-  expect(html).toContain('no price yet');
+  expect(html).toContain('no FD price');
 });
 
 test('graded on the box score once the game is in', () => {

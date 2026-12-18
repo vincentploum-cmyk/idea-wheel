@@ -46,7 +46,7 @@ const stTitle = (c, stat) => {
 // mark with the price, the edge under it, green on an edge and ringed when the chance clears the market's reliable threshold
 // (the edge audit's verdict, `reliable` on the payload); once the game is stored, hit or miss at the book's mark.
 function BookCell({ b, stat, c, reliable }) {
-  if (!b) return <td className="is-num nhlx-pk-book"><small>—</small></td>;
+  if (!b) return <td className="is-num nhlx-pk-book" title="No FanDuel price"><small>—</small></td>;
   const mark = stat === 'sog' ? b.mark : 1;
   const hit = c.actual === undefined ? null : c.actual === null ? null : hitOf(c, stat, mark);
   const ok = reliable?.step != null && b.p != null && b.p >= reliable.step;
@@ -61,7 +61,7 @@ function BookCell({ b, stat, c, reliable }) {
 
 /**
  * Best bets' shots against the book, one cell a rung (Vincent, 2026-12-15: "Will I see the shot's edges per game on the
- * best bet view?"): over (min - 0.5) shots at FanDuel's price, else the best sportsbook's, never a pick'em figure
+ * best bet view?"): over (min - 0.5) shots at FanDuel's price, no other book's since 2026-12-18 (`fanDuelOnly`)
  * (`shotsPriceRead` in board-reads.js, the prices the strip above the rinks reads), and under it the edge: the board's
  * chance at min, as the table prints it, minus what the price implies. Green on an edge, red without; graded at min.
  */
@@ -69,7 +69,7 @@ const BOOK_RUNGS = [3, 4];
 function ShotsBookCell({ c, min, reliable }) {
   const p = min === 3 ? c.p3 : c.p4;
   const r = shotsPriceRead(c.book, min, p);
-  if (!r) return <td className="is-num nhlx-pk-book" title={`No sportsbook price on over ${min - 0.5} shots yet`}><small>—</small></td>;
+  if (!r) return <td className="is-num nhlx-pk-book" title={`No FanDuel price on over ${min - 0.5} shots`}><small>—</small></td>;
   const hit = c.actual == null ? null : hitOf(c, 'sog', min);
   const ok = reliable?.step != null && p != null && p >= reliable.step;
   const edgeText = r.edge == null ? '—' : `${r.edge > 0 ? '+' : ''}${Math.round(r.edge * 100)}% edge`;
@@ -80,7 +80,7 @@ function ShotsBookCell({ c, min, reliable }) {
     </td>
   );
 }
-const bookHead = (min) => <th key={min} className="is-num" title={`Over ${min - 0.5} shots (${min}+): the price, FanDuel’s first, else the best sportsbook’s (never a pick’em figure), and under it the edge: the board’s ${min}+ chance minus what the price implies`}>Book {min}+</th>;
+const bookHead = (min) => <th key={min} className="is-num" title={`Over ${min - 0.5} shots (${min}+): FanDuel’s price (no other book’s), and under it the edge: the board’s ${min}+ chance minus what the price implies`}>Book {min}+</th>;
 
 /**
  * His last five beside the book (Vincent, 2026-12-18: "I want to see if last 5 shot average is considered by the books

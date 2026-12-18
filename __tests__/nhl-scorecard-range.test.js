@@ -64,7 +64,8 @@ describe('the season build grades every night in its range', () => {
 
 describe('the edge audit reads the board as it prints now', () => {
   const cal = { reads: { board: { sog: { 3: { a: -0.28, b: 0.55 } }, g: { 1: { a: -0.1, b: 0.9 } } } } };
-  const prop = { sog: { line: 2.5, odds: -140, underOdds: 110, book: 'DraftKings', books: 2 }, goal: null };
+  // FanDuel's line: the audit grades FanDuel's prices alone (Vincent, 2026-12-18: "FanDuel only").
+  const prop = { sog: { line: 2.5, odds: -140, underOdds: 110, book: 'FanDuel', underBook: 'FanDuel', books: 2 }, goal: null };
   const priced = (date) => mockFiles.set(skaterPropsPath(date), { at: `${date}T15:00:00Z`, skaters: [{ key: 'evan bouchard', name: SKATER.name, team: 'EDM', ...prop }] });
 
   test('a run saved before 2026-11-27 is read at its λ as the model makes it now; its own figure stays `raw`', async () => {
@@ -90,5 +91,14 @@ describe('the edge audit reads the board as it prints now', () => {
     mockFiles.set(CALIBRATION_PATH, cal);
     const { rows } = await gradeRange({ from: '2026-11-28', to: '2026-11-28' });
     expect(rows[0].book.sog.p).toBe(bookRecord({ lamS: 3.3, lamG: 0.22, p3s: 0.64 }, prop, cal, { w: 0, wG: 1 }).sog.p);
+  });
+  test('another book’s line is no price: the row is graded without one', async () => {
+    const run = result({ lambdaS: 3.3, lambdaSRaw: 3.3, p3s: 0.64 });
+    night('2026-11-29', 1, { runs: 1, results: [run] });
+    mockFiles.set(skaterPropsPath('2026-11-29'), { at: '2026-11-29T15:00:00Z', skaters: [{ key: 'evan bouchard', name: SKATER.name, team: 'EDM', sog: { ...prop.sog, book: 'DraftKings', underBook: 'DraftKings' }, goal: null }] });
+    mockFiles.set(CALIBRATION_PATH, cal);
+    const { rows } = await gradeRange({ from: '2026-11-29', to: '2026-11-29' });
+    expect(rows).toHaveLength(1);
+    expect(rows[0].book).toBe(null);
   });
 });

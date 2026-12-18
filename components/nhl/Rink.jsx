@@ -247,7 +247,7 @@ function BestPlays({ side, metric, actualFor }) {
                 <span className="nhlx-play-meta">
                   <b>{shortName(pl.name)}<Flags c={pl} stat={pl.stat} /></b>
                   <span><em>{Math.round(pl.prob * 100)}%</em> {pl.fair}{pl.hit != null ? <> · <strong className="nhlx-play-got">{pl.got} {unit}</strong></> : pl.dnp ? <> · DNP</> : null}</span>
-                  <span className={`nhlx-play-price${pl.value ? ' is-value' : ''}`}>{pl.odds != null ? <>{bookShort(pl.book)} {fmtOdds(pl.odds)} · edge {signedPts(pl.edge)}</> : 'no price yet'}</span>
+                  <span className={`nhlx-play-price${pl.value ? ' is-value' : ''}`}>{pl.odds != null ? <>{bookShort(pl.book)} {fmtOdds(pl.odds)} · edge {signedPts(pl.edge)}</> : 'no FD price'}</span>
                 </span>
                 {pl.hit != null ? <i className={`nhlx-play-mark ${pl.hit ? 'is-hit' : 'is-miss'}`} aria-label={pl.hit ? 'hit' : 'miss'}>{pl.hit ? '✓' : '✗'}</i> : null}
               </button>

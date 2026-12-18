@@ -250,7 +250,7 @@
   `bestPlaysBySide` in `board-reads.js`, `side.best` on the slate route, `BestPlays` in `Rink.jsx`): under Shots the side's
   three likeliest 3+ SOG, under Goals its three likeliest 1+ G, on the chance Best bets prints (the picks payload's `all`
   rows), each with the odds that chance is worth (`fairOdds`) and the book's price on the same bet (the o2.5 rung for 3+,
-  FanDuel's first as `prop-lines.js` picks it, else the best book's; the anytime price for a goal, a pick'em figure never)
+  FanDuel's alone since 2026-12-18, "no FD price" without one — see "FanDuel only" below; the anytime price for a goal)
   and the edge in points, green (`is-value`) at 3+ points over the price (`BEST_PLAYS.value`; the plays that beat the price
   by 3+ points paid on the 2026-12-14 book check, under it they lost; books post a 3+ line on few skaters under 25% and
   rarely past +300); "no price yet" before the morning's pull; ringed on the ice; graded on the box score once the game
@@ -908,7 +908,7 @@
   **Book 3+ and Book 4+** (Vincent, 2026-12-15: "Will I see the shot's edges per game on the best bet view?", then "Yes
   build both"; until then one cell at the book's main line, so a skater whose main was o3.5 showed only his 4+, Tkachuk's
   FanDuel 3+ never): `ShotsBookCell`, the o2.5 and o3.5 prices as the strip above the rinks reads them (`shotsPriceRead` /
-  `priceAtShots` in `board-reads.js`: FanDuel's first, else the best sportsbook's, a pick'em figure never) against the
+  `priceAtShots` in `board-reads.js`: FanDuel's alone since 2026-12-18, "FanDuel only" below) against the
   table's own 3+ and 4+ ("FD +132" over "+4% edge"), graded at each height. On Dec 15 all 35 shots rows had both priced.
   **The book and his last five** (Vincent, 2026-12-18: "Can we display the l5 avg shots per player somewhere? I want to see
   if last 5 shot average is considered by the books when setting the odds"): both Shots tables carry an **L5** column after
@@ -962,6 +962,23 @@
   saves line (`saves[]`, over and under at `pLine`); finished games left out, the board's chance over the price only (the
   payload stays small), the biggest edge first. The record line above the table is the picks' `reliable` (the edge
   audit's lowest chance that has paid). The model's math is untouched.
+- **FanDuel only** (Vincent, 2026-12-18: "Rinzel is not +1000 on FD", from the 4+ row above CHI's rink, "FAN +1000 · edge
+  +5"; asked whether other books' prices should stay, labelled, or go: "FanDuel only"). Until then the read took FanDuel's
+  price when FanDuel priced the line, else the best sportsbook's (below, 2026-12-07), and PropFinder sends FanDuel's 4+
+  shots on 1–5% of skaters a night (Dec 8 – 18, morning and afternoon pulls alike: tonight 2 of 119 o3.5 lines, o4.5 none),
+  so the 4+ prices and edges were nearly all Fanatics', DraftKings' or Caesars' — usually the longest (Rinzel's o2.5:
+  Fanatics +350, FanDuel +263). Now every read is FanDuel's: `fanDuelOnly` / `fanDuelGoal` in `prop-lines.js` cut a stored
+  read to the lines FanDuel prices (its price off the line, else off `prices`), re-pick the main among them (`pickMain`),
+  and give null when FanDuel prices none; `skaterPropFor` (the board, Best bets, the strip, Mispriced, the player card and
+  the History tab's book check) and `savesLineFor` (the Saves table, the goalie card) read through them, and
+  `board-reads.js`'s `bookPrice` takes FanDuel's alone too (a payload built before). Without one: "no FD price" on the
+  strip, "No FanDuel price on over 3.5 shots" on a Book cell's hover. The stored file still keeps every book's.
+  **The under**: the file kept no book for an under, and the reader takes FanDuel's first, else the best — Adin Hill's test
+  line had FanDuel's over and DraftKings' under — so the pull stores `underBook` per line since this change, and a FanDuel
+  read keeps the under only when it is FanDuel's (none on a file stored before; the Mispriced tab's unders come back with
+  the next pull). Dec 18 at FanDuel only: 3+ priced on 89 of 122 (any book), 4+ on 2 of 119, the anytime goal on 276 of 296,
+  9 main lines moved to FanDuel's. The edge audit's `reliable` threshold is refitted on FanDuel's prices at the next season
+  grade.
 - **FanDuel's price, and Goal value** (Vincent, 2026-12-07: he took Parayko to score at +1300 on FanDuel, he scored
   twice, and the site had him at +600 from Hard Rock under a Goals table that starts at 35%). **The price read**
   (`propLinesOf` in `prop-lines.js`, so the saves lines too): FanDuel's when it prices the line (`PREFERRED_BOOK`), else

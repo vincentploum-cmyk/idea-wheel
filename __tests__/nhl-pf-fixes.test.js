@@ -56,7 +56,8 @@ describe('the injury file the pull stores', () => {
 });
 
 describe('skater props', () => {
-  const item = (market, points, side, price) => ({ market, categoryMapping: 'Skater', sportsbook: 'DraftKings', selectionLine: side, points, price });
+  // FanDuel's prices: the board reads no other book's (Vincent, 2026-12-18, `fanDuelOnly`).
+  const item = (market, points, side, price) => ({ market, categoryMapping: 'Skater', sportsbook: 'FanDuel', selectionLine: side, points, price });
   const luke = { id: 'l', name: 'Luke Hughes', positionGroup: 'D', positionAbbreviation: 'D', team: { code: 'NJD' }, odds: [item('Player Shots on Goal', 1.5, 'over', -160), item('Anytime Goal Scorer', 0.5, 'over', 700)] };
   const teamOf = (p) => p.team?.code;
   test('a pull without any item still says what the first skater carried', () => {
