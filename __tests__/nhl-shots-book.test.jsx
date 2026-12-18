@@ -89,4 +89,10 @@ describe('Best bets’ Book 3+ and Book 4+ cells', () => {
     expect(html).toMatch(/nhlx-pk-book is-edge is-hit"[^>]*><b>FD \+132/);
     expect(html).toMatch(/nhlx-pk-book is-noedge is-miss"[^>]*><b>FAN \+310/);
   });
+  test('his last five beside the book (Vincent, 2026-12-18): shots a game over five games, a dash before the fifth', () => {
+    const html = renderToStaticMarkup(<SoftSpotsTable rows={[row({ heat: { games: 5, sogL5: 2.6 } }), row({ id: 2, name: 'New Callup', heat: { games: 3, sogL5: 4 } })]} />);
+    expect(html).toMatch(/<th class="is-num nhlx-pk-l5" title="His shots a game over his last 5 games[^"]*">L5<\/th>/);
+    expect(html).toContain('<td class="is-num nhlx-pk-l5" title="2.6 shots a game over his last 5, 2.40 this season"><b>2.6</b><small>last 5</small></td>');
+    expect(html).toContain('<td class="is-num nhlx-pk-l5" title="Fewer than 5 games stored"><b>—</b><small>last 5</small></td>');
+  });
 });

@@ -492,7 +492,7 @@
   team's second goalie) and the stored game's goalie lines on `log.goalies`. **The profile's Saves row** reads his own
   percentage from three starts (the team's from ShotPropz until then), names him ("Montembeault likely · .908 over 7
   starts") and, once stored, the goalie who played and his line ("got Oettinger 30 of 33"). **Best bets' Saves table**
-  (`saves` on every board game in `picks.js`, `SavesTable` in `PicksPanel.jsx`, the third table of the grid): each side's
+  (`saves` on every board game in `picks.js`, `SavesTable` in `PicksPanel.jsx`, the third table of the grid, under Shots and Goals since 2026-12-18): each side's
   likely starter facing the shots his team is expected to allow × the 97% a starter faces × his save percentage = the
   projected saves (`savesRow` / `savesFrom`), the chance of 25 / 30 / 35 saves (`savesChance`: a normal around the
   projection, `SAVES_SD` = 6.8 saves) with the break-even price. **The shots read since 2026-11-08** (Vincent: "yes, fix
@@ -909,7 +909,22 @@
   build both"; until then one cell at the book's main line, so a skater whose main was o3.5 showed only his 4+, Tkachuk's
   FanDuel 3+ never): `ShotsBookCell`, the o2.5 and o3.5 prices as the strip above the rinks reads them (`shotsPriceRead` /
   `priceAtShots` in `board-reads.js`: FanDuel's first, else the best sportsbook's, a pick'em figure never) against the
-  table's own 3+ and 4+ ("FD +132" over "+4% edge"), graded at each height. On Dec 15 all 35 shots rows had both priced. **The
+  table's own 3+ and 4+ ("FD +132" over "+4% edge"), graded at each height. On Dec 15 all 35 shots rows had both priced.
+  **The book and his last five** (Vincent, 2026-12-18: "Can we display the l5 avg shots per player somewhere? I want to see
+  if last 5 shot average is considered by the books when setting the odds"): both Shots tables carry an **L5** column after
+  the skater (`L5Cell` in `PicksPanel.jsx`: `heat.sogL5`, his shots a game over his last five, a dash before his fifth
+  game; "season 2.17" under it, "last 5" in Soft spots, whose Rate column has the season). Checked the same day on the
+  site's stored prices (`data/propfinder/skater-props/<date>.json`, Dec 2 – 16, the sportsbooks' median over at the main
+  line, de-vigged against the under where quoted, 1,029 of 1,232) and the scorecard's `rows=1` (`own5`, `ownSeason`, `sog`):
+  the book's shots mean, read off its price, is 0.63 × log season + **0.014 × log L5** (se 0.010); with L10 too, 0.007 / 0.028
+  — the books set the line off the season. A last five 10%+ over his season moved the book's mean +1.3% over what the
+  season alone gave it, 10%+ under +1.0%, steady +0.3%. The games agree with the book: hot last fives got 1.96 against the
+  book's 1.96, cold 1.99 against 2.03, and the last five's own weight on the shots was 0.06 (se 0.06; the 13,351-game
+  recheck in "Recent form" found nothing either). Cold-L5 overs landed 45.1% against a fair 49.6% (z −1.9), but o1.5 42.2%
+  against 51.0% and o2.5 55.3% against 46.1%, and −0.6 / −1.8 by half: noise, no under play. **The grid moved with it**:
+  Shots and Goals side by side, Saves under them (`.nhlx-pk-grid.has-saves`); three across clipped 14 of 24 game tables by
+  4 – 91 px on a priced night at the page's 1360 px (Book 4+ and the Goals Book cut), L5 would have hidden Book 3+ as well.
+  On a phone the Shots table scrolls sideways to its Book columns, as it did before. **The
   audit** (`bookRecord` + `edgeReport`): the scorecard reads the slate's stored lines on every graded skater-game (only
   when stored before the game's puck drop, `props.at` against the positions file's start time) and grades the board's chance
   as the board prints it now — the λ at the board's weights (`readsOf`) through the calibration as it stands, the run's λ

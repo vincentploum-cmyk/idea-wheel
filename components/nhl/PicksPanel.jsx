@@ -82,6 +82,22 @@ function ShotsBookCell({ c, min, reliable }) {
 }
 const bookHead = (min) => <th key={min} className="is-num" title={`Over ${min - 0.5} shots (${min}+): the price, FanDuel’s first, else the best sportsbook’s (never a pick’em figure), and under it the edge: the board’s ${min}+ chance minus what the price implies`}>Book {min}+</th>;
 
+/**
+ * His last five beside the book (Vincent, 2026-12-18: "I want to see if last 5 shot average is considered by the books
+ * when setting the odds"): shots a game over his last five games (`heat.sogL5`, `formOf` in picks-pure.js; none before
+ * his fifth game), this season's rate under it where the table has no Rate column. Checked the same day on 1,232 priced
+ * lines (Dec 2 – 16): the book's shots line follows his season, not his last five, and his last five did not predict his
+ * shots either (docs/claude/nhl.md, "The book and his last five").
+ */
+const L5_TITLE = 'His shots a game over his last 5 games, this season’s under it. The book sets its shots line off the season: on 1,232 priced lines (Dec 2–16) the price moved about 1% with a hot or cold last five, and the last five did not predict his shots.';
+const l5Head = <th className="is-num nhlx-pk-l5" title={L5_TITLE}>L5</th>;
+function L5Cell({ c, season = true }) {
+  const l5 = c.heat?.games >= 5 && c.heat.sogL5 != null ? Number(c.heat.sogL5) : null;
+  const rate = c.rates?.sog != null ? Number(c.rates.sog) : null;
+  const title = l5 == null ? 'Fewer than 5 games stored' : `${l5.toFixed(1)} shots a game over his last 5${rate != null ? `, ${rate.toFixed(2)} this season` : ''}`;
+  return <td className="is-num nhlx-pk-l5" title={title}><b>{l5 == null ? '—' : l5.toFixed(1)}</b><small>{season ? (rate == null ? '' : `season ${rate.toFixed(2)}`) : 'last 5'}</small></td>;
+}
+
 /** Finished game: the skater's box-score figure for the table's stat. */
 function Got({ c, stat, unit }) {
   if (c.actual === undefined) return null;
@@ -194,6 +210,7 @@ function ShotsTable({ g, reliable = null }) {
         <thead>
           <tr>
             <th>Shots{g.shotsFallback ? <i className="nhlx-fg-rank"> nobody over 50%: best available</i> : null}</th>
+            {l5Head}
             <th className="is-num is-wide" title="2+ shots: the chance, and the break-even price under it">2+</th>
             <th className="is-num" title="3+ shots: the chance, and the break-even price under it">3+</th>
             <th className="is-num" title="4+ shots: the chance, and the break-even price under it">4+</th>
@@ -205,6 +222,7 @@ function ShotsTable({ g, reliable = null }) {
           {g.shots.map((c) => (
             <tr key={c.id} className={`${c.under ? 'is-under' : ''}${rowGrade(c, 'sog', 3)}`} title={[c.under ? 'Under the 50% floor for 3+ shots: listed to make three' : null, rowTitle(c, 'sog', 3, 'SOG'), stTitle(c, 'sog')].filter(Boolean).join(' · ') || undefined}>
               <Player c={c} stat="sog" />
+              <L5Cell c={c} />
               <Prob p={c.p2} raw={c.raw?.p2} wide hit={hitOf(c, 'sog', 2)} /><Prob p={c.p3} raw={c.raw?.p3} lead hit={hitOf(c, 'sog', 3)} /><Prob p={c.p4} raw={c.raw?.p4} hit={hitOf(c, 'sog', 4)} />
               {booked ? BOOK_RUNGS.map((m) => <ShotsBookCell key={m} c={c} min={m} reliable={reliable} />) : null}
               {g.final ? <Got c={c} stat="sog" unit="SOG" /> : null}
@@ -250,6 +268,7 @@ export function SoftSpotsTable({ rows, reliable = null }) {
               <th>Skater</th>
               <th title="The opponent's rank at his position for shots allowed, 1 = the most">Spot</th>
               <th className="is-num is-wide" title="His shots a game (this season, last season's before five games)">Rate</th>
+              {l5Head}
               <th className="is-num is-wide" title="2+ shots: the chance, and the break-even price under it">2+</th>
               <th className="is-num" title="3+ shots: the chance, and the break-even price under it">3+</th>
               <th className="is-num" title="4+ shots: the chance, and the break-even price under it">4+</th>
@@ -263,6 +282,7 @@ export function SoftSpotsTable({ rows, reliable = null }) {
                 <Player c={c} stat="sog" />
                 <td className="nhlx-pk-soft-spot" title={topSpotText(c, 'sog')}><b>#{c.softSpot.rank}</b><small>to {c.pos}</small></td>
                 <td className="is-num is-wide"><b>{c.rates?.sog != null ? Number(c.rates.sog).toFixed(2) : '—'}</b><small>a game</small></td>
+                <L5Cell c={c} season={false} />
                 <Prob p={c.p2} raw={c.raw?.p2} wide hit={hitOf(c, 'sog', 2)} /><Prob p={c.p3} raw={c.raw?.p3} lead hit={hitOf(c, 'sog', 3)} /><Prob p={c.p4} raw={c.raw?.p4} hit={hitOf(c, 'sog', 4)} />
                 {booked ? BOOK_RUNGS.map((m) => <ShotsBookCell key={m} c={c} min={m} reliable={reliable} />) : null}
                 {final ? (c.actual === undefined ? <td /> : <Got c={c} stat="sog" unit="SOG" />) : null}
