@@ -412,6 +412,22 @@ Four sections: the softest slot against the top shooter (and the slot's base rat
 yardstick); the lift by third of the slot table beside the position table; the slot cell on top of his own rate and
 the position cell (a Poisson fit, 2025-26 fitted, 2026-27 scored); the odd / even persistence of the cells.
 
+## NHL: the rink head's named skater under Goals (`nhl-named-slot.mjs`, `nhl_named_slot.py`)
+
+Vincent, 2026-12-17: "most to the LW1 · tonight Kakko" against CBJ at #3 in L15 Goals/G to LW, and Kakko scored; then
+Fiala at the LW2, PIT #1 at that slot. Unlike the by-line read above this one runs on the store, not public box scores:
+the season row files (`GET /api/nhl/data/store?path=data/rows/<season>.json`), the head rebuilt with the site's own
+`slotBoard` / `linesOf` and `storedWindowTables` off the rows before each date, then graded against the board's goals
+read and the stored prices on the scorecard's `?rows=1` export (five days a call; a season in one call passes Cloudflare's
+100 s) and, where stored, PropFinder's dated L15 tables (`data/propfinder/history/<date>/opponents-<pos>-l15-<year>.json`,
+saved as `<date>-<pos>-l15.json`). Report: `docs/audits/2026-12-17-nhl-named-slot-goals.md`.
+
+```bash
+node --import ./tools/audit/register.mjs tools/audit/nhl-named-slot.mjs --cur <store>/data/rows/20262027.json \
+  --prev <store>/data/rows/20252026.json --out .nhl-data/audit/out/named-slot.csv
+python3 -I tools/audit/nhl_named_slot.py --replay .nhl-data/audit/out/named-slot.csv --scorecard <chunks dir> --pf <pf dir>
+```
+
 ## NFL: the projections (`lib/nfl/projections.js` on `lib/nfl/picks.js`)
 
 ```bash

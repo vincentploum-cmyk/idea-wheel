@@ -876,6 +876,17 @@
   deviance on both (−3.0 / −4.0) and walk-forward from Nov 10 (−6.0). The cut is at most 0.87 (ratio 1.6). SEA on
   2026-12-16: C 1.108 (× 0.970), RW 1.435 (× 0.897), D 1.466 (× 0.892), LW 0.55 (none). The ratios agree with the study's on
   all 384 team-position cells. The goal calibration refits on the next season grade, so the board's % stays honest.
+- **The rink head's named skater, checked and left out** (Vincent, 2026-12-17, live: "most to the LW1 · tonight Kakko"
+  against CBJ at #3 in L15 Goals/G to LW, Kakko scored: "this is something I want to get tested"; then Fiala at the LW2,
+  PIT #1 at that slot; `docs/audits/2026-12-17-nhl-named-slot-goals.md`, `tools/audit/nhl-named-slot.mjs` +
+  `nhl_named_slot.py`). The head replayed leak-free with the site's code (`slotBoard` / `linesOf` off the rows before each
+  date, the L15 table rolled from the stored box scores, 91% top-5 agreement with PropFinder's dated tables) and graded
+  against the board's goals read (the scorecard's `studyG`). The named skater with his position top 5: 302 games, 29.5%
+  scored on a 28.6% read (+0.8 points, 95% range −4.1 to +5.8), ×0.86 before Nov 11 and ×1.17 after, by month ×0.93 /
+  ×1.16 / ×0.94; at a slot ranked #1 (Fiala's) 25.1% on 25.8% (219). The board already reads them at ~29% (first-liners
+  against a defense that gives their position goals); against the sportsbooks (Dec 7 on) 30.2% at 33.2% implied. No term,
+  no flag. It fires ~5 a night, so a real +3 points needs ~900 games: re-run the tool in late January before reading the
+  second half. Kakko: the board 14% (7 games), FanDuel +330; Fiala: 22%, +350.
 - **The edge over the book, graded** (`lib/nhl-data/skater-props.js`, `prop-lines.js`, `edge-pure.js`, `edge.js`; Vincent,
   2026-10-31: "run that edge audit for shots and goals" — no skater price had ever been stored, so nothing could be graded
   against the book; the goalies' saves lines were the only prices read). **The book's lines on the skaters**: the pull reads

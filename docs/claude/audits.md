@@ -433,3 +433,9 @@
   opponent's share at his spot adds nothing (assists −0.05, z −0.4; at PG −0.36, z −1.4; PGs against defenses in the top
   third by PG share −0.02 under the board), the cell at his spot reads weaker than all positions (+0.22 against +0.83), and
   no refit beat the board on Nov 24 – Dec 13. Rebounds the same. The number unchanged; the card reads nightly positions.
+- **The rink head's named skater under Goals** (`docs/audits/2026-12-17-nhl-named-slot-goals.md`, `tools/audit/nhl-named-slot.mjs`
+  + `nhl_named_slot.py`; Vincent, 2026-12-17, Kakko vs CBJ, then Fiala vs PIT): the skater the head names ("most to the LW1")
+  with the opponent's L15 Goals/G to his position in the top 5, replayed leak-free with the site's code and graded on the
+  board's goals read: 302 games, 29.5% on a 28.6% read, ×0.86 before Nov 11 and ×1.17 after, 30.2% at 33.2% implied on the
+  sportsbooks. Not built; re-run in late January. Found on the way: the stored goal and shots prices of Dec 2–6 are pick'em
+  and prediction-market figures (Underdog, Prophet X …), still counted by the History tab's edge grade.
