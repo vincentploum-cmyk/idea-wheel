@@ -520,3 +520,18 @@ python3 -I tools/audit/nfl_coverage.py .nhl-data/audit/nfl-pf/w09.json.gz
 `nba-audit.mjs`'s rows (with `espnId` and `venue` since 2026-11-01) for 2025-26 and 2026-27, joined in Python to ESPN's box
 scores and lines (`--raw`'s `games/` and `prior/games/`), fit and check the big-game models; `--big` on either replay grades
 the site's own `lib/nba/big.js` read. Written up in `docs/audits/2026-11-01-nba-big-games.md` (commands there).
+
+## Both leagues: the back-to-back (`tools/audit/b2b/`, `docs/audits/2026-12-20-b2b.md`)
+
+Reads the site's store only, through `/api/nhl/data/store` (the sync token in `NHL_SYNC_TOKEN`), never the scorecard
+route's whole season.
+
+```bash
+NHL_SYNC_TOKEN=... python3 -I tools/audit/b2b/pull.py .nhl-data/b2b        # rows, goalie rows, the runs, the NBA nights
+node --import ./tools/audit/register.mjs tools/audit/b2b/nhl_replay.mjs .nhl-data/b2b   # the study read, with / without its B2B term
+node --import ./tools/audit/register.mjs tools/audit/b2b/nhl_runs.mjs .nhl-data/b2b     # each slate's run joined to the box scores
+python3 -I tools/audit/b2b/nhl.py .nhl-data/b2b          # each skater against himself; the study read; team level
+python3 -I tools/audit/b2b/nhl_board.py .nhl-data/b2b    # the runs' reads on second nights; facing one; goalies
+python3 -I tools/audit/b2b/nhl_points.py .nhl-data/b2b   # a second-night factor on 1+ / 2+ points and 1+ goal, out of sample
+python3 -I tools/audit/b2b/nba_build.py .nhl-data/b2b && python3 -I tools/audit/b2b/nba.py .nhl-data/b2b
+```

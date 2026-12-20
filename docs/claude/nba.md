@@ -587,6 +587,12 @@ now kept too (`nightPosMemo`, until a write under its date). The split tiles (L5
   dated the slate itself, not tonight's opponent), and so does the scorecard's `asOf`, and the card's per-game bars. Open, his call: the assists chance
   × 0.82 odds on the second night (33 site nights: 369 → 358 misses, those rows 56% → 63%), points / rebounds likewise,
   hiding the thin column, a higher strong floor. `__tests__/nba-games.test.jsx`, `__tests__/played-last-night.test.js`.
+  **Rechecked on 58 nights, 2026-12-20** (Vincent: "Can you check if players perform worse if they are on a b2b?";
+  `docs/audits/2026-12-20-b2b.md`): against his own other nights a player who plays the second night does not do less (30+
+  minutes a game: minutes +1.5%, points +0.7% [−4, +5], rebounds +0.9%, assists +3.7%; starters alike), the bench takes
+  +11% minutes as the stars sit (DNP 4.9% against 1.3% for 30+ minutes, box scores only), and the pre-tip consensus lines'
+  overs land the same on second nights (points 53.2% / 53.3%). The strong-mark gap above was not re-graded (the boards
+  need the nights' PropFinder pulls); the 0.82 assists shift stays unmade and the hover keeps its figures.
 - **The projections graded, and the big nights explained** (Vincent, 2026-11-24: "focus on getting the numbers right in
   the first place" and "when a player hit well over his projection, we need to know why"; `docs/audits/2026-11-24-nba-projections.md`,
   `tools/audit/nba_overs.py` on the store's boards with their parts, `nba-store-top10.mjs` → store-parts.csv). The board beats

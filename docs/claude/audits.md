@@ -433,3 +433,15 @@
   opponent's share at his spot adds nothing (assists −0.05, z −0.4; at PG −0.36, z −1.4; PGs against defenses in the top
   third by PG share −0.02 under the board), the cell at his spot reads weaker than all positions (+0.22 against +0.83), and
   no refit beat the board on Nov 24 – Dec 13. Rebounds the same. The number unchanged; the card reads nightly positions.
+- The back-to-back, both leagues (`docs/audits/2026-12-20-b2b.md`, `tools/audit/b2b/`: `pull.py` → `nhl_replay.mjs` →
+  `nhl_runs.mjs` → `nhl.py` / `nhl_board.py` / `nhl_points.py`, `nba_build.py` → `nba.py`; Vincent, 2026-12-20: "Can you
+  check if players perform worse if they are on a b2b?"): the store only, this season. NHL, each skater against himself
+  (player fixed effects, 2,700 second-night skater-games): minutes +0.5%, shots −0.9%, goals −11%, points −10.5% [−18.7,
+  −1.2]; a team's goals −13%, shots −2%. Against the board's runs (75 slates) the second night lands 1+ point 0.88 [0.80,
+  0.96] of the rested ratio, goals 0.86, shots 0.97; the study's goals read (its −6.9% in) lands 0.98, its shots (−2.6% in)
+  1.03. A rate factor on the 1+ point (fitted 0.79 / 0.87 on each half) beat the read on the other half both ways (Brier
+  0.2016 → 0.2008, 0.2135 → 0.2079); 2+ points and the run's 1+ goal mixed. The second-night goalie faces +4.9% shots, saves
+  +5.7%, save % unchanged; the No. 1 starts 33% of second nights. NBA (58 nights): a player who plays does not do less
+  (30+ minutes: points +0.7% [−4, +5]; the bench +11% minutes as the stars sit, 4.9% DNP against 1.3%); the pre-tip lines'
+  overs land the same on second nights. Nothing changed; open for Vincent: 1+ point × rate 0.85 on the second night, the
+  saves read +5%.

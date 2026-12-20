@@ -1360,7 +1360,10 @@
   one stored file (a `.json` parsed, anything else as bytes); `data/config/` (the sync token's hash) is never served, a
   climbing path is refused (`checkKey`). The same day `authorize` began taking the sync token on **every GET** (the pages'
   reads: picks, defense, slate, reads, shuffle, player …); a write still needs `allowToken`. **A study starts from these,
-  never from a rebuilt table.** Test: `__tests__/nhl-store-route.test.js`.
+  never from a rebuilt table.** Test: `__tests__/nhl-store-route.test.js`. **Do not ask the live site for the whole season's
+  scorecard rows** (`/api/nhl/data/scorecard?rows=1` with no `from`): on 2026-12-20 it ran 79 s and the site answered 502 for
+  about a minute (restarted). Read the season's rows and saved runs through this route instead (`tools/audit/b2b/pull.py`:
+  `data/rows/<season>.json`, `data/goalie-rows/2026.json`, the newest run with results per slate).
 - Study export (`/api/nhl/data/study-export`, admin session or the sync token since 2026-12-06, read-only, `?from=&to=`; Vincent, 2026-11-24: "do the
   study for this season since you have pre game PropFinder data"): one JSON download of every stored slate's pre-game
   PropFinder reads, `lib/nhl-data/study-export.js` — the defense table by position (All / C / LW / RW / D, per-game
@@ -1431,6 +1434,12 @@
   rink head, the hover saying what it is worth (its skaters about −2.6%, `SHOTS_FIT.b2b`; on the road the skaters facing it
   about +3.7%, at home nothing steady: `docs/audits/2026-11-23-nhl-tired-defense.md`; the backup often starts). Colour
   only: the model's numbers are as before. `__tests__/nhl-b2b-badge.test.js`.
+  **Measured this season, 2026-12-20** (Vincent: "Can you check if players perform worse if they are on a b2b?";
+  `docs/audits/2026-12-20-b2b.md`): on the second night a skater keeps his minutes (+0.5%) and shots (−0.9% [−5.0, +3.2])
+  but scores less: points −10.5% [−18.7, −1.2], goals −11%, his team's goals −13% (each against his own other games). The
+  board's 1+ point (the run's, no rest term) lands 0.88 [0.80, 0.96] of the rested ratio; the 1+ G (the study's, `GOALS_FIT.b2b`
+  in) lands. The second-night goalie faces +4.9% shots (the saves read has no rest term). Open, his call: the 1+ point × rate
+  0.85 on the second night (out of sample better on both halves), the saves read +5%.
 - Team pages deep-link as `#teams/BUF` (`components/nhl/links.jsx`: `teamHref`, `teamFromHash`, `TeamLink`);
   every team logo / name on Matchups (game head, verdict heads, rink heads, PropFinder defense heads,
   skater-table heads) is a `TeamLink`, and picking a team on the Teams tab writes the hash.
