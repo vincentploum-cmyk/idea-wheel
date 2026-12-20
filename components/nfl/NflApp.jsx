@@ -12,6 +12,7 @@ import { NflMatchups, NflList, NflBigGames, NflTightEnds } from './NflBoards';
 import NflSources from './NflSources';
 import NflLeans from './NflLeans';
 import { BoardMispriced } from '@/components/picks/Mispriced';
+import { nflMispricedRows, NFL_MISPRICED_SKIP } from '@/lib/nfl/mispriced';
 import { labelOf as nflLabelOf } from '@/lib/nfl/markets';
 import NflPlayer from './NflPlayer';
 import PlayerSearch from '@/components/picks/PlayerSearch';
@@ -42,10 +43,11 @@ const TABS = [
 ];
 const LIST_TABS = [['matchups', null], ['lean', 'lean'], ['mispriced', 'mispriced'], ['tds', 'td'], ['passing', 'passing'], ['receiving', 'receiving'], ['rushing', 'rushing'], ['te', 'te'], ['big', 'big']];
 const TAB_KEYS = TABS.map(([key]) => key);
-// The graded record of the board's edges over the price (docs/audits/2026-12-13-nfl-board-selection.md), above the Mispriced table.
-const NFL_MISPRICED_RECORD = 'Graded, weeks 6–14: the plays the board put over the price (3,536) said 38.8% and landed 29.0%, −16.9% a unit; the NFL chances are not calibrated yet, so a big NFL edge mostly means the board says too much.';
-// Off the Mispriced tab (Vincent, 2026-12-13: "remove tackle assists … all for nfl"): the tackle markets.
-const NFL_MISPRICED_SKIP = new Set(['def_tkl', 'def_ast', 'def_tkl_ast']);
+// Historical priced-board results describe the old engine, not the new projection source.
+const NFL_MISPRICED_RECORD = [
+  'Updated projections: passing, rushing and receiving yards, receptions and the four TD scorer markets. Other markets retain the original model. Covered lines without a valid forecast (including whole-number lines that can push) are omitted.',
+  'Original model, weeks 6–14: 3,536 positive-edge plays, 38.8% predicted vs 29.0% actual, −16.9% per unit. The updated probabilities have not yet been validated on future games.',
+];
 const keyOf = (w) => (w ? `${w.season}|${w.week}|${w.type}` : '');
 
 /**
@@ -171,7 +173,7 @@ export default function NflApp({ email }) {
                 {head()}
                 {injNote()}
                 {err ? <div className="nhlx-alert">{err}</div> : null}
-                {mounted(key) ? (board ? (kind === 'lean' ? <NflLeans board={board} /> : kind === 'mispriced' ? <BoardMispriced board={board} labelOf={nflLabelOf} logoOf={teamLogo} record={NFL_MISPRICED_RECORD} yesLabel="TD scorer" skip={NFL_MISPRICED_SKIP} /> : kind === 'big' ? <NflBigGames board={board} /> : kind === 'te' ? <NflTightEnds board={board} /> : kind ? <NflList board={board} kind={kind} /> : <NflMatchups board={board} />) : !err ? <div className="nhlx-empty">Loading the week…</div> : null) : null}
+                {mounted(key) ? (board ? (kind === 'lean' ? <NflLeans board={board} /> : kind === 'mispriced' ? <BoardMispriced board={board} labelOf={nflLabelOf} logoOf={teamLogo} record={NFL_MISPRICED_RECORD} yesLabel="TD scorer" skip={NFL_MISPRICED_SKIP} rowBuilder={nflMispricedRows} forecastSources={!!board.projections?.constants?.FORECAST_V2} /> : kind === 'big' ? <NflBigGames board={board} /> : kind === 'te' ? <NflTightEnds board={board} /> : kind ? <NflList board={board} kind={kind} /> : <NflMatchups board={board} />) : !err ? <div className="nhlx-empty">Loading the week…</div> : null) : null}
               </section>
             </div>
           </section>
