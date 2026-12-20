@@ -1,0 +1,7 @@
+# NFL production forecast ensemble (2026-12-20)
+
+The server build enables the opportunity-first ensemble for games dated 2026-12-20 onward. The existing fitted tree and board model remain the baseline. Set `NFL_FORECAST_V2=off` to restore the previous production projection behavior; the historical replay defaults remain unchanged.
+
+Receiving, rushing and passing yards use a 25% blend of projected opportunity times a shrunk efficiency estimate, with bounded moves (20% relative with a small absolute allowance and market-specific absolute caps). Touchdown scoring uses shrunk rushing/receiving TD rates, opportunity and red-zone role when sufficiently reported, plus team context; passing TDs do not count as scorer TDs. First-TD projections reserve probability for other scorers/no TD and exclude backup QBs. WR/CB current or next pages are eligible for live forecasts only when team/opponent and game date or season/week agree. Missing inputs fall back to the existing projection or existing non-WR/CB factors.
+
+These are conservative engineering defaults, not fitted or proven accuracy improvements. No historical backtest was run for this release at the owner's request. The separately supplied offline nflverse challenger has not been trained and is not used here. Pregame accuracy snapshots preserve the live and legacy projection where available for subsequent direct comparison. Shared priced-prop selection rules are unchanged.
