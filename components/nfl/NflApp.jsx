@@ -173,7 +173,7 @@ export default function NflApp({ email }) {
                 {head()}
                 {injNote()}
                 {err ? <div className="nhlx-alert">{err}</div> : null}
-                {mounted(key) ? (board ? (kind === 'lean' ? <NflLeans board={board} /> : kind === 'mispriced' ? <BoardMispriced board={board} labelOf={nflLabelOf} logoOf={teamLogo} record={NFL_MISPRICED_RECORD} yesLabel="TD scorer" skip={NFL_MISPRICED_SKIP} rowBuilder={nflMispricedRows} forecastSources={!!board.projections?.constants?.FORECAST_V2} /> : kind === 'big' ? <NflBigGames board={board} /> : kind === 'te' ? <NflTightEnds board={board} /> : kind ? <NflList board={board} kind={kind} /> : <NflMatchups board={board} />) : !err ? <div className="nhlx-empty">Loading the week…</div> : null) : null}
+                {mounted(key) ? (board ? (kind === 'lean' ? <NflLeans board={board} /> : kind === 'mispriced' ? <BoardMispriced board={board} labelOf={nflLabelOf} logoOf={teamLogo} record={NFL_MISPRICED_RECORD} yesLabel="TD scorer" skip={NFL_MISPRICED_SKIP} rowBuilder={nflMispricedRows} gameFilter forecastSources={!!board.projections?.constants?.FORECAST_V2} /> : kind === 'big' ? <NflBigGames board={board} /> : kind === 'te' ? <NflTightEnds board={board} /> : kind ? <NflList board={board} kind={kind} /> : <NflMatchups board={board} />) : !err ? <div className="nhlx-empty">Loading the week…</div> : null) : null}
               </section>
             </div>
           </section>

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { fmtOdds, fairOdds } from '@/lib/nfl/odds';
-import { mispricedView, mispricedRows } from '@/lib/picks/mispriced';
+import { mispricedView, mispricedRows, mispricedGames } from '@/lib/picks/mispriced';
 import { useNow } from '@/components/site/use-now';
 import { SortHead } from '@/components/picks/OutlierSort';
 
@@ -62,24 +62,28 @@ function Pills({ label, items, value, onPick }) {
   );
 }
 
-export default function Mispriced({ rows, logoOf, record = null, empty = 'No priced line on a game still to start.', now = null, yesLabel = 'Yes/no', forecastSources = false }) {
+export default function Mispriced({ rows, logoOf, record = null, empty = 'No priced line on a game still to start.', now = null, yesLabel = 'Yes/no', forecastSources = false, games = null, initialGame = 'all' }) {
   const [side, setSide] = useState('all');
   const [forecast, setForecast] = useState('projection');
   const [minEdge, setMinEdge] = useState(0.03);
   const [market, setMarket] = useState('all');
+  const [game, setGame] = useState(initialGame);
   const [alts, setAlts] = useState(false);
   const [shown, setShown] = useState(PAGE);
   const [sort, setSort] = useState({ key: 'edge', dir: 'desc' });
   const tick = useNow();
   const t = now ?? tick;   // until the clock is read (the first render), every row stands
   const live = useMemo(() => (t == null ? rows || [] : (rows || []).filter((r) => !(r.start && Date.parse(r.start) <= t))), [rows, t]);
+  const gameOptions = useMemo(() => mispricedGames(games, t), [games, t]);
+  // A selected game can kick off (or the week can change) while the tab is open.
+  const activeGame = games && gameOptions.some(g => g.id === game) ? game : 'all';
   const sourceRows = useMemo(() => !forecastSources || forecast === 'all' ? live : live.filter(r => r.forecastSource === forecast), [live, forecastSources, forecast]);
   const markets = useMemo(() => {
     const m = new Map();
     for (const r of sourceRows) if (r.edge > 0 && !m.has(r.market)) m.set(r.market, r.label || r.market);
     return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1]));
   }, [sourceRows]);
-  const view = useMemo(() => sortMispriced(mispricedView(sourceRows, { minEdge, side, market, alts }), sort), [sourceRows, minEdge, side, market, alts, sort]);
+  const view = useMemo(() => sortMispriced(mispricedView(sourceRows, { minEdge, side, market, game: activeGame, alts }), sort), [sourceRows, minEdge, side, market, activeGame, alts, sort]);
   const head = { sort, onSort: (k) => setSort((cur) => nextSort(cur, k)) };
   const sides = SIDES(yesLabel).filter(([k]) => k === 'all' || sourceRows.some((r) => r.side === k));
   const list = view.slice(0, shown);
@@ -109,6 +113,12 @@ export default function Mispriced({ rows, logoOf, record = null, empty = 'No pri
         {forecastSources ? <Pills label="Forecast" items={[[ 'projection', 'Updated projections' ], [ 'all', 'All markets' ], [ 'legacy', 'Original model' ]]} value={forecast} onPick={k => { setForecast(k); setMarket('all'); setSide('all'); setShown(PAGE); }} /> : null}
         <Pills label="Side" items={sides} value={side} onPick={(k) => { setSide(k); setShown(PAGE); }} />
         <Pills label="Edge" items={EDGES} value={minEdge} onPick={(k) => { setMinEdge(k); setShown(PAGE); }} />
+        {games ? <label className="nhlx-auto-meta">Game{' '}
+          <select className="nhlx-input nhlx-input-sm" value={activeGame} onChange={e => { setGame(e.target.value); setShown(PAGE); }}>
+            <option value="all">All games</option>
+            {gameOptions.map(g => <option key={g.id} value={g.id}>{g.away} @ {g.home} · {fmtKick(g.start)}</option>)}
+          </select>
+        </label> : null}
         <label className="nhlx-auto-meta">Market{' '}
           <select className="nhlx-input nhlx-input-sm" value={market} onChange={(e) => { setMarket(e.target.value); setShown(PAGE); }}>
             <option value="all">Every market</option>
@@ -162,7 +172,7 @@ export default function Mispriced({ rows, logoOf, record = null, empty = 'No pri
 }
 
 /** The NFL / NBA tab: the rows read off the board on the page (`labelOf` the sport's market names). */
-export function BoardMispriced({ board, labelOf, logoOf, record = null, yesLabel = 'Yes/no', skip = null, marketOnly = false, rowBuilder = mispricedRows, forecastSources = false }) {
+export function BoardMispriced({ board, labelOf, logoOf, record = null, yesLabel = 'Yes/no', skip = null, marketOnly = false, rowBuilder = mispricedRows, forecastSources = false, gameFilter = false }) {
   const rows = useMemo(() => (board ? rowBuilder(board, { labelOf, skip, marketOnly }) : []), [board, labelOf, skip, marketOnly, rowBuilder]);
-  return <Mispriced rows={rows} forecastSources={forecastSources} logoOf={logoOf} record={record} yesLabel={yesLabel} empty={board ? 'No priced line on a game still to start.' : 'Loading…'} />;
+  return <Mispriced rows={rows} games={gameFilter ? board?.games || [] : null} forecastSources={forecastSources} logoOf={logoOf} record={record} yesLabel={yesLabel} empty={board ? 'No priced line on a game still to start.' : 'Loading…'} />;
 }
