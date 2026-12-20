@@ -1,6 +1,6 @@
 import { authorize, DATE_RE } from '@/lib/nhl-data/util';
 import { readJson, writeJson } from '@/lib/nhl-store';
-import { resolveWeek, ensureSchedule, ensureInjuries, pullPropfinderWeek, boardFor, logLeans } from '@/lib/nfl/store';
+import { resolveWeek, ensureSchedule, ensureInjuries, pullPropfinderWeek, boardFor, logLeans, snapshotUpcomingAccuracy } from '@/lib/nfl/store';
 import { todayET, addDays } from '@/lib/nfl/week';
 import { injuryChanges } from '@/lib/picks/injury-diff';
 import { scheduledSlotDone } from '@/lib/scheduler';
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 const PUBLIC_MIN_GAP_MS = 15 * 60 * 1000;
-const MODES = new Set(['schedule', 'propfinder', 'injuries']);
+const MODES = new Set(['schedule', 'propfinder', 'injuries', 'accuracy']);
 const bad = (what) => Response.json({ error: `bad ${what}` }, { status: 400 });
 
 // ?only=schedule (ESPN: the week's games, scores and the finished games' box scores) | propfinder (the
@@ -29,7 +29,7 @@ async function handle(request) {
   if (date && !DATE_RE.test(date)) return bad('date');
   if (only && !MODES.has(only)) return bad('only');
   if (!auth.ok) {
-    if (only === 'propfinder' || only === 'injuries') return auth.response;
+    if (only === 'propfinder' || only === 'injuries' || only === 'accuracy') return auth.response;
     if (q('season') || q('week') || q('type')) return bad('week');
     const today = todayET();
     if (date && (date < addDays(today, -7) || date > addDays(today, 1))) return bad('date');
@@ -49,6 +49,7 @@ async function handle(request) {
   }
   try {
     const out = { week: wk };
+    if (only === 'accuracy') return Response.json({ ok: true, ...out, accuracy: await snapshotUpcomingAccuracy(wk) }, { headers: { 'Cache-Control': 'no-store' } });
     if (only === 'injuries') {
       // The board before and after the feed's read: the store reads the pull through the feed (pfFor), so the
       // projections follow at once; the diff says who changed status and which projections moved with them.
@@ -81,3 +82,4 @@ async function handle(request) {
 
 export const GET = handle;
 export const POST = handle;
+
