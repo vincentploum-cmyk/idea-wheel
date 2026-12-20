@@ -27,6 +27,7 @@ const { STATE_PATH, mergeStates } = require('../lib/scheduler');
 const freshScheduler = () => { let m; jest.isolateModules(() => { m = require('../lib/scheduler'); }); return m; };
 
 const job = (id) => jobById(id);
+const isWatch = u => /only=(lineups|accuracy)$/.test(u);
 const iso = (s) => new Date(s);
 
 describe('the jobs’ clock, in Eastern time', () => {
@@ -132,7 +133,7 @@ describe('the runner', () => {
 
   test('runs a due job’s calls in order with the token, records it, and does not run it twice', async () => {
     const seen = [];
-    global.fetch = jest.fn(async (url, opts) => { seen.push([url, opts.method, opts.headers.Authorization]); return { ok: true, status: 200, text: async () => '{"ok":true}' }; });
+    global.fetch = jest.fn(async (url, opts) => { if (!isWatch(url)) seen.push([url, opts.method, opts.headers.Authorization]); return { ok: true, status: 200, text: async () => '{"ok":true}' }; });
     const { tick, scheduledSlotDone } = freshScheduler();
     const now = () => iso('2026-10-29T13:48:00Z');
     // At 9:48 AM ET the three morning jobs are due (9:17, 9:33, 9:47), one after the other; the late and
@@ -169,7 +170,7 @@ describe('the runner', () => {
   test('a pull that failed inside a 200 marks the run failed: tried again, and the backstop does not skip', async () => {
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] }).setSystemTime(iso('2026-10-29T13:48:00Z'));
     const seen = [];
-    global.fetch = jest.fn(async (url) => { seen.push(url.replace('http://x', '')); return reply(url.includes('/api/nfl/refresh') && url.includes('only=propfinder') ? { ok: true, week: 9, propfinder: { ok: false, error: 'PropFinder login failed: 503' } } : {}); });
+    global.fetch = jest.fn(async (url) => { if (!isWatch(url)) seen.push(url.replace('http://x', '')); return reply(url.includes('/api/nfl/refresh') && url.includes('only=propfinder') ? { ok: true, week: 9, propfinder: { ok: false, error: 'PropFinder login failed: 503' } } : {}); });
     const { tick, scheduledSlotDone } = freshScheduler();
     await tick({ base: 'http://x', token: 'tok', log: quiet, now: () => new Date() });
     const rec = JSON.parse(mockFiles.get(STATE_PATH)).jobs['nfl-morning'];
@@ -208,13 +209,13 @@ describe('the runner', () => {
   test('a state that could not be read skips the minute: nothing runs again and nothing is written over', async () => {
     global.fetch = jest.fn(async () => reply({}));
     await freshScheduler().tick({ base: 'http://x', token: 'tok', log: quiet, now: () => iso('2026-11-30T14:48:00Z') });
-    expect(global.fetch).toHaveBeenCalledTimes(7);
+    expect(global.fetch.mock.calls.filter(([u]) => !isWatch(u))).toHaveLength(7);
     // A deploy: a new process, which knows nothing of its own. Its first read of the state fails.
     const next = freshScheduler();
     const errors = [];
     mockFail.reads = 1;
     await next.tick({ base: 'http://x', token: 'tok', log: { log: () => {}, error: (...a) => errors.push(a.join(' ')) }, now: () => iso('2026-11-30T16:00:00Z') });
-    expect(global.fetch).toHaveBeenCalledTimes(7);
+    expect(global.fetch.mock.calls.filter(([u]) => !isWatch(u))).toHaveLength(7);
     expect(errors.join(' ')).toMatch(/tick failed/);
     expect(Object.keys(JSON.parse(mockFiles.get(STATE_PATH)).jobs).sort()).toEqual(['nba-morning', 'nfl-morning', 'nhl-morning']);
     // The backstop cannot tell either, so it runs.
@@ -222,13 +223,13 @@ describe('the runner', () => {
     expect(await next.scheduledSlotDone('nba-morning', iso('2026-11-30T16:00:00Z'))).toBeNull();
     // The minute after, the read answers and nothing is due.
     await next.tick({ base: 'http://x', token: 'tok', log: quiet, now: () => iso('2026-11-30T16:01:00Z') });
-    expect(global.fetch.mock.calls.filter(([u]) => !u.includes('only=lineups'))).toHaveLength(7);   // the lineups watch looks, no job runs
+    expect(global.fetch.mock.calls.filter(([u]) => !isWatch(u))).toHaveLength(7);   // the lineups watch looks, no job runs
   }, 15000);
 
   test('a claim that could not be stored does not cost the slot its run', async () => {
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] }).setSystemTime(iso('2026-11-30T23:40:10Z'));
     const seen = [];
-    global.fetch = jest.fn(async (url) => { if (!url.includes('only=lineups')) seen.push(url.replace('http://x', '')); return reply({}); });   // the watch aside
+    global.fetch = jest.fn(async (url) => { if (!isWatch(url)) seen.push(url.replace('http://x', '')); return reply({}); });   // the watch aside
     const { tick, scheduledSlotDone } = freshScheduler();
     const errors = [];
     mockFail.writes = 1;
@@ -245,6 +246,14 @@ describe('the runner', () => {
     await again.tick({ base: 'http://x', token: 'tok', log: quiet, now: () => new Date() });
     expect(seen).toHaveLength(2);
   }, 15000);
+
+  test('the NFL accuracy watch uses a ten-minute window and the authenticated refresh route', () => {
+    const w=WATCHES.find(x=>x.id==='nfl-accuracy');
+    expect(watchDue(w,null,iso('2026-12-20T12:59:00Z'))).toBeNull();
+    expect(watchDue(w,null,iso('2026-12-20T13:00:00Z'))).toEqual({date:'2026-12-20', path:'/api/nfl/refresh?date=2026-12-20&only=accuracy'});
+    expect(watchDue(w,iso('2026-12-20T13:00:00Z').getTime(),iso('2026-12-20T13:09:00Z'))).toBeNull();
+    expect(watchDue(w,iso('2026-12-20T13:00:00Z').getTime(),iso('2026-12-20T13:10:00Z'))).not.toBeNull();
+  });
 
   test('the lineups watch looks every 5 minutes inside its window, after the jobs, and writes no record', async () => {
     const w = WATCHES.find((x) => x.id === 'nba-lineups');
@@ -288,3 +297,4 @@ describe('the runner', () => {
     expect(mergeStates(a, b).jobs).toEqual({ x: b.jobs.x, y: a.jobs.y });
   });
 });
+
