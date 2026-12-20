@@ -16,7 +16,7 @@ import { SortHead } from '@/components/picks/OutlierSort';
 const pct = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 const pts = (v) => (v == null ? '—' : `${v >= 0 ? '+' : '−'}${(Math.abs(v) * 100).toFixed(1)}`);
 // The yes / no bets (no number to go over or under) are named per sport: the NFL's touchdown bets, the NHL's goal scorer.
-const SIDES = (yesLabel) => [['all', 'All'], ['over', 'Overs'], ['under', 'Unders'], ['yes', yesLabel]];
+const SIDES = (yesLabel) => [['all', 'All'], ['over', 'Overs'], ['under', 'Unders'], ['yes', yesLabel], ['no', 'No scorer']];
 // The least edge a row needs: our % over the book's %, in points (+3 pts: ours 55% against the book's 52%).
 const EDGES = [[0, 'Any edge'], [0.03, '+3 pts'], [0.05, '+5 pts'], [0.1, '+10 pts']];
 const PAGE = 100;
@@ -52,7 +52,7 @@ export const NEWS_GAP = 0.25;
 /** Whether a row's board chance sits NEWS_GAP or more off the books' no-vig chance (the Model's where it has one). */
 export const newsGap = (r) => { const mine = r.own ?? r.p; return r.noVig != null && mine != null && Math.abs(mine - r.noVig) >= NEWS_GAP; };
 const fmtKick = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '');
-const betOf = (r) => (r.side === 'yes' ? '' : `${r.side === 'under' ? 'u' : 'o'}${r.line} `);
+const betOf = (r) => (r.side === 'yes' ? '' : r.side === 'no' ? 'No · ' : `${r.side === 'under' ? 'u' : 'o'}${r.line} `);
 
 function Pills({ label, items, value, onPick }) {
   return (
@@ -62,8 +62,9 @@ function Pills({ label, items, value, onPick }) {
   );
 }
 
-export default function Mispriced({ rows, logoOf, record = null, empty = 'No priced line on a game still to start.', now = null, yesLabel = 'Yes/no' }) {
+export default function Mispriced({ rows, logoOf, record = null, empty = 'No priced line on a game still to start.', now = null, yesLabel = 'Yes/no', forecastSources = false }) {
   const [side, setSide] = useState('all');
+  const [forecast, setForecast] = useState('projection');
   const [minEdge, setMinEdge] = useState(0.03);
   const [market, setMarket] = useState('all');
   const [alts, setAlts] = useState(false);
@@ -72,14 +73,15 @@ export default function Mispriced({ rows, logoOf, record = null, empty = 'No pri
   const tick = useNow();
   const t = now ?? tick;   // until the clock is read (the first render), every row stands
   const live = useMemo(() => (t == null ? rows || [] : (rows || []).filter((r) => !(r.start && Date.parse(r.start) <= t))), [rows, t]);
+  const sourceRows = useMemo(() => !forecastSources || forecast === 'all' ? live : live.filter(r => r.forecastSource === forecast), [live, forecastSources, forecast]);
   const markets = useMemo(() => {
     const m = new Map();
-    for (const r of live) if (r.edge > 0 && !m.has(r.market)) m.set(r.market, r.label || r.market);
+    for (const r of sourceRows) if (r.edge > 0 && !m.has(r.market)) m.set(r.market, r.label || r.market);
     return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1]));
-  }, [live]);
-  const view = useMemo(() => sortMispriced(mispricedView(live, { minEdge, side, market, alts }), sort), [live, minEdge, side, market, alts, sort]);
+  }, [sourceRows]);
+  const view = useMemo(() => sortMispriced(mispricedView(sourceRows, { minEdge, side, market, alts }), sort), [sourceRows, minEdge, side, market, alts, sort]);
   const head = { sort, onSort: (k) => setSort((cur) => nextSort(cur, k)) };
-  const sides = SIDES(yesLabel).filter(([k]) => k === 'all' || live.some((r) => r.side === k));
+  const sides = SIDES(yesLabel).filter(([k]) => k === 'all' || sourceRows.some((r) => r.side === k));
   const list = view.slice(0, shown);
   const model = live.some((r) => r.marketRead);
   const records = (Array.isArray(record) ? record : [record]).filter(Boolean);
@@ -104,6 +106,7 @@ export default function Mispriced({ rows, logoOf, record = null, empty = 'No pri
       )}
       {records.map((text) => <p key={text} className="nhlx-auto-meta ir-bd-legend">{text}</p>)}
       <div className="nhlx-gl-controls">
+        {forecastSources ? <Pills label="Forecast" items={[[ 'projection', 'Updated projections' ], [ 'all', 'All markets' ], [ 'legacy', 'Original model' ]]} value={forecast} onPick={k => { setForecast(k); setMarket('all'); setSide('all'); setShown(PAGE); }} /> : null}
         <Pills label="Side" items={sides} value={side} onPick={(k) => { setSide(k); setShown(PAGE); }} />
         <Pills label="Edge" items={EDGES} value={minEdge} onPick={(k) => { setMinEdge(k); setShown(PAGE); }} />
         <label className="nhlx-auto-meta">Market{' '}
@@ -114,7 +117,7 @@ export default function Mispriced({ rows, logoOf, record = null, empty = 'No pri
         </label>
         <label className="nhlx-auto-meta"><input type="checkbox" checked={alts} onChange={(e) => { setAlts(e.target.checked); setShown(PAGE); }} /> Alternate lines</label>
       </div>
-      {!view.length ? <p className="nhlx-auto-meta ir-ml-empty">{live.length ? 'No line clears that edge.' : empty}</p> : (
+      {!view.length ? <p className="nhlx-auto-meta ir-ml-empty">{forecastSources && !sourceRows.length && live.length ? 'No priced lines with this forecast source.' : sourceRows.length ? 'No line clears that edge.' : empty}</p> : (
         <>
           <p className="nhlx-auto-meta">{view.length} line{view.length === 1 ? '' : 's'}{view.length > list.length ? `, the first ${list.length} shown` : ''}.</p>
           <div className="nhlx-db-table-wrap nhlx-pk-table-wrap ir-mp-wrap">
@@ -143,7 +146,7 @@ export default function Mispriced({ rows, logoOf, record = null, empty = 'No pri
                     <td className="is-num">{pct(r.implied)}</td>
                     <td className="is-num">{pct(r.noVig)}{r.fairBooks || r.books ? <small title="The books pricing both sides, each pair’s margin out">{r.fairBooks || r.books} books</small> : null}</td>
                     {model ? <td className="is-num">{pct(r.own)}{newsGap(r) ? <small>check news</small> : null}</td> : null}
-                    <td className="is-num"><b>{pct(r.p)}</b><small>{fairOdds(r.p)}{!model && newsGap(r) ? ' · check news' : ''}</small></td>
+                    <td className="is-num"><b>{pct(r.p)}</b><small>{fairOdds(r.p)}{!model && newsGap(r) ? ' · check news' : ''}</small>{forecastSources ? <small>{r.forecastSource === 'projection' ? 'Updated projection' : 'Original model'}</small> : null}</td>
                     <td className="is-num">{pts(r.edge)}</td>
                     <td className="is-num">{r.ev == null ? '—' : `${r.ev >= 0 ? '+' : '−'}${Math.round(Math.abs(r.ev) * 100)}%`}</td>
                   </tr>
@@ -159,7 +162,7 @@ export default function Mispriced({ rows, logoOf, record = null, empty = 'No pri
 }
 
 /** The NFL / NBA tab: the rows read off the board on the page (`labelOf` the sport's market names). */
-export function BoardMispriced({ board, labelOf, logoOf, record = null, yesLabel = 'Yes/no', skip = null, marketOnly = false }) {
-  const rows = useMemo(() => (board ? mispricedRows(board, { labelOf, skip, marketOnly }) : []), [board, labelOf, skip, marketOnly]);
-  return <Mispriced rows={rows} logoOf={logoOf} record={record} yesLabel={yesLabel} empty={board ? 'No priced line on a game still to start.' : 'Loading…'} />;
+export function BoardMispriced({ board, labelOf, logoOf, record = null, yesLabel = 'Yes/no', skip = null, marketOnly = false, rowBuilder = mispricedRows, forecastSources = false }) {
+  const rows = useMemo(() => (board ? rowBuilder(board, { labelOf, skip, marketOnly }) : []), [board, labelOf, skip, marketOnly, rowBuilder]);
+  return <Mispriced rows={rows} forecastSources={forecastSources} logoOf={logoOf} record={record} yesLabel={yesLabel} empty={board ? 'No priced line on a game still to start.' : 'Loading…'} />;
 }

@@ -143,3 +143,14 @@ describe('the Mispriced table', () => {
     expect(html).not.toContain('Yes/no');
   });
 });
+
+
+test('NFL Mispriced defaults to updated projection rows, leaving the original engine selectable', () => {
+  const base = { team: 'AAA', opp: 'BBB', venue: 'H', pos: 'WR', start: '2099-01-01T00:00:00Z', market: 'rec_yds', label: 'Receiving yards', line: 49.5, side: 'over', main: true, p: .7, odds: 100, implied: .5, edge: .2, ev: .4 };
+  const rows = [{ ...base, id: 'p', key: 'p', player: 'Current Projection', forecastSource: 'projection' }, { ...base, id: 'l', key: 'l', player: 'Old Engine', forecastSource: 'legacy' }];
+  const html = renderToStaticMarkup(React.createElement(Mispriced, { rows, forecastSources: true, now: NOW }));
+  expect(html).toContain('Current Projection');
+  expect(html).not.toContain('Old Engine');
+  expect(html).toContain('Updated projections');
+  expect(html).toContain('Original model');
+});
