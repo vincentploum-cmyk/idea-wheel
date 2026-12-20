@@ -537,3 +537,14 @@ node --import ./tools/audit/register.mjs tools/audit/b2b/nhl_saves.mjs .nhl-data
 python3 -I tools/audit/b2b/nhl_players.py .nhl-data/b2b   # skater by skater: whose shots drop on second nights beyond chance
 python3 -I tools/audit/b2b/nba_build.py .nhl-data/b2b && python3 -I tools/audit/b2b/nba.py .nhl-data/b2b
 ```
+
+## NHL: the opponent's rank at the slot (`tools/audit/slot-rank/`, `docs/audits/2026-12-20-nhl-slot-rank.md`)
+
+On the rows `tools/audit/b2b/pull.py` copies. The replay rebuilds each slate's slot table, position table and the
+skater's reads (his own rate, the board's) from the stored rows before the date; the grader bands the opponent's rank at
+the slot, fits the cell over each read, checks the rink head's two skaters and the cells' reliability.
+
+```bash
+node --import ./tools/audit/register.mjs tools/audit/slot-rank/nhl_slot_rank.mjs .nhl-data/b2b   # -> nhl/slot-rank.csv
+python3 -I tools/audit/slot-rank/nhl_slot_rank.py .nhl-data/b2b
+```

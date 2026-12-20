@@ -169,6 +169,10 @@
   tab's by-line table and off the rink head); colour only, no number moves — and checked the same
   day on both seasons' box scores (`docs/audits/2026-10-31-nhl-lines.md`, under Audits): the softest slot's skater was the
   top shooter at the slot's base rate (9.4%), the slot cell adds nothing to the position table, so the badges stay colour;
+  **checked again on this season 2026-12-20** (`docs/audits/2026-12-20-nhl-slot-rank.md`, the posted lines and every
+  slate's table as it stood): the "#N at that slot" (the season to date; only the verdict reads the last 15) moves nothing
+  over the board's read for shots or goals, the head's two skaters land at their read, and a goals cell is 90% luck. Read it
+  as where the goals went, not a reason for a pick;
   **the PP badge beside the slot badge** (Vincent, 2026-11-08, of the profile's Power play and Discipline rows: "we should
   know whether there will be a lot of powerplays... Then, we need to find out who is on the powerplay ... Rotowire is the
   only website that gives insight in the powerplay lineups ... a small PP symbol next to the players on the rink that are

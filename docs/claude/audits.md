@@ -450,3 +450,13 @@
   them", `nhl_players.py`): none. 290 skaters with 4+ second nights, each against his other nights' read, permutation p-values:
   15 at p < 0.05 where chance gives 14.5, best q 0.58; a drop to Nov 15 does not repeat after (r −0.04, the biggest early
   droppers 1.13 of their read after); the spread beyond chance is upward (18 above +1.96, 4 below, ~7 each by chance). No label.
+- The opponent's rank at the slot, again on this season (`docs/audits/2026-12-20-nhl-slot-rank.md`,
+  `tools/audit/slot-rank/`: `nhl_slot_rank.mjs` replays every slate's `defenseBySlot` / `slotBoard` from the stored rows
+  and the posted lines, `nhl_slot_rank.py` grades; Vincent, 2026-12-20, of the head's "most to the C3 (0.38 a game, #1 at
+  that slot)": "in what extent it makes an impact of where the opponent is listed"): none over the board. Against the
+  board's read #1-4 at the slot shot 1.007 and #29-32 0.997, goals 1.003 and 1.046. The slot cell's term is -0.004
+  [-0.06, +0.06] for shots and -0.04 [-0.11, +0.04] for goals. Against his own rate the shots rank sorts (+4.9% / -5.7%), but that
+  is the position table the read carries (the slot term -0.02 with the position cell beside). The head's two skaters land
+  at their read (shots 0.988 / 0.995, goals 0.895 / 1.038). The share of the teams' spread that is real: shots 0.23 at the
+  slot against 0.53 at the position; goals 0.10 (odd / even games r -0.02). WPG's C3 2.17x shrinks to about 1.1-1.4x.
+  Nothing changed.
