@@ -445,4 +445,8 @@
   (30+ minutes: points +0.7% [−4, +5]; the bench +11% minutes as the stars sit, 4.9% DNP against 1.3%); the pre-tip lines'
   overs land the same on second nights. Shipped the same day (Vincent: "Yes"): the 1+ point × rate 0.85 on the second
   night (`rest-points.js`; replayed on the stored runs 0.882 → 0.991 of the rested ratio) and the saves read × 1.05
-  (`SAVES_B2B`; second nights allowed 1.047 of the read's rested ratio, `nhl_saves.mjs`).
+  (`SAVES_B2B`; second nights allowed 1.047 of the read's rested ratio, `nhl_saves.mjs`). Skater by skater the same day
+  ("Are there particular players that have a significant reduction in [number] of shots when on a b/b? If so, we should label
+  them", `nhl_players.py`): none. 290 skaters with 4+ second nights, each against his other nights' read, permutation p-values:
+  15 at p < 0.05 where chance gives 14.5, best q 0.58; a drop to Nov 15 does not repeat after (r −0.04, the biggest early
+  droppers 1.13 of their read after); the spread beyond chance is upward (18 above +1.96, 4 below, ~7 each by chance). No label.

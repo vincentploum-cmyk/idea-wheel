@@ -1451,7 +1451,10 @@
   1.05 when the goalie's team played last night (`shotsAgainst(..., { b2b })`, the slate passing `starter.b2b`; its text
   says so); replayed on this season's starts (`tools/audit/b2b/nhl_saves.mjs`) second nights allowed 1.047 of the read's
   rested ratio (1.029 / 1.066 by half), 0.965 against 0.969 with the lift. The badge's hover says both.
-  `__tests__/nhl-rest.test.js`.
+  `__tests__/nhl-rest.test.js`. **No per-skater "b/b" label** (Vincent asked for one for skaters whose shots drop on a
+  back-to-back, "if so"): none does beyond chance this season (15 of 290 at p < 0.05 where chance gives 14.5, best q 0.58;
+  an early drop does not repeat, r −0.04; `tools/audit/b2b/nhl_players.py`, the audit's "is any skater a back-to-back
+  shooter?"). Rerun it before labelling anyone; by the season's end a skater has 12–16 second nights.
 - Team pages deep-link as `#teams/BUF` (`components/nhl/links.jsx`: `teamHref`, `teamFromHash`, `TeamLink`);
   every team logo / name on Matchups (game head, verdict heads, rink heads, PropFinder defense heads,
   skater-table heads) is a `TeamLink`, and picking a team on the Teams tab writes the hash.
