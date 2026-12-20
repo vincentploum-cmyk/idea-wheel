@@ -64,7 +64,7 @@ describe('the board’s reads', () => {
     expect(boardReadsOf({ games: [] })).toBeNull();
     expect(boardReadsOf({ games: [{ all: [{ id: 1, name: 'No Key' }] }] })).toBeNull();
     const p = payload([skaterRow(cand())]);
-    expect(boardReadsMeta(p, boardReadsOf(p))).toEqual({ date: '2026-10-31', source: 'model', modelRun: p.modelRun, studyWeight: null, studyWeightGoals: 1, calibration: { read: 'board', games: 5371, from: null, to: '2026-10-30', at: '2026-10-31T06:00:00Z' }, skaters: 1 });
+    expect(boardReadsMeta(p, boardReadsOf(p))).toEqual({ date: '2026-10-31', source: 'model', modelRun: p.modelRun, studyWeight: null, studyWeightGoals: 1, calibration: { read: 'board', games: 5371, from: null, to: '2026-10-30', at: '2026-10-31T06:00:00Z' }, skaters: 1, b2bTeams: [] });
     expect(boardReadsMeta(null)).toBeNull();
   });
 });

@@ -533,5 +533,6 @@ node --import ./tools/audit/register.mjs tools/audit/b2b/nhl_runs.mjs .nhl-data/
 python3 -I tools/audit/b2b/nhl.py .nhl-data/b2b          # each skater against himself; the study read; team level
 python3 -I tools/audit/b2b/nhl_board.py .nhl-data/b2b    # the runs' reads on second nights; facing one; goalies
 python3 -I tools/audit/b2b/nhl_points.py .nhl-data/b2b   # a second-night factor on 1+ / 2+ points and 1+ goal, out of sample
+node --import ./tools/audit/register.mjs tools/audit/b2b/nhl_saves.mjs .nhl-data/b2b   # the saves read on second nights, with SAVES_B2B
 python3 -I tools/audit/b2b/nba_build.py .nhl-data/b2b && python3 -I tools/audit/b2b/nba.py .nhl-data/b2b
 ```

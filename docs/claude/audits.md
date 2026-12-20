@@ -443,5 +443,6 @@
   0.2016 → 0.2008, 0.2135 → 0.2079); 2+ points and the run's 1+ goal mixed. The second-night goalie faces +4.9% shots, saves
   +5.7%, save % unchanged; the No. 1 starts 33% of second nights. NBA (58 nights): a player who plays does not do less
   (30+ minutes: points +0.7% [−4, +5]; the bench +11% minutes as the stars sit, 4.9% DNP against 1.3%); the pre-tip lines'
-  overs land the same on second nights. Nothing changed; open for Vincent: 1+ point × rate 0.85 on the second night, the
-  saves read +5%.
+  overs land the same on second nights. Shipped the same day (Vincent: "Yes"): the 1+ point × rate 0.85 on the second
+  night (`rest-points.js`; replayed on the stored runs 0.882 → 0.991 of the rested ratio) and the saves read × 1.05
+  (`SAVES_B2B`; second nights allowed 1.047 of the read's rested ratio, `nhl_saves.mjs`).

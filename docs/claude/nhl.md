@@ -1438,8 +1438,20 @@
   `docs/audits/2026-12-20-b2b.md`): on the second night a skater keeps his minutes (+0.5%) and shots (−0.9% [−5.0, +3.2])
   but scores less: points −10.5% [−18.7, −1.2], goals −11%, his team's goals −13% (each against his own other games). The
   board's 1+ point (the run's, no rest term) lands 0.88 [0.80, 0.96] of the rested ratio; the 1+ G (the study's, `GOALS_FIT.b2b`
-  in) lands. The second-night goalie faces +4.9% shots (the saves read has no rest term). Open, his call: the 1+ point × rate
-  0.85 on the second night (out of sample better on both halves), the saves read +5%.
+  in) lands. The second-night goalie faces +4.9% shots. **Shipped the same day** (Vincent: "Yes"): (1) the 1+ point × rate
+  0.85 on the second night, p → 1 − (1 − p)^0.85 (`REST_POINTS`, `applyRestPointsCut` in `lib/nhl-data/rest-points.js`), a
+  post-step after the points fit and the calibration in `autorun.js` and in `POST /api/nhl/runs` (a Model-tab run), for the
+  teams `teamsPlayedNightBefore` (`lib/nhl-data/rest.js`) finds: last night's stored finals plus its stored lineups file's
+  games (a run built the evening before has the late games still on: 8 of 9 stored at 05:41 UTC on 12-19), the NHL schedule
+  when neither is stored. The row keeps `p1pRested`, carries `restCut`; 2+ is held under the cut 1+ (`p2pRested`); a cut row
+  is never cut again. λ points, 2+ points, shots and goals stay the run's. The Model tab shows the cut on its rows once the
+  board names the date's teams (`b2bTeams` in `boardReadsMeta`, `withRestPointsCut`), the hover giving the figure before.
+  Replayed through the function on the 75 stored runs: second-night rows landed 0.882 of the rested ratio before, 0.991
+  after. Outside `model-core.js`, like the calibration: nothing to port to App.jsx. (2) The saves read × `SAVES_B2B.mult`
+  1.05 when the goalie's team played last night (`shotsAgainst(..., { b2b })`, the slate passing `starter.b2b`; its text
+  says so); replayed on this season's starts (`tools/audit/b2b/nhl_saves.mjs`) second nights allowed 1.047 of the read's
+  rested ratio (1.029 / 1.066 by half), 0.965 against 0.969 with the lift. The badge's hover says both.
+  `__tests__/nhl-rest.test.js`.
 - Team pages deep-link as `#teams/BUF` (`components/nhl/links.jsx`: `teamHref`, `teamFromHash`, `TeamLink`);
   every team logo / name on Matchups (game head, verdict heads, rink heads, PropFinder defense heads,
   skater-table heads) is a `TeamLink`, and picking a team on the Teams tab writes the hash.
@@ -1504,7 +1516,9 @@
 - Keep the model's math untouched when restyling; port logic changes from the local app into
   `components/nhl/model-core.js` (pipeline) and `NhlModel.jsx` (UI). The 1+ point calibration (2026-12-05) is a post-step
   outside `model-core.js` (`lib/nhl-data/points-calibration.js`, called by `autorun.js` and `NhlModel.jsx`'s `run()`):
-  `App.jsx` does not have it; port it only if the flag goes to `on` for good. One change went the other
+  `App.jsx` does not have it; port it only if the flag goes to `on` for good. So is the second night's 1+ point cut
+  (2026-12-20, `lib/nhl-data/rest-points.js`: `autorun.js`, `POST /api/nhl/runs`, the Model tab's shown rows): App.jsx
+  has no slate date or last night's games to read it from, so it stays site-only. One change went the other
   way (2026-10-13, port it into `App.jsx`): the published shots odds `p3s` / `p4s` / `p5s` (and `p2s`)
   are the Poisson tails of the row's `lambdaS`; the shot ladder's figures ride along as
   `ladderP3s` / `ladderP4s` / `ladderP5s` and still set the attack score and shot tiers. The same

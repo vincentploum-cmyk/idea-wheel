@@ -1,4 +1,7 @@
 import { requireNhlAdmin, listRuns, createRun, NHL_SLOTS } from '@/lib/nhl-store';
+import { DATE_RE } from '@/lib/nhl-data/util';
+import { applyRestPointsCut } from '@/lib/nhl-data/rest-points';
+import { teamsPlayedNightBefore } from '@/lib/nhl-data/rest';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -42,6 +45,12 @@ export async function POST(request) {
     try {
       results = JSON.parse(typeof rawResults === 'string' ? rawResults : await rawResults.text());
     } catch { results = null; }
+  }
+  // The Model tab's run gets the second night's 1+ point cut here, as the automatic run does (rest-points.js): the board,
+  // the shuffle and the scorecard read the saved rows. A row already cut is left as it is.
+  if (Array.isArray(results) && DATE_RE.test(String(summary?.slateDate || ''))) {
+    const rest = await teamsPlayedNightBefore(summary.slateDate).catch(() => null);
+    if (rest) applyRestPointsCut(results, rest.teams);
   }
   try {
     const run = await createRun({ files, summary, results, user: gate.user });

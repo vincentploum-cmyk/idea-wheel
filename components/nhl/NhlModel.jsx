@@ -8,6 +8,7 @@ import * as XLSX from "xlsx";
 import { TEAM_LOGO_ABBR, TEAM_SHORT, bestBetLabel, boardPlays, buildProjections, clamp, isOnFire, normShort, normTeam, normalizeName, normalizePlayerName, parseBoxScoresWorkbook, parseHistoricalProfiles, parseLineups, parseMatchups, parsePaceWorkbook, parsePlayerHomeAway, parseRankingsFile, poissonAtLeast, summarizeRun } from "./model-core";
 import { withBoardRows, boardCoverage } from "@/lib/nhl-data/board-reads";
 import { applyP1pCalibration } from "@/lib/nhl-data/points-calibration";
+import { REST_POINTS, withRestPointsCut } from "@/lib/nhl-data/rest-points";
 import { modelFlags } from "@/lib/model-flags";
 import { lineChipTone, exportStamp, boardRanked, withRowIds, statedTitle, headlineField, allIdeasOf, sortSaveLines, signedEdge } from "./model-ui";
 export { summarizeRun };
@@ -546,12 +547,16 @@ function labelColor(label) {
   return "#80828d";
 }
 
-function ProbCell({ p, hist, highlight, onHover, onLeave, prop, fire, stated = null }) {
+function ProbCell({ p, hist, highlight, onHover, onLeave, prop, fire, stated = null, rested = null }) {
   const safeP = clamp(Number.isFinite(Number(p)) ? Number(p) : 0, 0, 0.999);
   const pct = Math.round(safeP * 100);
   // `stated`: the run's own figure when the cell prints the board's read (lib/nhl-data/board-reads.js); named on the hover.
   const statedPct = stated == null || !Number.isFinite(Number(stated)) ? null : Math.round(Number(stated) * 100);
-  const statedTitle = statedPct != null && statedPct !== pct ? `The run as stated: ${statedPct}%. Shown as Best bets prints it.` : undefined;
+  // `rested`: the 1+ point before the second night's cut (lib/nhl-data/rest-points.js), named on the hover.
+  const restedPct = rested == null || !Number.isFinite(Number(rested)) ? null : Math.round(Number(rested) * 100);
+  const statedTitle = restedPct != null
+    ? `Second night of a back-to-back: ${restedPct}% before the cut (the rate × ${REST_POINTS.rate}; skaters scored about 10% less on those nights this season).`
+    : statedPct != null && statedPct !== pct ? `The run as stated: ${statedPct}%. Shown as Best bets prints it.` : undefined;
   const { fg, bg } = probColor(safeP);
   const label = prop ? getPropLabel(prop, safeP) : null;
 
@@ -1801,7 +1806,7 @@ function ResultsTable({ data, hasHist, matchups = [], rankingsData = null }) {
                       <ProbCell p={r.p3s} stated={r.run?.p3s} hist={r.hist.s3} highlight={sortCol === "p3s"} onHover={showTip} onLeave={hideTip} prop="p3s" />
                       <ProbCell p={r.p4s} stated={r.run?.p4s} hist={r.hist.s4} highlight={sortCol === "p4s"} onHover={showTip} onLeave={hideTip} prop="p4s" />
                       <ProbCell p={r.p5s} stated={r.run?.p5s} hist={r.hist.s5} highlight={sortCol === "p5s"} onHover={showTip} onLeave={hideTip} prop="p5s" />
-                      <ProbCell p={r.p1p} hist={null} highlight={sortCol === "p1p"} onHover={showTip} onLeave={hideTip} prop="p1p" fire={isOnFire(r)} />
+                      <ProbCell p={r.p1p} rested={r.p1pRested} hist={null} highlight={sortCol === "p1p"} onHover={showTip} onLeave={hideTip} prop="p1p" fire={isOnFire(r)} />
                       <ProbCell p={r.p2p} hist={null} highlight={sortCol === "p2p"} onHover={showTip} onLeave={hideTip} prop="p2p" />
                       <ProbCell p={r.p1g} stated={r.run?.p1g} hist={r.hist.g1} highlight={sortCol === "p1g"} onHover={showTip} onLeave={hideTip} prop="p1g" />
                       <ProbCell p={r.p2g} stated={r.run?.p2g} hist={r.hist.g2} highlight={sortCol === "p2g"} onHover={showTip} onLeave={hideTip} prop="p2g" />
@@ -4034,7 +4039,14 @@ export default function NhlModel({ loadRequest = null, onRunComplete, onFileAdde
   // (lib/nhl-data/board-reads.js) — the chances as Best bets prints them, the run's own kept under `run` for the
   // hovers — else the run as stated. `results` stays the run as computed: it is what gets saved and graded.
   const applied = !!(board?.state === 'ready' && board.matches && board.reads && results);
-  const shown = useMemo(() => (applied ? withBoardRows(results, board.reads) : results), [applied, results, board]);
+  // The second night of a back-to-back (lib/nhl-data/rest-points.js): the 1+ point cut for the teams the board names
+  // for this date, on whichever rows are shown; a saved run already carries it, and a cut row is not cut twice.
+  const restTeams = board?.state === 'ready' && Array.isArray(board.b2bTeams) && board.b2bTeams.length ? board.b2bTeams : null;
+  const shown = useMemo(() => {
+    const rows = applied ? withBoardRows(results, board.reads) : results;
+    return restTeams ? withRestPointsCut(rows, restTeams) : rows;
+  }, [applied, results, board, restTeams]);
+  const restNote = restTeams ? ` The 1+ point is cut on the second night of a back-to-back (${restTeams.join(', ')}): hover it for the figure before.` : '';
   const coverage = useMemo(() => (applied ? boardCoverage(shown) : null), [applied, shown]);
   // What the Top boards rank: a skater the board has no read for keeps the run's uncalibrated chances and would lead
   // them (model-ui.js boardRanked). All Players and the other views keep every row.
@@ -4045,11 +4057,11 @@ export default function NhlModel({ loadRequest = null, onRunComplete, onFileAdde
       const cal = board.calibration;
       const goals = board.studyWeightGoals > 0 ? `the goals ${board.studyWeightGoals >= 1 ? 'the study’s read' : `${Math.round(board.studyWeightGoals * 100)}% the study’s read`}` : 'the goals the run’s';
       const shots = board.studyWeight > 0 ? `, the shots ${Math.round(board.studyWeight * 100)}% the study’s` : '';
-      return { tone: 'blue', chip: 'Chances as Best bets prints them', text: `${coverage.read} of ${coverage.rows} skaters read on the board for ${board.date} (the rest are not dressed tonight): ${goals}${shots}${cal ? `, every chance calibrated on ${cal.games} graded skater-games${cal.to ? ` through ${cal.to}` : ''}` : ''}. Hover a chance for the run as stated.` };
+      return { tone: 'blue', chip: 'Chances as Best bets prints them', text: `${coverage.read} of ${coverage.rows} skaters read on the board for ${board.date} (the rest are not dressed tonight): ${goals}${shots}${cal ? `, every chance calibrated on ${cal.games} graded skater-games${cal.to ? ` through ${cal.to}` : ''}` : ''}. Hover a chance for the run as stated.${restNote}` };
     }
     if (board?.state === 'loading') return { tone: 'amber', chip: 'Reading the board…', text: 'The figures below are the run as stated until the board names this run; Best bets prints the board’s read (the goals the study’s read, every chance calibrated).' };
     if (board?.state === 'error') return { tone: 'amber', chip: 'The run as stated', text: `The board could not be read (${board.error}); Best bets prints the board’s read of the newest saved run.` };
-    if (board?.state === 'ready' && !board.matches) return { tone: 'amber', chip: 'The run as stated', text: `Best bets prints the board’s read of the newest saved run for ${board.date}${board.modelRun?.createdAt ? ` (saved ${new Date(board.modelRun.createdAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })})` : ''}, and this is not that run: its figures are the run’s own.` };
+    if (board?.state === 'ready' && !board.matches) return { tone: 'amber', chip: 'The run as stated', text: `Best bets prints the board’s read of the newest saved run for ${board.date}${board.modelRun?.createdAt ? ` (saved ${new Date(board.modelRun.createdAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })})` : ''}, and this is not that run: its figures are the run’s own.${restNote}` };
     return { tone: 'amber', chip: 'The run as stated', text: 'The figures below are the run’s own; once the run is saved, Best bets and this tab print the board’s read of it (the goals the study’s read, every chance calibrated).' };
   })();
 

@@ -98,6 +98,8 @@ export function PointBadge({ m }) {
  */
 export function B2bBadge({ team, b2b, venue = null }) {
   if (!b2b) return null;
-  const title = `${team} played last night: the 2nd game of a back-to-back. Its skaters shoot about 2.6% less${venue === 'A' ? '; on the road, so the skaters facing it shoot about 3.7% more (2024-25 to now)' : venue === 'H' ? '; at home, which has not moved the shots it gives up' : ''}. The backup goalie often starts.`;
+  // What it is worth (docs/audits/2026-12-20-b2b.md): this season its skaters keep their minutes and shots and score about
+  // 10% less (the run's 1+ point cut, rest-points.js), and its goalie faces about 5% more shots (the saves read, SAVES_B2B).
+  const title = `${team} played last night: the 2nd game of a back-to-back. Its skaters keep their shots but score about 10% less this season (their 1+ point is cut), and its goalie faces about 5% more shots (the saves read lifts it)${venue === 'A' ? '; on the road, so the skaters facing it shoot about 3.7% more (2024-25 to now)' : venue === 'H' ? '; at home, which has not moved the shots it gives up' : ''}. The backup goalie often starts.`;
   return <i className="nhlx-rk-slot is-mid nhlx-b2b" title={title} aria-label={title}>B2B</i>;
 }
