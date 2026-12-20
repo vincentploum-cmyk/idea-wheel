@@ -7,7 +7,7 @@ import { describe, expect, test } from '@jest/globals';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import Mispriced, { sortMispriced } from '../components/picks/Mispriced';
-import { mispricedRows, mispricedView, noVigOf, priceRow, MISPRICED } from '../lib/picks/mispriced';
+import { mispricedRows, mispricedView, mispricedGames, noVigOf, priceRow, MISPRICED } from '../lib/picks/mispriced';
 import { mispricedPlays } from '../lib/nhl-data/mispriced-pure';
 
 const NOW = Date.parse('2026-12-13T12:00:00Z');
@@ -153,4 +153,31 @@ test('NFL Mispriced defaults to updated projection rows, leaving the original en
   expect(html).not.toContain('Old Engine');
   expect(html).toContain('Updated projections');
   expect(html).toContain('Original model');
+});
+
+test('NFL game selector lists each upcoming matchup in kickoff order and filters alongside the current market and edge', () => {
+  const schedule = [
+    { id: 2, away: 'CCC', home: 'DDD', date: '2026-12-14T21:25:00Z', state: 'pre' },
+    { id: 1, away: 'AAA', home: 'BBB', date: '2026-12-14T18:00:00Z', state: 'pre' },
+    { id: 3, away: 'EEE', home: 'FFF', date: '2026-12-13T10:00:00Z', state: 'pre' },
+    { id: 4, away: 'GGG', home: 'HHH', date: '2026-12-14T18:00:00Z', final: true },
+  ];
+  expect(mispricedGames([...schedule, schedule[0]], NOW).map(g => g.id)).toEqual(['1', '2']);
+  const base = { team:'AAA', opp:'BBB', venue:'A', pos:'WR', start:schedule[1].date, market:'rec_yds', label:'Receiving yards', line:49.5, side:'over', main:true, p:.7, odds:100, implied:.5, edge:.2, ev:.4, forecastSource:'projection' };
+  const rows = [
+    { ...base, game:1, id:'x', key:'x', player:'Selected Matchup' },
+    { ...base, game:2, id:'y', key:'y', player:'Other Matchup', start:schedule[0].date },
+    { ...base, game:1, id:'z', key:'z', player:'Small Edge', edge:.01 },
+    { ...base, game:1, id:'a', key:'a', player:'Other Market', market:'rush_yds' },
+  ];
+  expect(mispricedView(rows, { game:'1', market:'rec_yds', minEdge:.03 }).map(r=>r.id)).toEqual(['x']);
+  expect(mispricedView(rows, { game:'all', minEdge:.03 }).map(r=>r.id)).toEqual(['x','y','a']);
+  const html = renderToStaticMarkup(React.createElement(Mispriced, { rows, games:schedule, initialGame:'1', forecastSources:true, now:NOW }));
+  expect(html).toContain('All games');
+  expect(html).toContain('AAA @ BBB');
+  expect(html).toContain('CCC @ DDD');
+  expect(html).not.toContain('EEE @ FFF');
+  expect(html).toContain('Selected Matchup');
+  expect(html).not.toContain('Other Matchup');
+  expect(html).not.toContain('Small Edge');
 });
