@@ -6,6 +6,7 @@ import { MARKETS, statOf } from '@/lib/nba/markets';
 import { teamLogo, teamName, seasonTag } from '@/lib/nba/teams';
 import { headshotUrl } from '@/lib/nba/espn';
 import { fmtOdds } from '@/lib/nfl/odds';
+import { fetchJson } from '@/lib/fetch-json';
 import { boardRead, windowRead, blendText, recipeText, recipeOf, dampText, pullText, reachText, lineupText } from '@/lib/picks/projection';
 import { asStated } from '@/lib/picks/calibration';
 import { ladderValue, fmtEv, sensibleRungs } from '@/lib/picks/value';
@@ -322,18 +323,17 @@ function Card({ req, date, onClose }) {
   // The card is keyed by the player, so a new one mounts fresh; the fetch only ever lands here.
   useEffect(() => {
     let live = true;
+    const stop = new AbortController();
     const q = new URLSearchParams({ key: req.key });
     if (date) q.set('date', date);
-    fetch(`/api/nba/player?${q}`, { cache: 'no-store' })
-      .then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.detail || j.error || `${r.status}`); return j; })
+    fetchJson(`/api/nba/player?${q}`, { cache: 'no-store', signal: stop.signal })
       .then((j) => { if (live) setData(j); })
       .catch((e) => { if (live) setErr(e.message); });
     q.set('part', 'vs');
-    fetch(`/api/nba/player?${q}`, { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
+    fetchJson(`/api/nba/player?${q}`, { cache: 'no-store', signal: stop.signal })
       .then((j) => { if (live) { setVs(j?.vsPosition || null); setNights(j?.nights || null); } })
       .catch(() => { if (live) setVs(null); });
-    return () => { live = false; };
+    return () => { live = false; stop.abort(); };
   }, [req.key, date]);
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };

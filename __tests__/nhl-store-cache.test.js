@@ -257,6 +257,21 @@ describe('run storage caches', () => {
     later.mockRestore();
   });
 
+  test('the JSON cache is held to a size, the least recently used out first; `keep: false` leaves no copy', async () => {
+    const big = JSON.stringify({ pad: 'x'.repeat(110 * 1000 * 1000) });   // three of them pass the 300 MB budget
+    for (const n of [1, 2, 3]) files.set(`nba/big-${n}.json`, big);
+    for (const n of [1, 2, 3]) await nhlStore.readJson(`nba/big-${n}.json`);
+    const { paths, size } = nhlStore.jsonCacheStats();
+    expect(paths).not.toContain('nba/big-1.json');
+    expect(paths).toEqual(expect.arrayContaining(['nba/big-2.json', 'nba/big-3.json']));
+    expect(size).toBeLessThanOrEqual(300 * 1000 * 1000);
+    for (const n of [1, 2, 3]) { files.delete(`nba/big-${n}.json`); nhlStore.invalidate(`nba/big-${n}.json`); }
+    expect(nhlStore.jsonCacheStats().size).toBeLessThan(1000 * 1000);
+    files.set('nba/once.json', '{"a":1}');
+    expect(await nhlStore.readJson('nba/once.json', { keep: false })).toEqual({ a: 1 });
+    expect(nhlStore.jsonCacheStats().paths).not.toContain('nba/once.json');
+  });
+
   test('the JSON cache keeps recently used entries over long-unused ones', async () => {
     for (let i = 0; i < 1000; i++) files.set(`data/fill/${i}.json`, '{}');
     files.set('data/hot.json', '{"hot":true}');

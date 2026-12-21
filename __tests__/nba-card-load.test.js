@@ -56,6 +56,9 @@ describe('the NBA player card’s load', () => {
     expect(vsPosition).toMatchObject({ opp: 'ORL', games: 2 });
     expect(vsPosition.rows.map((r) => [r.name, r.pos, r.pts])).toEqual([['Guard NYK', 'SG', 18], ['Guard MIA', 'PG', 20]]);
     expect(await nba.vsPositionCard(SLATE, 'nobody')).toBeNull();
+    // The past nights' whole pulls are cut and let go, not cached (thirty of them held half a gigabyte, 2026-12-21).
+    expect(reads).toContain('nba/2026-10-25/propfinder.json');
+    expect(nhlStore.jsonCacheStats().paths.filter((p) => /^nba\/2026-10.*propfinder/.test(p))).toEqual([]);
   });
   test('a past night is read once, and again after a write under its date', async () => {
     const memoOf = () => nba.vsPositionCard({ date: '2026-11-03' }, 'guard bos');   // another date: the per-opponent memo starts empty

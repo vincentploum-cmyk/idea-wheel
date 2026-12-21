@@ -44,6 +44,17 @@ rows per side, thirty-two times a night). Now (3 s cold, 0 ms after):
   second request (`part=vs`) over the season's nights, read in parallel and kept per night (`nightMemo`, `pullMemo`,
   dropped by `pathRevision` on a write under the date). Cold: ~9 s → ~65 ms for the card, ~0.8 s for the block at
   60 ms a bucket read (2026-11-05).
+- **Memory: a big file is cut and let go** (2026-12-21: Zion Williamson's card said "The string did not match the expected
+  pattern", Safari's word for an HTML error page read as JSON: the server had just restarted, and the `nba-pregame` job of
+  17:23 never finished, its process gone). A night's NBA pull is 22-35 MB of JSON; a card's vs-position block read the opponent's every past
+  night at once (some 28 by December) and `readJson` kept each ten minutes: 531 MB of heap after one card, of the server's 1.5 GB
+  (28 nights of real pulls, measured); 61 MB now, the same rows, the same 5 s. Now a past
+  night's pull is read two at a time, cut to its positions and not cached (`positionsOfNight`, `readJson(…, { keep: false })`),
+  a finished slate's pull is not kept by the grading (`gradeSlate`), and `jsonCache` holds at most 300 MB of JSON text
+  (`JSON_BUDGET` in `lib/nhl-store.js`) beside its 1000 entries. Read any file of megabytes in a loop with `keep: false`.
+- `lib/fetch-json.js` (`fetchJson`): a page's read that tries again for about half a minute when the answer is not JSON or the
+  connection drops (a restart), then says so in plain words; the site's own JSON errors come back at once. The NBA player
+  card uses it.
 - `middleware.js` skips `/api/nhl/data/media` (hundreds of image requests a page, the route checks
   the session itself); the media route's CDN fallback redirect is cacheable for a day.
 - Tests: `__tests__/memo.test.js` (the helpers, the tables off one aggregate),
