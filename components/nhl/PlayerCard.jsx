@@ -8,7 +8,7 @@ import { PlayerCardContext, GoalieCardContext, usePlayerCard } from './player-ca
 import { GoalieCard } from './GoalieCard';
 import { Pct, TonightOdds, RateTile, Histogram, num, mdy } from './card-parts';
 import { teamName } from '@/lib/nhl-data/teams';
-import { expectedToiAt } from '@/lib/nhl-data/expected-toi-pure';
+import { expectedToiAt, expectedToiText } from '@/lib/nhl-data/expected-toi-pure';
 
 // Any table can open a player's profile: const open = usePlayerCard(); open({ id, opp, venue, pos, line, date }).
 // The card's badge and the opponent's defense panel follow the night's lineup slot (RW, 1):
@@ -91,13 +91,9 @@ function Card({ req, onClose }) {
   // A player the lineup leaves out: the badge keeps his position, the line says so (a roster-only capture places nobody).
   const scratched = !!tonight && tonight.inLineup === false && ['gamedaytweets', 'lineup', 'dailyfaceoff', 'propfinder'].includes(tonight.source);
 
-  // Tonight's projected minutes: the line he is posted on, his own minutes and, on the first unit, tonight's power plays.
+  // Tonight's projected minutes: his recent games, the line he is posted on, his power-play unit, the teammates missing.
   const exp = scratched ? null : expectedToiAt(p?.expToi, tonight?.pos, tonight?.line);
-  const pp = p?.expToi?.pp;
-  const expTitle = exp
-    ? `Projected minutes tonight on ${exp.key[0] === 'D' ? 'pair' : 'line'} ${exp.key[1]}: the line, his last 5 (${num(p.expToi.l5, 1)}) and his season (${num(p.expToi.season, 1)})`
-      + (pp?.unit === 1 && pp.expected != null ? `; power play #1, ${p.team} should get ${num(pp.expected, 1)} power plays against a usual ${num(pp.usual, 1)}: ${pp.minutes >= 0 ? '+' : ''}${num(pp.minutes, 1)} min` : pp?.unit ? `; power play #${pp.unit}${pp.unit === 1 ? ', no power-play forecast' : ': no measurable minutes from tonight’s power plays'}` : '; not on a power-play unit')
-    : 'Projected minutes tonight: needs his line in tonight’s lineup';
+  const expTitle = expectedToiText(p?.expToi, exp);
 
   useEffect(() => {
     let live = true;

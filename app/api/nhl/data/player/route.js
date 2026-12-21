@@ -15,7 +15,7 @@ import { rotowirePath } from '@/lib/nhl-data/rotowire';
 import { loadShotpropz } from '@/lib/nhl-data/shotpropz';
 import { ppUnitOf } from '@/lib/nhl-data/pp-units';
 import { specialTeamsRead } from '@/lib/nhl-data/special-teams';
-import { expectedToiRead } from '@/lib/nhl-data/expected-toi';
+import { expectedToiRead, gamesBefore, openMinutes, pastUnits } from '@/lib/nhl-data/expected-toi';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -25,7 +25,7 @@ export const maxDuration = 60;
 // lineup slot on the date's position snapshot (today by default), the same read the rink draws; `odds` is the
 // date's 1+ / 2+ goal and 3+ / 4+ / 5+ shot chances as Best bets prints them (the board's read, kept per store state:
 // the slate has paid for it) beside the book's stored price on each line (lib/nhl-data/player-odds.js); `expToi` his
-// projected minutes on every line with tonight's power plays (lib/nhl-data/expected-toi.js).
+// projected minutes on every line, with his power-play unit and the teammates missing (lib/nhl-data/expected-toi.js).
 export async function GET(request) {
   const auth = await authorize(request);
   if (!auth.ok) return auth.response;
@@ -54,9 +54,16 @@ export async function GET(request) {
   const team = p?.team || profile.last?.team || null;
   const tonight = slotOnSnapshot(snapshot, { id, name, team });
   const odds = playerOdds(readFor(picks ? boardReadsOf(picks) : null, { id, key: modelKey(team, name) }), skaterPropFor(props, name, team));
-  // Every line's projected minutes for him (the card picks tonight's slot), with tonight's power plays for a first-unit skater.
-  const expToi = expectedToiRead({ l5: profile.stats?.l5?.gp ? profile.stats.l5.toi : null, season: profile.stats?.season?.gp ? profile.stats.season.toi : null,
-    unit: ppUnitOf(rotowire?.teams?.[team], name), ppFor: oppAbbr && team ? specialTeamsRead(shotpropz, team, oppAbbr)?.ppFor || null : null });
+  // Every line's projected minutes for him (the card picks tonight's slot): his games before the date, the minutes the
+  // lineup leaves open, his power-play unit against the one he had in his last five games.
+  const before = gamesBefore(mine, date);
+  const lastReads = await Promise.all(before.slice(-5).map(async (g) => ({ team: g.team, read: await readJson(rotowirePath(g.date)).catch(() => null) })));
+  const side = team ? Object.values(snapshot?.games || {}).find((g) => g.teams?.[team])?.teams[team] : null;
+  const expToi = expectedToiRead({
+    games: before, open: side ? openMinutes(side, rows, team, date) : null,
+    unit: ppUnitOf(rotowire?.teams?.[team], name), ppKnown: !!rotowire?.teams?.[team]?.pp1?.length, units: pastUnits(lastReads, name),
+    ppFor: oppAbbr && team ? specialTeamsRead(shotpropz, team, oppAbbr)?.ppFor || null : null,
+  });
   return Response.json({
     id,
     name,

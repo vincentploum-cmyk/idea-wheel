@@ -80,26 +80,47 @@ describe('NHL player card: tonight\'s chances and prices', () => {
 });
 
 describe('NHL player card: expected minutes tonight', () => {
-  const { expectedToiRead, expectedToiAt } = require('@/lib/nhl-data/expected-toi');
-  test('the line\'s fit on his own minutes: constant + 0.345 · last 5 + 0.442 · season', () => {
-    const read = expectedToiRead({ l5: 21.2, season: 18.4 });
-    expect(read.byLine.F1).toBeCloseTo(4.05 + 0.345 * 21.2 + 0.442 * 18.4, 1);
-    expect(read.byLine.F3).toBeLessThan(read.byLine.F1);
-    expect(read.pp).toBeNull();
+  const { expectedToiRead, expectedToiAt, expectedToiText, openMinutes, pastUnits, gamesBefore } = require('@/lib/nhl-data/expected-toi');
+  const games = (n, toi, line) => Array.from({ length: n }, () => ({ toi, line }));
+  test('a steady skater on his usual line reads near his own minutes; a line up or down moves it', () => {
+    const read = expectedToiRead({ games: games(20, 16.5, 2) });
+    expect(Math.abs(read.byLine.F2 - 16.5)).toBeLessThan(0.6);
+    expect(read.byLine.F1).toBeGreaterThan(read.byLine.F2 + 0.4);
+    expect(read.byLine.F3).toBeLessThan(read.byLine.F2 - 0.4);
     expect(expectedToiAt(read, 'C', 1)).toEqual({ toi: read.byLine.F1, key: 'F1' });
     expect(expectedToiAt(read, 'D', 4).key).toBe('D3');
   });
-  test('a first-unit skater gets 0.39 minutes per power play over the team\'s usual; the second unit none', () => {
-    const base = expectedToiRead({ l5: 20, season: 20 }).byLine.F1;
-    const one = expectedToiRead({ l5: 20, season: 20, unit: 1, ppFor: { expected: 4.2, usual: 3.2 } });
-    expect(one.byLine.F1).toBeCloseTo(base + 0.39, 2);
-    expect(one.pp).toEqual({ unit: 1, expected: 4.2, usual: 3.2, minutes: 0.39 });
-    expect(expectedToiRead({ l5: 20, season: 20, unit: 2, ppFor: { expected: 4.2, usual: 3.2 } }).byLine.F1).toBe(base);
-    expect(expectedToiRead({ l5: 20, season: 20, unit: 1, ppFor: null }).byLine.F1).toBe(base);
+  test('a new power-play unit is worth about a minute; the same unit, or none posted, nothing', () => {
+    const at = (x) => expectedToiRead({ games: games(20, 16.5, 2), ...x }).byLine.F2;
+    const base = at({});
+    expect(at({ unit: 1, ppKnown: true, units: [0, 0, 0] })).toBeCloseTo(base + 1.05, 1);
+    expect(at({ unit: null, ppKnown: true, units: [1, 1] })).toBeCloseTo(base - 1.05, 1);
+    expect(at({ unit: 1, ppKnown: true, units: [1, 1, 1] })).toBe(base);
+    expect(at({ unit: null, ppKnown: false, units: [1, 1] })).toBe(base);
+    expect(at({ unit: 1, ppFor: { expected: 4.2, usual: 3.2 } })).toBeCloseTo(base + 0.39, 2);
   });
-  test('no minutes on record, or no line tonight, is no figure', () => {
-    expect(expectedToiRead({ l5: null, season: null })).toBeNull();
-    expect(expectedToiAt(expectedToiRead({ l5: 15, season: null }), 'LW', null)).toBeNull();
+  test('missing regulars leave minutes open; a lineup not posted whole reads 0', () => {
+    const rows = Array.from({ length: 12 }, (_, i) => ({ date: '2026-11-01', playerId: i, name: `Skater ${i}`, team: 'BUF', toi: 15 }));
+    const fwd = (n) => Array.from({ length: n }, (_, i) => ({ id: i < 10 ? i : 100 + i, name: i < 10 ? `Skater ${i}` : `Callup ${i}`, pos: 'C', line: Math.floor(i / 3) + 1 }));
+    const def = Array.from({ length: 6 }, (_, i) => ({ id: 200 + i, name: `Back ${i}`, pos: 'D', line: Math.floor(i / 2) + 1 }));
+    for (const p of def) rows.push({ date: '2026-11-01', playerId: p.id, name: p.name, team: 'BUF', toi: 20 });
+    const side = (n) => ({ players: Object.fromEntries([...fwd(n), ...def, { id: 300, name: 'Goalie', pos: 'G', line: 1 }].map((p) => [p.name, p])) });
+    expect(openMinutes(side(12), rows, 'BUF', '2026-11-05')).toEqual({ F: 8, D: 0 });   // 10 regulars at 15 and two call-ups at 11
+    expect(openMinutes(side(14), rows, 'BUF', '2026-11-05')).toEqual({ F: 8, D: 0 });   // the extras on a fifth line do not dress
+    expect(openMinutes(side(9), rows, 'BUF', '2026-11-05')).toEqual({ F: 0, D: 0 });
+    const read = expectedToiRead({ games: games(20, 16.5, 2), open: { F: 8, D: 0 } });
+    expect(read.parts.F2.short).toBeCloseTo(0.46, 2);
+    expect(expectedToiText(read, expectedToiAt(read, 'LW', 2))).toContain('+0.5 regulars out');
+  });
+  test('his past units come from the reads that name his team’s, and only this season’s games before the date count', () => {
+    const read = { teams: { BUF: { pp1: [{ name: 'A One' }], pp2: [{ name: 'B Two' }] } } };
+    expect(pastUnits([{ read, team: 'BUF' }, { read, team: 'TOR' }, { read: null, team: 'BUF' }], 'B Two')).toEqual([2]);
+    expect(gamesBefore([{ date: '2026-12-21', toi: 9 }, { date: '2026-11-02', toi: 8 }, { date: '2026-10-05', toi: 7 }, { date: '2026-03-01', toi: 6 }], '2026-12-21').map((g) => g.toi)).toEqual([7, 8]);
+  });
+  test('no game this season, or no line tonight, gives none', () => {
+    expect(expectedToiRead({ games: [] })).toBeNull();
+    expect(expectedToiAt(expectedToiRead({ games: games(3, 15, 2) }), 'LW', null)).toBeNull();
     expect(expectedToiAt(null, 'LW', 1)).toBeNull();
+    expect(expectedToiText(null, null)).toContain('needs his line');
   });
 });
