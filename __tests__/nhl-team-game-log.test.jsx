@@ -31,3 +31,10 @@ describe('team game log: the Slot filter', () => {
     expect(title('box')).toBe('Box-score positions vs TOR');
   });
 });
+
+describe('team game log: shots by period', () => {
+  test('each row carries his shots in the three periods, null when the game was stored without them', () => {
+    const got = gameLogAgainst([{ ...row(2, 1, 'LW', 1), sp1: 0, sp2: 1, sp3: 1 }, row(1, 1, 'LW', 1)], 'TOR');
+    expect(got.map((r) => [r.sp1, r.sp2, r.sp3])).toEqual([[0, 1, 1], [null, null, null]]);
+  });
+});

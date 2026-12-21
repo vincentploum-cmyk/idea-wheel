@@ -1394,7 +1394,9 @@
   column and line following the card's market tab, the player's own games against them tinted, and the skaters who
   shoot and score like him washed violet (`--like-*` tokens; `?like=<id>` on the log route → `shootingProfiles` /
   `similarProfile` in `lib/nhl-data/profile.js`: this season blended with last at the study's weights, within 15% of
-  his shots and 30% of his goals per game, 10+ games behind the read).
+  his shots and 30% of his goals per game, 10+ games behind the read). Its last columns are his shots in each regulation
+  period, P1 · P2 · P3 (`sp1` … `sp3` of the stored rows; Vincent, 2026-12-21: "instead of showing the iscf and icf, show
+  shots per period"); an overtime shot is in Shots alone, a game stored without them shows —. The team page's log keeps iCF / iSCF.
   The PropFinder-style table pieces (`PfTable`, `SortTh`, `PosBadge`, `Tag`, `UnderlineTabs`,
   `Sel`) live in `pf-ui.jsx` and dress the slate's skater table and League's PropFinder skaters.
 - **The card's shots pick** (Vincent, 2026-12-12: "mark the one in green that is the most likely for shots … as a pick

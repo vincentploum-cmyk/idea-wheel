@@ -22,6 +22,8 @@ const mdy = (iso) => (iso ? `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10
 const seasonOf = (date) => { const y = Number(date.slice(0, 4)); return Number(date.slice(5, 7)) >= 7 ? y : y - 1; };
 const seasonLabel = (y) => `${y}-${String(y + 1).slice(2)}`;
 const PAGE = 60;
+// The card's log shows his shots in each regulation period where the team page has iCF and iSCF (Vincent, 2026-12-21).
+const PERIOD_COLS = [['sp1', 'P1', '1st'], ['sp2', 'P2', '2nd'], ['sp3', 'P3', '3rd']];
 
 /** The Slot filter: '' all, 'box' the rows without a line, a position (LW / C / RW / D) every slot at it, else one
  *  line slot (LW1 … RW4, D1 … D3). By membership, not length: C1 and D2 are slots too. */
@@ -132,7 +134,7 @@ export default function TeamGameLog({ abbr, compact = false, initial = {}, stat:
               <tr>
                 <th className="is-left">Date</th><th>W/L</th><th>H/A</th><th className="is-left">Player</th><th className="nhlx-gl-line">Line</th><th>TOI</th>
                 <th className={stat === 'g' ? 'is-sorted' : ''}>Goals</th>{!compact && <><th>Ast</th><th>Pts</th></>}
-                <th className={stat === 'sog' ? 'is-sorted' : ''}>Shots</th>{!compact && <><th>Hits</th><th>Blk</th></>}<th>iCF</th><th>iSCF</th>
+                <th className={stat === 'sog' ? 'is-sorted' : ''}>Shots</th>{!compact && <><th>Hits</th><th>Blk</th></>}{compact ? PERIOD_COLS.map(([k, l, nth]) => <th key={k} title={`Shots on goal in the ${nth} period (overtime shots count in Shots only)`}>{l}</th>) : <><th>iCF</th><th>iSCF</th></>}
               </tr>
             </thead>
             <tbody>
@@ -154,8 +156,7 @@ export default function TeamGameLog({ abbr, compact = false, initial = {}, stat:
                   {!compact && <><td>{r.a}</td><td>{r.pts}</td></>}
                   <td className={stat === 'sog' ? tone(r) : ''}>{r.sog}</td>
                   {!compact && <><td>{r.hits}</td><td>{r.blk}</td></>}
-                  <td>{r.icf}</td>
-                  <td>{r.iscf}</td>
+                  {compact ? PERIOD_COLS.map(([k]) => <td key={k}>{r[k] ?? '—'}</td>) : <><td>{r.icf}</td><td>{r.iscf}</td></>}
                 </tr>
               ))}
             </tbody>
