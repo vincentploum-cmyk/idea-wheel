@@ -116,7 +116,7 @@ describe('the stored files', () => {
 });
 
 describe('line and power-play moves', () => {
-  const { moveTags, tagBadges, unitTonight } = require('../lib/nhl-data/tags-pure');
+  const { moveTags, ppShares, tagBadges, unitTonight } = require('../lib/nhl-data/tags-pure');
   const rows = (...lines) => lines.map((line) => ({ line }));
   test('tonight’s line against his last five games, his last ten beside it', () => {
     expect(moveTags({ line: 1, rows: rows(2, 2, 2, 2, 2, 3, 3, 3, 2, 3) })).toEqual({ lineUp: { now: 1, last5: 2.8, last10: 2.4 } });
@@ -125,13 +125,24 @@ describe('line and power-play moves', () => {
     expect(moveTags({ line: 1, rows: rows(3, 3, 3, 3) })).toBeNull();             // under five games
     expect(moveTags({ line: null, rows: rows(3, 3, 3, 3, 3) })).toBeNull();
   });
-  test('the unit he was mostly on, unposted nights left out', () => {
-    expect(moveTags({ unit: 1, units: [2, 2, null, 2, 1] })).toEqual({ ppUp: { now: 1, was: 2 } });
-    expect(moveTags({ unit: 0, units: [2, 2, 2, 2, 2] })).toEqual({ ppDown: { now: 0, was: 2 } });
-    expect(moveTags({ unit: 2, units: [0, 0, 0] })).toEqual({ ppUp: { now: 2, was: 0 } });
-    expect(moveTags({ unit: null, units: [1, 1, 1] })).toBeNull();  // no units posted tonight
-    expect(moveTags({ unit: 1, units: [2, 2] })).toBeNull();
-    expect(moveTags({ unit: 1, units: [1, 1, 2, 2] })).toBeNull();
+  test('tonight’s unit against the power-play time he really played', () => {
+    expect(moveTags({ unit: 1, ppOn: 0.3 })).toEqual({ ppUp: { now: 1, was: 0.3 } });
+    expect(moveTags({ unit: 1, ppOn: 0.6 })).toBeNull();
+    expect(moveTags({ unit: 2, ppOn: 0.62 })).toEqual({ ppDown: { now: 2, was: 0.62 } });
+    expect(moveTags({ unit: 2, ppOn: 0.05 })).toBeNull();  // joining the second unit: no better than a guess
+    expect(moveTags({ unit: 0, ppOn: 0.31 })).toEqual({ ppDown: { now: 0, was: 0.31 } });
+    expect(moveTags({ unit: null, ppOn: 0.6 })).toBeNull(); // no units posted tonight
+    expect(moveTags({ unit: 1, ppOn: null })).toBeNull();
+  });
+  test('the share is his own last five games’, five men a unit', () => {
+    const t = logs(); // five regulars at two minutes: each on for the whole power play
+    expect(ppShares(t)('Kevin Fiala')).toBe(1);
+    expect(ppShares(t)('Depth Skatera')).toBe(0);
+    expect(ppShares(t)('Nobody Here')).toBeNull();
+    const late = tagLogs([...PP, ...REST, player('New Man', {}, [10, 12])], { season: 2026, date: DATE }).LAK;
+    expect(ppShares(late)('New Man')).toBeNull();            // under three games
+    const back = tagLogs([...PP.slice(1), player('Back Again', { powerplayTimeOnIce: '1:00' }, [2, 4, 6]), ...REST], { season: 2026, date: DATE }).LAK;
+    expect(ppShares(back)('Back Again')).toBeCloseTo(0.556, 2); // the games he missed do not count against him
   });
   test('a team read with no units posted is unknown, never off the power play', () => {
     const read = { pp1: [{ name: 'Kevin Fiala' }], pp2: [] };
@@ -141,7 +152,7 @@ describe('line and power-play moves', () => {
     expect(unitTonight(null, 'Kevin Fiala')).toBeNull();
   });
   test('the badges sit beside the others on both stats, and the report grades each', () => {
-    const tags = { ...moveTags({ line: 1, rows: rows(3, 3, 3, 3, 3), unit: 0, units: [1, 1, 1] }), ppBoost: { min: 3, open: 0.3, out: [] } };
+    const tags = { ...moveTags({ line: 1, rows: rows(3, 3, 3, 3, 3), unit: 0, ppOn: 0.6 }), ppBoost: { min: 3, open: 0.3, out: [] } };
     expect(tagBadges(tags, 'sog').map((b) => b.text)).toEqual(['Line up', 'PP down', 'PP boost']);
     expect(tagBadges(tags, 'g', 0.3).map((b) => b.text)).toEqual(['Line up', 'PP down']);
     expect(tagBadges(tags, 'sog')[0].title).toContain('on line 1 tonight. His last 5 games averaged line 3.0');
@@ -151,14 +162,4 @@ describe('line and power-play moves', () => {
     const html = renderToStaticMarkup(<TagsTable tags={rep} />);
     expect(html).toContain('Without Line up');
   });
-});
-
-test('the past units come back as the same object until a stored read changes', async () => {
-  const { pastPowerPlays } = require('../lib/nhl-data/tags-store');
-  mockFiles.set('data/rotowire/2026-12-20.json', { teams: { LAK: { pp1: [{ name: 'Kevin Fiala' }], pp2: [] } } });
-  const a = await pastPowerPlays(DATE);
-  expect(Object.keys(a)).toEqual(['2026-12-20']);
-  expect(await pastPowerPlays(DATE)).toBe(a);
-  mockFiles.set('data/rotowire/2026-12-19.json', { teams: {} });
-  expect(Object.keys(await pastPowerPlays(DATE))).toEqual(['2026-12-20', '2026-12-19']);
 });

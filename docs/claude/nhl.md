@@ -1652,8 +1652,9 @@
 - **Line up / Line down and PP up / PP down** (Vincent, 2026-12-22: "tagging players that are upgraded/ downgraded from lines ... or whether
   [a] player has been added to the pp or removed from the pp"): `moveTags` in `tags-pure.js`, badges on both stats (`tagBadges`), stored and
   graded with the others, no λ moved. Line: tonight's posted line 0.75 or more off the average line of his last five games (last ten on the
-  hover). Power play: tonight's RotoWire unit is not the one he was on in more than half of his last five games with units posted (three at
-  least; `pastPowerPlays` reads the 16 nights before; it must return the same object or the picks memo never hits).
+  hover). Power play: tonight's RotoWire unit against the share of the team's power-play time he
+  was on the ice for in his last five games (`ppOn` in the tag logs): PP up on the first unit from under 45%, PP down on the second from over
+  50% or on neither from over 20%. His old posted units were the first rule and were no guide (PP up right 50 to 58%, a guess is 50%).
 - What the numbers already carry: the shots read takes tonight's line in full; goals take a jump of two lines (`GOALS_PROMOTED`); a unit
   counts only for a first-unit defenseman's shots. **Tested as changes, none held** (`docs/audits/2026-12-22-nhl-line-moves.md`).
 
