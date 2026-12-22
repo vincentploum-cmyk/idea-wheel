@@ -1627,6 +1627,36 @@
   (`data/tags/<date>.json`); a played game wears those, never a rebuilt one. The History tab's Watch tags table grades each
   tag beside the untagged (also in `data/scorecard/accuracy.json`, `tags`). Look again around 2027-01-12: move λ only if they held.
 
+## The price-gap tracker (Vincent's brief, 2026-12-22)
+
+`/nhl/price-gaps`: which book is out of line with the others on shots, anytime goal and saves, logged at the first price,
+graded against the closing price and the result, and whether the patterns know anything the price does not. **It measures: no
+model, pick, pill, calibration or page reads it**, and a "no" is an answer. Probe: `docs/audits/2026-12-22-nhl-price-gap-probe.md`.
+
+- Files: `lib/nhl-data/price-gap-pure.js` (quotes, fair price, flags, the log, when to pull), `price-gap-grade.js` (close,
+  results, verdicts, the patterns' test), `price-gap.js` (pull, store, page), `GET /api/nhl/data/price-gap?from=&to=`,
+  `components/nhl/PriceGaps.jsx`. One gzipped log a night, `clv/nhl/<date>.json`; no raw payload is kept.
+- **The pull** is `only=odds` on the refresh route (admin or token, never anonymous): `/NHL/odds` alone, three books a call,
+  one write a pull (a write drops every page's memo). `pullPropfinder` is never run from it and `PF_BOOKS` is untouched:
+  `GAP_BOOKS` is its own list of 17, one name an operator (`isCopyBook` drops the repeats: Borgata and bwin are BetMGM,
+  William Hill is Caesars …, or one operator would vote several times).
+- **Fair price** (`fairOf`): the median no-vig chance of the *other* two-sided books on the same line, three at least; pick'em
+  and stale books out; an exchange counts but is never flagged when no US bet can be placed there (`isNoBetBook`).
+  `value = fair × decimal − 1`: 2–3% watch, 3–10% gap, over 10% check (kept apart, most often a mistake). `GAP_RULES` is frozen
+  and versioned; a changed threshold is a new version with its own start date, never a refit. Exchange prices are before commission.
+- One-sided goal prices: "price outlier, fair chance unknown", no value shown, never in the record.
+- A flag keeps the price first seen in its band; one leads a player, market and band. Nothing is changed once the game has
+  started, on the schedule's current start (`fetchSchedule` hands on `scheduleState` when it is not OK: postponed is closed).
+- **Close**: the last pull before the start, within 45 minutes of it and later than the flag's own; the flagged book left out again.
+- **Verdicts, set in advance**: gaps at 100 with a close over 14 nights, patterns at 600 main lines over 21 nights (they add
+  something only if the weight's 95% range, nights resampled whole, is over 0 *and* later nights score better). Record from 2026-12-26.
+- **Goals are the weak market**: two-sided at a handful of exchanges only, and the proportional no-vig reads long shots high,
+  at the flag and at the close alike. On the first real read (Dec 22, noon) they were 164 of 245 gaps. The headline pools the
+  markets as the brief says; Details runs the same rule per market. Read shots alone before believing a "promising".
+- The patterns' chance, rule id, `builtThrough` and the board's chance are saved at a line's first read and never recomputed.
+  First look at past nights (Dec 7–20, 507 lines, git-history rules): nothing added (weight −0.14, −0.53 to 0.42);
+  `docs/audits/2026-12-22-nhl-patterns-vs-price-first-look.md`, `tools/predictors/price-gap-firstlook.mjs`.
+
 ## Last season means the regular season (the full rule, summarised in CLAUDE.md)
 
 - Last season means the regular season: `loadRows` (`rowsBefore` in `lib/nhl-data/build.js`) drops the previous
