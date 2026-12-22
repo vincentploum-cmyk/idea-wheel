@@ -52,3 +52,24 @@ time he really played. The cutoffs (45 / 50 / 20%) were picked on these games; N
 - Line up shots ×0.99, Line down shots ×1.02, Line down goals ×0.98: nothing missed.
 - PP up / PP down by the new rule, all skaters: shots ×1.04 / ×0.96, but ×1.15 / ×0.89 in November and ×0.91 / ×1.04 in December; goals ×1.11
   / ×0.99, turning over the same way. No change.
+
+## The bump in expected minutes (same day)
+
+Vincent: *if a players moves up/ added to the pp he should automatically get a bump in his ice time, no?* The card's Exp TOI does this already
+(`expected-toi.js`). Against his season average, games since Nov 8 with units posted (9,375):
+
+| Move | Games | Really got | Card says |
+| --- | --- | --- | --- |
+| Line up | 749 | +1.21 | +0.88 |
+| PP up | 266 | +0.96 | +0.81 |
+| Line up and PP up | 40 | +2.61 | +1.50 |
+| Line down | 710 | −0.51 | −0.66 |
+| PP down | 490 | −0.38 | −0.43 |
+| No tag | 7,333 | +0.03 | −0.09 |
+
+The card misses by 1.78 minutes a game, his season average by 1.89. Its power-play term on the time he played, in place of his old posted
+units: 1.79, no better, so it stays.
+
+**Expected minutes into the chances**, learned week by week on earlier games only: goals +0.9 (z 1.6, 3 weeks of 4; learned power 0.10 to
+0.50, rising), the season-long card +0.4 (4 of 10); shots −0.3 and −2.4. Not enough for goals, wrong for shots, which take the line already.
+Goals is the one to run again in January.
