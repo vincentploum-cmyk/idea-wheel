@@ -365,6 +365,11 @@ export default function AutomationPanel({ runs, onLoad, busy: parentBusy, holdAu
   const pfLastLine = !pfLast ? ''
     : pfLast.ok ? `Last pull ${fmt(pfLast.at)} for ${pfLast.date}: ${pfLast.games} games, ${pfLast.players} players, season ${pfLast.season}-${String((pfLast.season || 0) + 1).slice(2)}.${pfLast.injuries?.source ? ` Injury report: ${pfLast.injuries.slate} on the slate, ${pfLast.injuries.out} out.` : pfLast.injuries?.error ? ` Injury report not read (${pfLast.injuries.error}).` : ''}${pfLast.goalieProps ? ` Saves lines on ${pfLast.goalieProps.withLines} of ${pfLast.goalieProps.goalies} goalies${pfLast.goalieProps.withLines ? '' : ' (none read: the items’ spellings are stored in data/propfinder/goalie-props.json as sample)'}.` : ''}`
       : `Last pull ${fmt(pfLast.at)} failed: ${pfLast.error || pfLast.skipped}.`;
+  const pfPages = pf?.pages;
+  const pfPageList = Object.entries(pfPages?.pages || {});
+  const pfPagesBad = pfPageList.filter(([, p]) => p.error);
+  const pfPagesLine = !pfPageList.length ? ''
+    : ` Cheat-sheet pages kept for ${pfPages.date}: ${pfPageList.length - pfPagesBad.length} of ${pfPageList.length}${pfPagesBad.length ? ` (not read: ${pfPagesBad.map(([k]) => k).join(', ')})` : ''}${pfPages.games && pfPages.games.listed < pfPages.games.slate ? `, ${pfPages.games.listed} of ${pfPages.games.slate} games listed` : ''}.`;
   const fileRow = (key, label, hint) => (
     <div key={key} className={`nhlx-gd-file${slots[key] ? ' is-ready' : ''}`}>
       <span className="nhlx-auto-dot" aria-hidden />
@@ -424,7 +429,7 @@ export default function AutomationPanel({ runs, onLoad, busy: parentBusy, holdAu
               <p className="nhlx-auto-meta">
                 Pulled from your PropFinder account every morning (9:17 ET) and again whenever lines are read while the files are missing:
                 the season and last-5 skater tables, the team and opponent tables, and the two matchup workbooks for the slate.
-                {' '}{pfLastLine}
+                {' '}{pfLastLine}{pfPagesLine}
               </p>
             ) : (
               <p className="nhlx-auto-meta">

@@ -951,6 +951,21 @@
 - **PropFinder probe** (`GET /api/nhl/data/propfinder/probe?path=/NHL/…[&odds=1]`, admin or the sync token, 2026-12-07): one
   signed-in GET against PropFinder's API answered as sent (`/NHL/`, `/NBA/`, `/NFL/` (since 2026-12-10, to look at `/NBA/odds`), `/odds/`, `/config/` paths only; `odds=1` trims a
   players answer to names and odds items). Look at a route or a spelling here before writing a reader for it.
+- **PropFinder's cheat-sheet pages, kept per slate** (Vincent, 2026-12-22, of its NHL menu: "not just zone-matchups... all of
+  them"; `lib/nhl-data/propfinder-pages.js`, run by `pullPropfinder` once its own files are stored, so a page that fails costs
+  the model nothing): `data/propfinder/pages/<date>/<name>.json`, gzipped, about 0.5 MB a slate; the outcome at
+  `data/meta/propfinder-pages.json` and in Data sources. **Read by nothing yet**: no weight until graded on this season's
+  games. Zone Matchups (`zoneMatchups`, `/NHL/zone-matchups`: his top zones with the goalie's and the defense's gap in each,
+  `xgTonight` against `xgBaseline`, `goalieTbd`), First Goalscorer (`firstGoalscorer`, `/NHL/first-goal-matchups`), Goalie Summary
+  (`goalieSummary`, `/NHL/goalie-season-totals?season=`: danger-zone shots and goals, gsax), Odds Discrepancies
+  (`oddsDiscrepancies`, `/NHL/odds/discrepancies`), Hit Rate Matrix (`hitRateMatrix-<category>`, `/NHL/milestones?category=` goals /
+  shots / points / assists / saves; last season's games dropped). Volume Trends and Period Splits have no route found: built from
+  the players' game rows (`volumeTrends`, `periodSplits`; L5 / L10 / season a game, before the slate). Goalscorer Matchups,
+  Skater Stats and Team Stats are the main pull's files. **Line Combinations is not kept**: about 20 spellings refused through
+  the probe and nothing in the players or teams answers; its route has to be read off the page (DevTools → Network). Each
+  list is cut to the slate's games not started; once a game has started a stored page stays. PropFinder leaves the late games
+  off when asked at night (9 of 11 at 1:48 AM ET), so `games` { slate, listed } is on the meta. Also answering, not
+  kept: `/NHL/trends`, `/NHL/power-ratings`, `/NHL/upcoming-games`. `__tests__/nhl-propfinder-pages.test.js`.
 - **The Mispriced tab** (Vincent, 2026-12-13; the table in `docs/claude/site.md`): `#mispriced` after Best bets,
   `MispricedPanel.jsx` fetching today's `/api/nhl/data/picks`. The payload's `mispriced` (`mispricedPlays(slateCands, games,
   fits)` in `lib/nhl-data/mispriced-pure.js`, the calibration's fits when the board prints calibrated): every rung of his
