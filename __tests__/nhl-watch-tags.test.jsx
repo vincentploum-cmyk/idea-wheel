@@ -163,3 +163,15 @@ describe('line and power-play moves', () => {
     expect(html).toContain('Without Line up');
   });
 });
+
+test('New linemates: a goals badge that says the number moved, graded on goals', () => {
+  const { matesTag, tagBadges, tagReport } = require('../lib/nhl-data/tags-pure');
+  expect(matesTag(null)).toEqual({}); expect(matesTag(0.5)).toEqual({});
+  const tags = matesTag(0.1);
+  expect(tags).toEqual({ newMates: { share: 0.1 } });
+  expect(tagBadges(tags, 'sog')).toEqual([]);
+  const [b] = tagBadges(tags, 'g', 0.1);
+  expect(b.text).toBe('New linemates'); expect(b.title).toContain('10% of his last 5 games'); expect(b.title).toContain('up 10%');
+  expect(tagBadges(matesTag(0), 'g')[0].title).toContain('neither');
+  expect(tagReport([{ date: 'd', lamG: 0.3, lamS: 2, tags, g: 1, sog: 2 }]).tags.find((t) => t.key === 'newMates').tagged.actual).toBe(1);
+});

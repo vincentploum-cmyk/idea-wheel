@@ -106,7 +106,7 @@ export function B2bBadge({ team, b2b, venue = null }) {
 /**
  * The watch tags beside a name (Vincent, 2026-12-22): "Low xG" where goals are read, "PP boost" where shots are, his line
  * and power-play moves (Line up / Line down, PP up / PP down) under both, the read
- * in words on the hover (tagBadges in lib/nhl-data/tags-pure.js). `p1g` = the board's chance to score. No number moves.
+ * in words on the hover (tagBadges in lib/nhl-data/tags-pure.js). `p1g` = the board's chance to score. Only New linemates moves a number (x1.10 goals, NEW_MATES).
  */
 export function WatchTag({ tags, stat, p1g = null }) {
   return tagBadges(tags, stat, p1g).map((t) => <i key={t.text} className={`nhlx-rk-slot ${t.tone} nhlx-watch`} title={t.title} aria-label={t.title}>{t.text}</i>);

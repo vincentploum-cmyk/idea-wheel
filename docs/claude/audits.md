@@ -438,3 +438,4 @@
   goal price is the one candidate, to read again on January's prices.
 - Line and power-play moves (`docs/audits/2026-12-22-nhl-line-moves.md`): what a move is worth, what the board already carries, the changes
   tried and not kept; tagged on the board instead (`moveTags`).
+- New linemates (`docs/audits/2026-12-22-nhl-new-linemates.md`): x1.10 goals for a forward with new linemates (`NEW_MATES`), the sliding form not taken.

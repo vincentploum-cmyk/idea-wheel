@@ -1655,6 +1655,12 @@
   hover). Power play: tonight's RotoWire unit against the share of the team's power-play time he
   was on the ice for in his last five games (`ppOn` in the tag logs): PP up on the first unit from under 45%, PP down on the second from over
   50% or on neither from over 20%. His old posted units were the first rule and were no guide (PP up right 50 to 58%, a guess is 50%).
+- **New linemates moves the goals number** (Vincent, 2026-12-22: "Implement the new linemates logic"): a forward whose two linemates tonight
+  were on his line in a quarter or less of his last five games (posted lines of the stored games; `matesShare`, `linematesOf`, `lineBook`)
+  reads x1.10 goals (`NEW_MATES`, `newMatesBump` in `picks-pure.js`, through `project({ mates })`), on top of `GOALS_PROMOTED`. No bump on a line
+  that is not three known forwards. Shots and defensemen untouched. The scorecard's replay (`studyRead`) takes it too, off the run's lineup.
+  Tag `newMates`, goals only (the rinks open on shots: switch to goals). 331 on 298.5 before the bump; learned week by week it gained nothing, so
+  read its row in the History tab around 2027-01-12, and take the bump out if the tagged forwards score clearly under the number.
 - What the numbers already carry: the shots read takes tonight's line in full; goals take a jump of two lines (`GOALS_PROMOTED`); a unit
   counts only for a first-unit defenseman's shots. **Tested as changes, none held** (`docs/audits/2026-12-22-nhl-line-moves.md`).
 
