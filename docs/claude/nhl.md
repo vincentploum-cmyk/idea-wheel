@@ -947,7 +947,8 @@
   has any), so the readers above take FanDuel's; a failed read keeps what the players came with and says so (`bookOdds`
   { added, books, error } on the stored skater file and the pull's meta). The list is today's games: a pull for another
   date gets nothing from it. `/NHL/props?sportsbooks=…` (PropFinder's own prop rows: pfRating, matchupRank, hit rates,
-  `markets[]`) and `/NHL/games` also answer; `/NHL/v2` answers 404 since at least 2026-12-07, so the injury read fails.
+  `markets[]`) and `/NHL/games` also answer; `/NHL/v2` answers 404 since at least 2026-12-07; the
+  injury report it carried has its own route, `/NHL/injury-report` (found and read since 2026-12-22).
 - **PropFinder probe** (`GET /api/nhl/data/propfinder/probe?path=/NHL/…[&odds=1]`, admin or the sync token, 2026-12-07): one
   signed-in GET against PropFinder's API answered as sent (`/NHL/`, `/NBA/`, `/NFL/` (since 2026-12-10, to look at `/NBA/odds`), `/odds/`, `/config/` paths only; `odds=1` trims a
   players answer to names and odds items). Look at a route or a spelling here before writing a reader for it.
@@ -1330,7 +1331,7 @@
   hourly lineup reads pull when the slate's files are still missing): skater and team tables into
   `data/propfinder/*` and the season + L5 matchup workbooks through `ingestMatchupFile`, in the
   exports' exact layouts, then the auto run. Admin button and `POST /api/nhl/data/propfinder/pull`.
-  The pull also reads the injury report live (`fetchInjuryReport`, `/NHL/v2`, parsed by
+  The pull also reads the injury report live (`fetchInjuryReport`, `/NHL/injury-report` since 2026-12-22, parsed by
   `lib/picks/injuries.js`, stored at `data/propfinder/injuries.json`, `injuries` in the pull meta): the
   slate's skaters carry `injury` / `injuryDetail` (the rink chip's title) and `depthChartLines` leaves
   the players out off the fallback lineup; the beat writers' and NHL.com lineups are untouched, and
@@ -1609,6 +1610,13 @@
   UI-only drift from App.jsx (2026-11-30, not ported, NhlModel.jsx / components/nhl/model-ui.js): the "Gate open only"
   label, the goalie save lines sorted on `edge` with a signed edge, `runSeq`, the All Ideas count, the defense card's dead
   Per Game / Total switch removed, the role chip red on `lineBoost < 0`, export names on the ET day, the 3G cell the board's.
+
+## The run's power-play unit (`pregamePP1`)
+
+- Every saved run carries who is on the first unit as known then (`lib/nhl-data/pregame-pp1.js`): the server's runs since
+  2026-12-17, and since 2026-12-22 the ones a browser saves (`POST /api/nhl/runs` stamps them; before, one saved minutes
+  before puck drop was the graded run and had none: 238 rows of 12-19 and 12-21, left as they are). It is the replay the
+  scorecard and calibration read; the live board reads RotoWire's stored page itself and never missed it.
 
 ## Low xG and PP boost, the watch tags (Vincent, 2026-12-22: "yes, build both tags")
 

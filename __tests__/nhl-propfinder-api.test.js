@@ -228,18 +228,18 @@ describe('PropFinder depth chart as a lineup', () => {
 });
 
 describe('PropFinder injury report (NHL)', () => {
-  test('read live from the games payload; the depth-chart lineup leaves the players out off the lines', async () => {
+  test('read live from its own route; the depth-chart lineup leaves the players out off the lines', async () => {
     const { fetchInjuryReport, depthChartLines } = await import('../lib/nhl-data/propfinder-api');
-    const report = JSON.stringify({ data: [
+    const report = { data: [
       { team: { id: pit.id }, player: { id: '1', name: 'Sidney Crosby', position: 'C' }, status: 'out', type: 'upper body' },
       { team: { id: pit.id }, player: { id: '2', name: 'Evgeni Malkin', position: 'C' }, status: 'day-to-day', type: 'illness' },
-    ] });
+    ], has_more: false, source: 'x' };
     const paths = [];
-    const got = await fetchInjuryReport(TEAMS, { get: async (path) => { paths.push(path); return { games: [], injuryReport: report }; } });
-    expect(paths).toEqual(['/NHL/v2?sportsbooks=draftkings&sportsbooks=fanduel&sportsbooks=betmgm&sportsbooks=caesars&sportsbooks=fanatics']);
-    expect(got.source).toBe('v2');
+    const got = await fetchInjuryReport(TEAMS, { get: async (path) => { paths.push(path); return report; } });
+    expect(paths).toEqual(['/NHL/injury-report']);
+    expect(got.source).toBe('injury-report');
     expect(got.rows.map((r) => [r.name, r.key, r.team, r.status, r.detail])).toEqual([['Sidney Crosby', 'sidney crosby', 'PIT', 'Out', 'upper body'], ['Evgeni Malkin', 'evgeni malkin', 'PIT', 'DTD', 'illness']]);
-    const failed = await fetchInjuryReport(TEAMS, { get: async () => { throw new Error('PropFinder 500 for /NHL/v2'); } });
+    const failed = await fetchInjuryReport(TEAMS, { get: async () => { throw new Error('PropFinder 500 for /NHL/injury-report'); } });
     expect(failed).toMatchObject({ rows: [], source: null });
     expect(failed.error).toContain('500');
     const empty = await fetchInjuryReport(TEAMS, { get: async () => ({ games: [] }) });
