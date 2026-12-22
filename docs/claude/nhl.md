@@ -1649,6 +1649,13 @@
 - `stampTags` stores every skater of a game with his tags and the board's read before puck drop
   (`data/tags/<date>.json`); a played game wears those, never a rebuilt one. The History tab's Watch tags table grades each
   tag beside the untagged (also in `data/scorecard/accuracy.json`, `tags`). Look again around 2027-01-12: move λ only if they held.
+- **Line up / Line down and PP up / PP down** (Vincent, 2026-12-22: "tagging players that are upgraded/ downgraded from lines ... or whether
+  [a] player has been added to the pp or removed from the pp"): `moveTags` in `tags-pure.js`, badges on both stats (`tagBadges`), stored and
+  graded with the others, no λ moved. Line: tonight's posted line 0.75 or more off the average line of his last five games (last ten on the
+  hover). Power play: tonight's RotoWire unit is not the one he was on in more than half of his last five games with units posted (three at
+  least; `pastPowerPlays` reads the 16 nights before; it must return the same object or the picks memo never hits).
+- What the numbers already carry: the shots read takes tonight's line in full; goals take a jump of two lines (`GOALS_PROMOTED`); a unit
+  counts only for a first-unit defenseman's shots. **Tested as changes, none held** (`docs/audits/2026-12-22-nhl-line-moves.md`).
 
 ## Last season means the regular season (the full rule, summarised in CLAUDE.md)
 

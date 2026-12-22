@@ -436,3 +436,5 @@
 - PropFinder's NHL pages against the board (`docs/audits/2026-12-22-nhl-propfinder-pages.md`): how the zone matchup and line combination
   pages are built, every page's stats tried on shots, goals and saves on 16,409 skater-games and 966 starts, none added; the books'
   goal price is the one candidate, to read again on January's prices.
+- Line and power-play moves (`docs/audits/2026-12-22-nhl-line-moves.md`): what a move is worth, what the board already carries, the changes
+  tried and not kept; tagged on the board instead (`moveTags`).
