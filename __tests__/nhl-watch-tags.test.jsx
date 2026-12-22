@@ -114,3 +114,64 @@ describe('the stored files', () => {
     expect(renderToStaticMarkup(<TagsTable tags={null} />)).toContain('No tagged night graded yet');
   });
 });
+
+describe('line and power-play moves', () => {
+  const { moveTags, ppShares, tagBadges, unitTonight } = require('../lib/nhl-data/tags-pure');
+  const rows = (...lines) => lines.map((line) => ({ line }));
+  test('tonight’s line against his last five games, his last ten beside it', () => {
+    expect(moveTags({ line: 1, rows: rows(2, 2, 2, 2, 2, 3, 3, 3, 2, 3) })).toEqual({ lineUp: { now: 1, last5: 2.8, last10: 2.4 } });
+    expect(moveTags({ line: 3, rows: rows(1, 1, 1, 2, 1) })).toEqual({ lineDown: { now: 3, last5: 1.2, last10: 1.2 } });
+    expect(moveTags({ line: 2, rows: rows(3, 3, 3, 2, 2, 2, 2, 2) })).toBeNull(); // settled there
+    expect(moveTags({ line: 1, rows: rows(3, 3, 3, 3) })).toBeNull();             // under five games
+    expect(moveTags({ line: null, rows: rows(3, 3, 3, 3, 3) })).toBeNull();
+  });
+  test('tonight’s unit against the power-play time he really played', () => {
+    expect(moveTags({ unit: 1, ppOn: 0.3 })).toEqual({ ppUp: { now: 1, was: 0.3 } });
+    expect(moveTags({ unit: 1, ppOn: 0.6 })).toBeNull();
+    expect(moveTags({ unit: 2, ppOn: 0.62 })).toEqual({ ppDown: { now: 2, was: 0.62 } });
+    expect(moveTags({ unit: 2, ppOn: 0.05 })).toBeNull();  // joining the second unit: no better than a guess
+    expect(moveTags({ unit: 0, ppOn: 0.31 })).toEqual({ ppDown: { now: 0, was: 0.31 } });
+    expect(moveTags({ unit: null, ppOn: 0.6 })).toBeNull(); // no units posted tonight
+    expect(moveTags({ unit: 1, ppOn: null })).toBeNull();
+  });
+  test('the share is his own last five games’, five men a unit', () => {
+    const t = logs(); // five regulars at two minutes: each on for the whole power play
+    expect(ppShares(t)('Kevin Fiala')).toBe(1);
+    expect(ppShares(t)('Depth Skatera')).toBe(0);
+    expect(ppShares(t)('Nobody Here')).toBeNull();
+    const late = tagLogs([...PP, ...REST, player('New Man', {}, [10, 12])], { season: 2026, date: DATE }).LAK;
+    expect(ppShares(late)('New Man')).toBeNull();            // under three games
+    const back = tagLogs([...PP.slice(1), player('Back Again', { powerplayTimeOnIce: '1:00' }, [2, 4, 6]), ...REST], { season: 2026, date: DATE }).LAK;
+    expect(ppShares(back)('Back Again')).toBeCloseTo(0.556, 2); // the games he missed do not count against him
+  });
+  test('a team read with no units posted is unknown, never off the power play', () => {
+    const read = { pp1: [{ name: 'Kevin Fiala' }], pp2: [] };
+    expect(unitTonight(read, 'Kevin Fiala')).toBe(1);
+    expect(unitTonight(read, 'Other Man')).toBe(0);
+    expect(unitTonight({ pp1: [], pp2: [] }, 'Kevin Fiala')).toBeNull();
+    expect(unitTonight(null, 'Kevin Fiala')).toBeNull();
+  });
+  test('the badges sit beside the others on both stats, and the report grades each', () => {
+    const tags = { ...moveTags({ line: 1, rows: rows(3, 3, 3, 3, 3), unit: 0, ppOn: 0.6 }), ppBoost: { min: 3, open: 0.3, out: [] } };
+    expect(tagBadges(tags, 'sog').map((b) => b.text)).toEqual(['Line up', 'PP down', 'PP boost']);
+    expect(tagBadges(tags, 'g', 0.3).map((b) => b.text)).toEqual(['Line up', 'PP down']);
+    expect(tagBadges(tags, 'sog')[0].title).toContain('on line 1 tonight. His last 5 games averaged line 3.0');
+    expect(tagBadges(null, 'sog')).toEqual([]);
+    const rep = tagReport([{ date: DATE, lamS: 2, lamG: 0.2, p3: 0.4, p1g: 0.2, sog: 4, g: 1, tags }, { date: DATE, lamS: 2, lamG: 0.2, p3: 0.4, p1g: 0.2, sog: 1, g: 0 }]);
+    expect(rep.tags.filter((t) => t.key === 'lineUp').map((t) => [t.unit, t.tagged.actual, t.rest.actual])).toEqual([['shots', 4, 1], ['goals', 1, 0]]);
+    const html = renderToStaticMarkup(<TagsTable tags={rep} />);
+    expect(html).toContain('Without Line up');
+  });
+});
+
+test('New linemates: a goals badge that says the number moved, graded on goals', () => {
+  const { matesTag, tagBadges, tagReport } = require('../lib/nhl-data/tags-pure');
+  expect(matesTag(null)).toEqual({}); expect(matesTag(0.5)).toEqual({});
+  const tags = matesTag(0.1);
+  expect(tags).toEqual({ newMates: { share: 0.1 } });
+  expect(tagBadges(tags, 'sog')).toEqual([]);
+  const [b] = tagBadges(tags, 'g', 0.1);
+  expect(b.text).toBe('New linemates'); expect(b.title).toContain('10% of his last 5 games'); expect(b.title).toContain('up 10%');
+  expect(tagBadges(matesTag(0), 'g')[0].title).toContain('neither');
+  expect(tagReport([{ date: 'd', lamG: 0.3, lamS: 2, tags, g: 1, sog: 2 }]).tags.find((t) => t.key === 'newMates').tagged.actual).toBe(1);
+});

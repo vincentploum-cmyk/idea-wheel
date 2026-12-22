@@ -10,7 +10,7 @@ jest.mock('@/lib/nhl-store', () => ({
   writeJson: async (p, v) => { await new Promise((r) => setTimeout(r, 5)); mockWrites.push(p); mockFiles.set(p, v); },
 }));
 jest.mock('@/lib/nhl-data/util', () => ({
-  authorize: async () => ({ ok: false }),
+  authorize: async (req, opts) => (opts?.allowToken && req.headers.get('x-sync-token') === 'test' ? { ok: true } : { ok: false, response: Response.json({ error: 'unauthorized' }, { status: 401 }) }),
   todayET: () => '2026-11-30',
   DATE_RE: /^\d{4}-\d{2}-\d{2}$/,
 }));
@@ -24,6 +24,8 @@ jest.mock('@/lib/nhl-data/goalies', () => ({ rebuildGoalieRows: jest.fn() }));
 jest.mock('@/lib/nhl-data/picks-pure', () => ({ seasonYearOf: () => 2026 }));
 const mockPull = jest.fn(async () => ({ ok: true }));
 jest.mock('@/lib/nhl-data/propfinder-api', () => ({ pullPropfinder: (...a) => mockPull(...a), propfinderConfigured: () => true }));
+const mockGaps = jest.fn(async () => ({ ok: true, pulled: true }));
+jest.mock('@/lib/nhl-data/price-gap', () => ({ pullGaps: (...a) => mockGaps(...a) }));
 jest.mock('@/lib/nhl-data/github-dispatch', () => ({ dispatchLinesWorkflow: jest.fn() }));
 jest.mock('@/lib/nhl-data/scorecard', () => ({ buildScorecard: jest.fn(async () => ({})) }));
 jest.mock('@/lib/scheduler', () => ({ scheduledSlotDone: async () => null }));
@@ -61,6 +63,18 @@ describe('the NHL refresh route', () => {
     expect(got.map((r) => r.status).sort()).toEqual([200, 429, 429, 429, 429, 429, 429, 429]);
     expect(mockIngestGames).toHaveBeenCalledTimes(1);
     expect(mockWrites.filter((p) => p === 'data/meta/public-refresh-games.json')).toHaveLength(1);
+  });
+
+  test('the price gaps’ odds pull is never for a signed-out caller: 401, nothing pulled, no marker', async () => {
+    expect((await call('date=2026-11-30&only=odds')).status).toBe(401);
+    expect(mockGaps).not.toHaveBeenCalled();
+    expect(mockWrites).toEqual([]);
+    const signed = () => POST(new Request('https://ideareels.io/api/nhl/data/refresh?date=2026-11-30&only=odds', { method: 'POST', headers: { 'x-sync-token': 'test' } }));
+    expect((await signed()).status).toBe(200);
+    expect(mockGaps).toHaveBeenCalledWith('2026-11-30');
+    expect(mockPull).not.toHaveBeenCalled();   // never the model's own pull
+    mockGaps.mockResolvedValueOnce({ ok: false, pulled: false, error: 'PropFinder 429' });
+    expect((await signed()).status).toBe(502);
   });
 
   test('a stored marker still throttles after a restart (nothing in memory)', async () => {

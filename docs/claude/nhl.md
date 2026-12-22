@@ -952,6 +952,29 @@
 - **PropFinder probe** (`GET /api/nhl/data/propfinder/probe?path=/NHL/…[&odds=1]`, admin or the sync token, 2026-12-07): one
   signed-in GET against PropFinder's API answered as sent (`/NHL/`, `/NBA/`, `/NFL/` (since 2026-12-10, to look at `/NBA/odds`), `/odds/`, `/config/` paths only; `odds=1` trims a
   players answer to names and odds items). Look at a route or a spelling here before writing a reader for it.
+- **PropFinder's cheat-sheet pages, kept per slate** (Vincent, 2026-12-22, of its NHL menu: "not just zone-matchups... all of
+  them"; `lib/nhl-data/propfinder-pages.js`, run by `pullPropfinder` once its own files are stored, so a page that fails costs
+  the model nothing): `data/propfinder/pages/<date>/<name>.json`, gzipped, about 1.2 MB a slate; the outcome at
+  `data/meta/propfinder-pages.json` and in Data sources. **Read by nothing yet**: no weight until graded on this season's
+  games. Zone Matchups (`zoneMatchups`, `/NHL/zone-matchups`: his top zones with the goalie's and the defense's gap in each,
+  `xgTonight` against `xgBaseline`, `goalieTbd`), First Goalscorer (`firstGoalscorer`, `/NHL/first-goal-matchups`), Goalie Summary
+  (`goalieSummary`, `/NHL/goalie-season-totals?season=`: danger-zone shots and goals, gsax), Odds Discrepancies
+  (`oddsDiscrepancies`, `/NHL/odds/discrepancies`), Hit Rate Matrix (`hitRateMatrix-<category>`, `/NHL/milestones?category=` goals /
+  shots / points / assists / saves; last season's games dropped). Volume Trends and Period Splits have no route found: built from
+  the players' game rows (`volumeTrends`, `periodSplits`; L5 / L10 / season a game, before the slate). Goalscorer Matchups,
+  Skater Stats and Team Stats are the main pull's files. **Line Combinations** is two routes:
+  `/NHL/depth-charts` (`lineCombinations-projected`: every team's lines, pairs, PP1 / PP2, goalies, with the NHL id) and
+  `/NHL/units/leaderboard?type=&state=` (`lineCombinations-<unit>-<window>`: who skated together, with ice time, attempts, shots,
+  xG and goals for and against; `F3` and `D2` at 5v5, `PP5` at 5v4, `PK4` at 4v5; `season=` from 300 seconds together, `window=10` from 60;
+  `limit=2000`, the longest together first). A `type` or parameter it does not know answers the default or nothing, so the answer's own type is checked. Each
+  list is cut to the slate's games not started; once a game has started a stored page stays. PropFinder leaves the late games
+  off when asked at night (9 of 11 at 1:48 AM ET), so `games` { slate, listed } is on the meta. Also answering, not
+  kept: `/NHL/trends`, `/NHL/power-ratings`, `/NHL/upcoming-games`. `__tests__/nhl-propfinder-pages.test.js`.
+- **PropFinder's pages tested as model inputs, none added** (2026-12-22, `docs/audits/2026-12-22-nhl-propfinder-pages.md`; Vincent: use
+  them "in our predictions for shots, goalie saves and goals"): zone matchups, line combinations, power-play units, skater, team and goalie
+  stats, volume trends and period splits, each rebuilt per past morning over 16,409 skater-games and 966 starts. None improves the
+  board's read out of sample; all together they make it worse. How PropFinder builds the zone and line pages is written there. The
+  books' goal price is the one candidate (z 2.0 to 2.5, all from one week): read it again on January's prices before any change.
 - **The Mispriced tab** (Vincent, 2026-12-13; the table in `docs/claude/site.md`): `#mispriced` after Best bets,
   `MispricedPanel.jsx` fetching today's `/api/nhl/data/picks`. The payload's `mispriced` (`mispricedPlays(slateCands, games,
   fits)` in `lib/nhl-data/mispriced-pure.js`, the calibration's fits when the board prints calibrated): every rung of his
@@ -1634,6 +1657,50 @@
 - `stampTags` stores every skater of a game with his tags and the board's read before puck drop
   (`data/tags/<date>.json`); a played game wears those, never a rebuilt one. The History tab's Watch tags table grades each
   tag beside the untagged (also in `data/scorecard/accuracy.json`, `tags`). Look again around 2027-01-12: move λ only if they held.
+- **Line up / Line down and PP up / PP down** (Vincent, 2026-12-22: "tagging players that are upgraded/ downgraded from lines ... or whether
+  [a] player has been added to the pp or removed from the pp"): `moveTags` in `tags-pure.js`, badges on both stats (`tagBadges`), stored and
+  graded with the others, no λ moved. Line: tonight's posted line 0.75 or more off the average line of his last five games (last ten on the
+  hover). Power play: tonight's RotoWire unit against the share of the team's power-play time he
+  was on the ice for in his last five games (`ppOn` in the tag logs): PP up on the first unit from under 45%, PP down on the second from over
+  50% or on neither from over 20%. His old posted units were the first rule and were no guide (PP up right 50 to 58%, a guess is 50%).
+- **New linemates moves the goals number** (Vincent, 2026-12-22: "Implement the new linemates logic"): a forward whose two linemates tonight
+  were on his line in a quarter or less of his last five games (posted lines of the stored games; `matesShare`, `linematesOf`, `lineBook`)
+  reads x1.10 goals (`NEW_MATES`, `newMatesBump` in `picks-pure.js`, through `project({ mates })`), on top of `GOALS_PROMOTED`. No bump on a line
+  that is not three known forwards. Shots and defensemen untouched. The scorecard's replay (`studyRead`) takes it too, off the run's lineup.
+  Tag `newMates`, goals only (the rinks open on shots: switch to goals). 331 on 298.5 before the bump; learned week by week it gained nothing, so
+  read its row in the History tab around 2027-01-12, and take the bump out if the tagged forwards score clearly under the number.
+- What the numbers already carry: the shots read takes tonight's line in full; goals take a jump of two lines (`GOALS_PROMOTED`); a unit
+  counts only for a first-unit defenseman's shots. **Tested as changes, none held** (`docs/audits/2026-12-22-nhl-line-moves.md`).
+
+## The price-gap tracker (Vincent's brief, 2026-12-22)
+
+`/nhl/price-gaps`: which book is out of line with the others on shots, anytime goal and saves, logged at the first price,
+graded against the closing price and the result, and whether the patterns know anything the price does not. **It measures: no
+model, pick, pill, calibration or page reads it**, and a "no" is an answer. Probe: `docs/audits/2026-12-22-nhl-price-gap-probe.md`.
+
+- Files: `lib/nhl-data/price-gap-pure.js` (quotes, fair price, flags, the log, when to pull), `price-gap-grade.js` (close,
+  results, verdicts, the patterns' test), `price-gap.js` (pull, store, page), `GET /api/nhl/data/price-gap?from=&to=`,
+  `components/nhl/PriceGaps.jsx`. One gzipped log a night, `clv/nhl/<date>.json`; no raw payload is kept.
+- **The pull** is `only=odds` on the refresh route (admin or token, never anonymous): `/NHL/odds` alone, three books a call,
+  one write a pull (a write drops every page's memo). `pullPropfinder` is never run from it and `PF_BOOKS` is untouched:
+  `GAP_BOOKS` is its own list of 17, one name an operator (`isCopyBook` drops the repeats: Borgata and bwin are BetMGM,
+  William Hill is Caesars …, or one operator would vote several times).
+- **Fair price** (`fairOf`): the median no-vig chance of the *other* two-sided books on the same line, three at least; pick'em
+  and stale books out; an exchange counts but is never flagged when no US bet can be placed there (`isNoBetBook`).
+  `value = fair × decimal − 1`: 2–3% watch, 3–10% gap, over 10% check (kept apart, most often a mistake). `GAP_RULES` is frozen
+  and versioned; a changed threshold is a new version with its own start date, never a refit. Exchange prices are before commission.
+- One-sided goal prices: "price outlier, fair chance unknown", no value shown, never in the record.
+- A flag keeps the price first seen in its band; one leads a player, market and band. Nothing is changed once the game has
+  started, on the schedule's current start (`fetchSchedule` hands on `scheduleState` when it is not OK: postponed is closed).
+- **Close**: the last pull before the start, within 45 minutes of it and later than the flag's own; the flagged book left out again.
+- **Verdicts, set in advance**: gaps at 100 with a close over 14 nights, patterns at 600 main lines over 21 nights (they add
+  something only if the weight's 95% range, nights resampled whole, is over 0 *and* later nights score better). Record from 2026-12-26.
+- **Goals are the weak market**: two-sided at a handful of exchanges only, and the proportional no-vig reads long shots high,
+  at the flag and at the close alike. On the first real read (Dec 22, noon) they were 164 of 245 gaps. The headline pools the
+  markets as the brief says; Details runs the same rule per market. Read shots alone before believing a "promising".
+- The patterns' chance, rule id, `builtThrough` and the board's chance are saved at a line's first read and never recomputed.
+  First look at past nights (Dec 7–20, 507 lines, git-history rules): nothing added (weight −0.14, −0.53 to 0.42);
+  `docs/audits/2026-12-22-nhl-patterns-vs-price-first-look.md`, `tools/predictors/price-gap-firstlook.mjs`.
 
 ## Last season means the regular season (the full rule, summarised in CLAUDE.md)
 

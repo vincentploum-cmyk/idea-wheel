@@ -433,3 +433,9 @@
   opponent's share at his spot adds nothing (assists −0.05, z −0.4; at PG −0.36, z −1.4; PGs against defenses in the top
   third by PG share −0.02 under the board), the cell at his spot reads weaker than all positions (+0.22 against +0.83), and
   no refit beat the board on Nov 24 – Dec 13. Rebounds the same. The number unchanged; the card reads nightly positions.
+- PropFinder's NHL pages against the board (`docs/audits/2026-12-22-nhl-propfinder-pages.md`): how the zone matchup and line combination
+  pages are built, every page's stats tried on shots, goals and saves on 16,409 skater-games and 966 starts, none added; the books'
+  goal price is the one candidate, to read again on January's prices.
+- Line and power-play moves (`docs/audits/2026-12-22-nhl-line-moves.md`): what a move is worth, what the board already carries, the changes
+  tried and not kept; tagged on the board instead (`moveTags`).
+- New linemates (`docs/audits/2026-12-22-nhl-new-linemates.md`): x1.10 goals for a forward with new linemates (`NEW_MATES`), the sliding form not taken.

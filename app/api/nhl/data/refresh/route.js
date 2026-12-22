@@ -3,6 +3,7 @@ import { refreshShotpropz } from '@/lib/nhl-data/shotpropz';
 import { rebuildGoalieRows } from '@/lib/nhl-data/goalies';
 import { seasonYearOf } from '@/lib/nhl-data/picks-pure';
 import { pullPropfinder, propfinderConfigured } from '@/lib/nhl-data/propfinder-api';
+import { pullGaps } from '@/lib/nhl-data/price-gap';
 import { dispatchLinesWorkflow } from '@/lib/nhl-data/github-dispatch';
 import { authorize, todayET, DATE_RE } from '@/lib/nhl-data/util';
 import { readJson, writeJson } from '@/lib/nhl-store';
@@ -17,7 +18,7 @@ const PUBLIC_MIN_GAP_MS = 15 * 60 * 1000;
 const lastPublic = new Map(); // throttle marker → ms of the last anonymous call let through (one entry per mode)
 // The modes `only` may name. It also names the anonymous throttle's marker file, so anything else is refused
 // before it reaches a store path.
-const MODES = new Set(['games', 'lineups', 'settle', 'restamp', 'firstgoals', 'propfinder', 'shotpropz', 'goalies']);
+const MODES = new Set(['games', 'lineups', 'settle', 'restamp', 'firstgoals', 'propfinder', 'shotpropz', 'goalies', 'odds']);
 
 // Called by the scheduled GitHub workflow (no secret: it only pulls public NHL
 // data, so anonymous calls are allowed but throttled) and by the admin UI.
@@ -25,9 +26,21 @@ async function handle(request) {
   const url = new URL(request.url);
   const auth = await authorize(request, { allowToken: true });
   const date = url.searchParams.get('date') || todayET();
-  const only = url.searchParams.get('only') || null; // games | lineups (&due=<minutes>: only games starting within that window) | settle (a played date: previews' last update + re-stamp) | restamp (stored games follow the snapshot) | firstgoals (stored games get their first goal, shots by period and power-play shots) | propfinder | shotpropz (the team boards) | goalies (the season's goalie rows from the stored games, &season=) | (default) daily
+  const only = url.searchParams.get('only') || null; // games | lineups (&due=<minutes>: only games starting within that window) | settle (a played date: previews' last update + re-stamp) | restamp (stored games follow the snapshot) | firstgoals (stored games get their first goal, shots by period and power-play shots) | propfinder | shotpropz (the team boards) | goalies (the season's goalie rows from the stored games, &season=) | odds (the price-gap tracker's light pull, signed in or with the token only) | (default) daily
   if (!DATE_RE.test(date)) return Response.json({ error: 'bad date' }, { status: 400 });
   if (only && !MODES.has(only)) return Response.json({ error: 'bad only' }, { status: 400 });
+  // The price-gap tracker's look (lib/nhl-data/price-gap.js) spends PropFinder calls: never for an anonymous caller. It
+  // answers 502 on a failed pull, so the scheduler's watch says so once.
+  if (only === 'odds') {
+    if (!auth.ok) return auth.response;
+    try {
+      const result = await pullGaps(date);
+      return Response.json({ ok: result.ok, result }, { status: result.ok ? 200 : 502, headers: { 'Cache-Control': 'no-store' } });
+    } catch (err) {
+      console.error('[price-gap] pull failed:', err);
+      return Response.json({ ok: false, error: err.message }, { status: 500 });
+    }
+  }
   // The GitHub workflow is the backstop for the server's own clock (lib/scheduler.js): a scheduled run names its
   // job and steps aside when the server already ran that slot (GitHub fires its schedules hours late).
   const job = url.searchParams.get('job');

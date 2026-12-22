@@ -33,7 +33,10 @@
   `watches` on `GET /api/site/scheduler`; nothing written to `meta/scheduler.json`, no workflow behind it: the next look makes
   up a missed one; a failure is logged once, when it starts). `nba-lineups`: `/api/nba/refresh?date=<today>&only=lineups`
   every 5 minutes, 10:30 to 23:59 ET; the route reads nothing when no game is to start and stores only a read that changed
-  (`docs/claude/picks-core.md`, "The lineups watch").
+  (`docs/claude/picks-core.md`, "The lineups watch"). `nhl-odds` (2026-12-22): `/api/nhl/data/refresh?date=<today>&only=odds`
+  every 10 minutes, 09:30 to 23:59 ET, for the price-gap tracker; the route decides (`pullDecision`): nothing without a game
+  to start, once an hour until 90 minutes before one, then every look, 30 minutes' rest after a failed pull
+  (`docs/claude/nhl.md`, "The price-gap tracker").
 - The Patterns refit is GitHub's alone (`nhl-patterns-refit.yml`, Mondays 09:37 UTC; Vincent, 2026-11-12): it re-mines
   the Patterns rules and refits the 3+ SOG model on the public box scores and commits the JSON to main, so a late
   fire costs nothing (`docs/claude/nhl.md`, Patterns). The Refit step runs with `shell: bash` (pipefail): until

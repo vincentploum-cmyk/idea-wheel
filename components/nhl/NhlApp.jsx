@@ -311,6 +311,7 @@ export default function NhlApp({ email }) {
 
       <main>
         <TabBar tabs={TABS} tab={tab} />
+        <div className="nhlx-wrap"><a href="/nhl/price-gaps" className="ir-gap-from">Price gaps: one book out of line with the others</a></div>
 
         <section className="nhlx-section nhlx-tabpanel" id="teams" role="tabpanel" aria-labelledby="tab-teams" hidden={tab !== 'teams'}>
           <div className="nhlx-wrap">

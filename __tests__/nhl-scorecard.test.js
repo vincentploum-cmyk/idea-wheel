@@ -218,6 +218,14 @@ describe('scorecard: the study read', () => {
     expect(read10({ id: 1, team: 'EDM', opp: 'CGY', venue: 'H', pos: 'G' })).toBeNull();
     expect(() => study.at('2026-10-09')).toThrow();
   });
+  test('the replay takes the new linemates bump as the board does, off games before the night only', () => {
+    const rows = [];
+    for (let k = 1; k <= 7; k += 1) for (const id of [1, 2, 3, 4, 5]) rows.push({ date: `2026-10-0${k}`, gameId: k, playerId: id, name: `P${id}`, team: 'EDM', opp: 'CGY', venue: 'H', pos: 'C', toi: 18, g: 1, a: 0, sog: 3, icf: 6, iff: 4, iscf: 3, line: id <= 3 || k === 7 ? 1 : 2 });
+    const read = studyRead(rows, 2026).at('2026-10-07');
+    const of = (mates) => read({ id: 1, team: 'EDM', opp: 'CGY', venue: 'H', pos: 'C', line: 1, mates });
+    expect(of([4, 5]).lamG).toBeGreaterThan(of([2, 3]).lamG);   // 4 and 5 joined his line on the 7th only
+    expect(of([4, 5]).lamS).toBe(of([2, 3]).lamS); expect(of(null)).toEqual(of([2, 3]));
+  });
   test('reads the green shots lane off that night\'s PropFinder season table, as the board does', () => {
     const { isShotLane } = require('../lib/nhl-data/picks-pure');
     const rows = [];
