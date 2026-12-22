@@ -1259,6 +1259,15 @@
   "Daily Faceoff · updated Nov 13, 9:38 PM ET · via Jesse Granger · projected" linking the report (`VERDICT.dailyfaceoff`,
   owed a better read in the lineup audit); remembered as a last known lineup; `__tests__/nhl-dailyfaceoff.test.js`
   (`fixtures/dailyfaceoff-vgk.html`, the page of 2026-11-14 trimmed to its line combinations).
+  **A skater reported out after the lineup naming him is off it** (`lib/nhl-data/reported-out.js`, Vincent, 2026-12-22: "Build
+  the out-player fix"; PIT that day stood on Daily Faceoff's lines of the afternoon before, Malkin and Girard on them, both
+  reported out that morning). The newest word wins: a row of PropFinder's report that reads out (`isOut`; day-to-day stays)
+  and is newer than every lineup naming him takes him off, and a newer lineup with him puts him back. A report dated after
+  puck drop never counts, and once the game has started the capture before stands in for re-dated rows (`reported` on the
+  snapshot's team). Nobody is moved into the open spot (the carries never lend a player who is out); goalies are left to the
+  goalie read. `meta.reportedOut` names who was taken off, the rink says it, and the workbook writes a `—` in the spot so
+  the model's parser keeps his line or pair mates. The report is read again with every lineup read (`refreshInjuries`, at
+  most every 20 minutes), the 9:17 AM pull being older than the day's scratches. `__tests__/nhl-reported-out.test.js`.
   **An unchanged line listed the other way round keeps its sides** (`keepWingSides` in `positions.js`, applied in
   `snapshotPositions` before the last-lineup fill, `meta.sidesKept` and a sentence on the pill's hover; Vincent,
   2026-11-14: "I now after the game see svechnikov as lw1"): Carolina's first line is "Carrier - Aho - Svechnikov" to two
