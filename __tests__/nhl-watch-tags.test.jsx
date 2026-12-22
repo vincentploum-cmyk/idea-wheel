@@ -52,29 +52,23 @@ describe('the tags', () => {
     expect(sideTagger(logs(), names(PP.slice(1)))({ name: 'Kevin Fiala', goals: 0.2 })).toBeNull();
     for (const alias of ['Matt Boldy', 'Boldy', 'Zed Boldy']) expect(sideTagger(logs(), [...names([...PP.slice(0, 4), ...REST]), alias])({ name: 'Kevin Fiala', goals: 0.2 })).toBeNull();
   });
-  test('Low xG: expected goals under 66% of the goals read, from the fifth game', () => {
-    const tag = sideTagger(logs(), []);
-    // 0.2 a game over six, read with five games at 0.2106.
-    expect(tag({ name: 'Kevin Fiala', goals: 0.4 })).toEqual({ lowXg: { xg: 0.205, read: 0.4, ratio: 0.512 } });
-    expect(tag({ name: 'Kevin Fiala', goals: 0.3 })).toBeNull();
-    expect(tag({ name: 'Kevin Fiala', goals: null })).toBeNull();
-    const four = tagLogs([player('New Man', {}, [2, 4, 6, 8])], { season: 2026, date: DATE }).LAK;
-    expect(sideTagger(four, [])({ name: 'New Man', goals: 0.9 })).toBeNull();
-    expect(sideTagger(null, [])({ name: 'New Man', goals: 0.9 })).toBeNull();
+  test('Low xG is gone: never tagged, and a stored one shows nothing', () => {
+    expect(sideTagger(logs(), [])({ name: 'Kevin Fiala', goals: 0.4 })).toBeNull();
+    expect(sideTagger(null, [])({ name: 'New Man' })).toBeNull();
+    expect(renderToStaticMarkup(<WatchTag tags={{ lowXg: { xg: 0.24, read: 0.44, ratio: 0.545 } }} stat="g" />)).toBe('');
   });
-  test('the badge: Low xG on goals from a 20% chance, PP boost on shots', () => {
-    const tags = { lowXg: { xg: 0.24, read: 0.44, ratio: 0.545 }, ppBoost: { min: 3.1, open: 0.31, out: ['A Smith', 'B Jones'] } };
-    expect(tagBadge(tags, 'g', 0.19)).toBeNull();
-    expect(tagBadge(tags, 'g', 0.2).title).toContain('0.24 expected goals a game vs our 0.44 read (55%)');
+  test('the badge: PP boost on shots alone', () => {
+    const tags = { ppBoost: { min: 3.1, open: 0.31, out: ['A Smith', 'B Jones'] } };
+    expect(tagBadge(tags, 'g')).toBeNull();
     expect(tagBadge(tags, 'sog').title).toContain('A Smith, B Jones out: 31% of the team’s power-play time is open');
     expect(renderToStaticMarkup(<WatchTag tags={tags} stat="sog" />)).toContain('>PP boost<');
-    expect(renderToStaticMarkup(<WatchTag tags={null} stat="g" p1g={0.5} />)).toBe('');
+    expect(renderToStaticMarkup(<WatchTag tags={null} stat="g" />)).toBe('');
   });
   test('the rink’s chips take the tags with or without a run', () => {
     const p = { name: 'Kevin Fiala', team: 'LAK' };
     const slate = { games: [{ sides: [{ skaters: [p, { ...p, name: 'Other Man' }] }] }] };
     const out = slateWithBoardReads(slate, { [modelKey('LAK', 'Kevin Fiala')]: { tags: { ppBoost: {} }, p1g: 0.3 } }).games[0].sides[0].skaters;
-    expect(out[0]).toMatchObject({ tags: { ppBoost: {} }, tagP1g: 0.3 });
+    expect(out[0]).toMatchObject({ tags: { ppBoost: {} } });
     expect(out[1].tags).toBeUndefined();
   });
 });
@@ -97,7 +91,7 @@ describe('the stored files', () => {
   });
   test('the stamp stops at puck drop and the grade reads it against the box score', async () => {
     const row = (id, over = {}) => ({ id, name: `P${id}`, team: 'LAK', lamS: 2, lamG: 0.4, chances: { p3: 0.4, p1g: 0.3 }, tags: null, ...over });
-    const g = { id: 7, tagged: true, startTimeUTC: '2026-12-22T18:00:00Z', all: [row(1, { tags: { lowXg: { ratio: 0.5 } } }), row(2, { tags: { ppBoost: { open: 0.3 } } }), row(3), row(4)] };
+    const g = { id: 7, tagged: true, startTimeUTC: '2026-12-22T18:00:00Z', all: [row(1, { tags: { lineUp: { now: 1 } } }), row(2, { tags: { ppBoost: { open: 0.3 } } }), row(3), row(4)] };
     expect(await stampTags(DATE, { games: [g, { ...g, id: 8, tagged: false }] }, { now, today: DATE })).toEqual({ stored: 1 });
     expect(await stampTags(DATE, { games: [{ ...g, all: [row(9)] }] }, { now: now + 2 * 3600e3, today: DATE })).toEqual({ stored: 0 });
     const kept = mockFiles.get(tagsPath(DATE)).games;
@@ -106,8 +100,8 @@ describe('the stored files', () => {
     expect(rows).toHaveLength(3); // the fourth did not play
     const rep = tagReport(rows);
     expect(rep).toMatchObject({ from: DATE, to: DATE });
-    expect(rep.tags[0]).toMatchObject({ key: 'lowXg', tagged: { n: 1, expected: 0.4, actual: 0, ratio: 0, said: 0.3, hit: 0 }, rest: { n: 2, expected: 0.8, actual: 2 } });
-    expect(rep.tags[1]).toMatchObject({ key: 'ppBoost', tagged: { n: 1, expected: 2, actual: 3, ratio: 1.5, said: 0.4, hit: 1 }, rest: { n: 2, actual: 3 } });
+    expect(rep.tags.map((t) => t.key)).not.toContain('lowXg');
+    expect(rep.tags[0]).toMatchObject({ key: 'ppBoost', tagged: { n: 1, expected: 2, actual: 3, ratio: 1.5, said: 0.4, hit: 1 }, rest: { n: 2, actual: 3 } });
     const html = renderToStaticMarkup(<TagsTable tags={rep} />);
     expect(html).toContain('Without PP boost'); expect(html).toContain('+50%');
     expect(tagReport([])).toBeNull();

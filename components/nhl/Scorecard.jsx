@@ -456,7 +456,7 @@ function AccuracyCheck({ a }) {
   );
 }
 
-/** The watch tags (Low xG, PP boost, line and power-play moves: lib/nhl-data/tags-pure.js) against the rest of the board, from the day they went live. */
+/** The watch tags (PP boost, line and power-play moves: lib/nhl-data/tags-pure.js) against the rest of the board, from the day they went live. */
 export function TagsTable({ tags }) {
   const pct = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
   const row = (t, name, r) => (
@@ -468,7 +468,7 @@ export function TagsTable({ tags }) {
   );
   return (
     <>
-      <h3 className="nhlx-sc-h">Watch tags <small>{tags ? `players tagged before puck drop, ${tags.from} to ${tags.to}` : 'Low xG, PP boost, line and power-play moves, graded from the first night they are stored'}</small></h3>
+      <h3 className="nhlx-sc-h">Watch tags <small>{tags ? `players tagged before puck drop, ${tags.from} to ${tags.to}` : 'PP boost, line and power-play moves, graded from the first night they are stored'}</small></h3>
       {tags ? (
         <PfTable>
           <thead><tr><th>Group</th><th>Games</th><th>Expected</th><th>Actual</th><th>Difference</th><th>Chance</th></tr></thead>

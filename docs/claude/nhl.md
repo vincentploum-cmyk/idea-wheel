@@ -1653,14 +1653,15 @@
   before puck drop was the graded run and had none: 238 rows of 12-19 and 12-21, left as they are). It is the replay the
   scorecard and calibration read; the live board reads RotoWire's stored page itself and never missed it.
 
-## Low xG and PP boost, the watch tags (Vincent, 2026-12-22: "yes, build both tags")
+## PP boost, the watch tags (Vincent, 2026-12-22: "yes, build both tags")
 
 - Sixty figures PropFinder's per-game logs carry and the model does not read (power-play minutes, expected goals, his
   line's on-ice xG, danger of the chances, linemates, the opponent's allowed chances and missing regulars, rest …) were
   tried over the board's read on 14,417 skater-games, no book price in any. No figure earned a change of λ; all sixty
   together scored worse held out. Two situations held on both halves and are **tagged, moving no number**, to be graded first.
-- **Low xG** (goals): his expected goals a game (with five games of the league's average) under 66% of the study's goals
-  read. Replayed with the live code: 1,387 games, 338 goals expected, 296 scored. The badge shows from a 20% chance to score.
+- **Low xG was removed the day it went up** (Vincent, 2026-12-22: "Remove the tag", after O'Reilly wore it beside the goals flame):
+  expected goals a game under 66% of the goals read; 1,387 games replayed, 338 goals expected, 296 scored. No badge, no stamp,
+  no row in the History tab; the night's stored files may still carry `lowXg`, read by nothing. Do not bring it back unasked.
 - **PP boost** (shots): 1.5+ power-play minutes a game, teammates with 20%+ of the unit's time over the last ten games out of
   tonight's lineup. Replayed: 225 games, 460 shots expected, 488 taken. A small sample, and the cutoffs were picked on it.
 - `lib/nhl-data/tags-pure.js` (rules, words, report), `tags-store.js` (files). The logs are their own read

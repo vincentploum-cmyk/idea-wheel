@@ -150,14 +150,17 @@ describe('the picks board carries the special teams and the predicted score', ()
 });
 
 describe('the watch tags on the board', () => {
-  const team = (list) => ({ games: 6, pp: 0, skaters: list.map((p) => ({ name: p.name, d: p.pos === 'D', n: 6, xg: 0.02, pp: 0, share: 0 })) });
+  const team = (list) => ({ games: 6, pp: 0, skaters: list.map((p) => ({ name: p.name, d: p.pos === 'D', n: 6, xg: 0.02, pp: 20, share: 0 })).concat({ name: 'Out Regular', d: false, n: 6, xg: 0.1, pp: 20, share: 0.4 }) });
   const tagLogs = { teams: { MTL: team(mtl), DAL: team(dal) } };
   const boardOf = (log, extra) => computePicks(DATE, slate(log), rows, { withSkaters: true, spz, ...extra }).games[0];
   test('before the game: read off the logs, no number moved', () => {
+    const { TAGS } = require('../lib/nhl-data/tags-pure');
+    const { minDressed } = TAGS; TAGS.minDressed = 2; // the fixture's sides are short
     const plain = boardOf(null, {}); const g = boardOf(null, { tagLogs });
+    TAGS.minDressed = minDressed;
     expect(plain.tagged).toBe(false); expect(g.tagged).toBe(true);
     const row = g.all.find((c) => c.id === 101);
-    expect(row.tags.lowXg.ratio).toBeLessThan(0.66);
+    expect(row.tags.ppBoost.out).toEqual(['Out Regular']);
     expect(g.all.map(({ tags, ...c }) => c)).toEqual(plain.all.map(({ tags, ...c }) => c));
     expect(boardOf(null, { tagLogs: { teams: { MTL: tagLogs.teams.MTL } } }).tagged).toBe(false);
   });

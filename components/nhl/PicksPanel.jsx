@@ -94,7 +94,7 @@ function Player({ c, stat }) {
     <td className="is-click" onClick={() => open({ id: c.id, opp: c.opp, venue: c.venue, pos: c.pos, line: c.line })}>
       <div className="nhlx-db-player">
         <Headshot id={c.id} size={30} />
-        <span><b>{c.name}<Flags c={c} stat={stat} /><WatchTag tags={c.tags} stat={stat} p1g={c.p1g} /></b><small>{c.team} · {c.pos}{c.line ? c.line : ''} · {c.venue === 'H' ? 'vs' : 'at'} {c.opp}{c.carried ? ' · carried' : ''}</small></span>
+        <span><b>{c.name}<Flags c={c} stat={stat} /><WatchTag tags={c.tags} stat={stat} /></b><small>{c.team} · {c.pos}{c.line ? c.line : ''} · {c.venue === 'H' ? 'vs' : 'at'} {c.opp}{c.carried ? ' · carried' : ''}</small></span>
       </div>
     </td>
   );
