@@ -2632,3 +2632,66 @@ i.nhlx-gc-sv { font-style: normal; font-weight: 700; }
 .nhlx-acc-flags li.is-over::marker, .nhlx-acc-over { color: var(--success); font-weight: 700; }
 .nhlx-acc-flags li.is-under::marker, .nhlx-acc-under { color: var(--danger); font-weight: 700; }
 .nhlx-acc-group { text-align: left; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
+/* The NHL price gaps (components/nhl/PriceGaps.jsx): a phone first; hairlines between rows, no boxes. */
+.nhlx-section.ir-gap-page { padding: 28px 0 64px; }
+.ir-gap-page .nhlx-wrap { max-width: 860px; }
+.ir-gap-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.ir-gap-head .nhlx-h2 { margin-top: 0; }
+.ir-gap-head > span { display: flex; gap: 16px; font-size: 15px; white-space: nowrap; }
+.ir-gap-head a, .ir-gap-link { color: var(--primary); background: none; border: 0; padding: 8px 0; font: inherit; cursor: pointer; text-decoration: none; }
+.ir-gap-head a:hover, .ir-gap-link:hover { color: var(--primary-hover); text-decoration: underline; }
+.ir-gap-verdict { margin: 14px 0 0; }
+.ir-gap-verdict > p:first-child { font-family: var(--font-display); font-size: 21px; font-weight: 600; line-height: 1.3; color: var(--heading); }
+.ir-gap-page .nhlx-alert { margin: 18px 0 0; }
+.ir-gap-sub { font-size: 15px; line-height: 1.5; color: var(--muted); max-width: 65ch; margin-top: 4px; }
+.ir-gap-sec { margin-top: 36px; }
+.ir-gap-sec h2 { font-size: 21px; line-height: 1.25; }
+.ir-gap-sec h3 { font-size: 17px; }
+.ir-gap-sec h3 small { font-weight: 400; color: var(--muted); }
+.ir-gap-none { margin-top: 14px; padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--heading); }
+.ir-gap-list { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.ir-gap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; padding: 12px 0; border-bottom: 1px solid var(--line); line-height: 1.4; }
+.ir-gap-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.ir-gap-who { font-size: 17px; color: var(--heading); }
+.ir-gap-game { font-size: 15px; color: var(--muted); }
+.ir-gap-bet { grid-column: 1; display: flex; flex-wrap: wrap; gap: 0 12px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.ir-gap-bet b { color: var(--heading); }
+.ir-gap-val { grid-column: 2; grid-row: 1 / span 2; text-align: right; font-variant-numeric: tabular-nums; }
+.ir-gap-val b { display: block; font-size: 19px; color: var(--heading); }
+.ir-gap-val small { font-size: 13px; color: var(--muted); }
+.ir-gap-notes { grid-column: 1 / -1; font-size: 15px; color: var(--muted); }
+.ir-gap-notes > span:not(:last-child)::after { content: ' · '; color: var(--muted); }
+.ir-gap-notes .is-there { color: var(--ok-fg); }
+.ir-gap-notes .is-gone { color: var(--bad-fg); }
+.ir-gap-list + .nhlx-btn, .ir-gap-none + .nhlx-btn { margin-top: 14px; }
+.ir-gap-other { margin-top: 26px; }
+.ir-gap-figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; margin: 16px 0 0; }
+.ir-gap-fig dt { font-size: 15px; color: var(--muted); }
+.ir-gap-fig dd { margin: 0; font-size: 19px; font-weight: 600; line-height: 1.3; color: var(--heading); font-variant-numeric: tabular-nums; }
+.ir-gap-fig dd small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.ir-gap-page .is-few { font-weight: 400; color: var(--muted); }
+.ir-gap-more { margin-top: 16px; }
+.ir-gap-more > summary { cursor: pointer; padding: 8px 0; color: var(--primary); }
+.ir-gap-more > * + * { margin-top: 10px; }
+.ir-gap-more p { max-width: 65ch; }
+.ir-gap-plain { list-style: none; margin: 0; padding: 0; }
+.ir-gap-scroll { border-radius: var(--radius); }
+.ir-gap-table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.ir-gap-table th, .ir-gap-table td { padding: 7px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.ir-gap-table th:first-child, .ir-gap-table td.is-left { text-align: left; }
+.ir-gap-table thead th, .ir-gap-grp th { color: var(--muted); font-weight: 600; font-size: 14px; }
+.ir-gap-grp th { padding-top: 16px; }
+.ir-gap-table tbody th { font-weight: 400; }
+.ir-gap-health { margin: 12px 0 0; border-top: 1px solid var(--line); }
+.ir-gap-health > div { display: flex; justify-content: space-between; gap: 20px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.ir-gap-health dt { color: var(--muted); flex: none; }
+.ir-gap-health dd { margin: 0; text-align: right; color: var(--heading); overflow-wrap: anywhere; }
+.ir-gap-health dd small { display: block; font-size: 14px; color: var(--muted); }
+.ir-gap-health dd.is-bad { color: var(--bad-fg); }
+.ir-gap-from { display: inline-block; margin-top: 10px; padding: 6px 0; font-size: 15px; color: var(--primary); text-decoration: none; }
+.ir-gap-from:hover { color: var(--primary-hover); text-decoration: underline; }
+@media (min-width: 700px) {
+  .ir-gap-figs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ir-gap-verdict > p:first-child { font-size: 24px; }
+}
