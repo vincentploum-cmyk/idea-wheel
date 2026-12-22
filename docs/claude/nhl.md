@@ -953,7 +953,7 @@
   players answer to names and odds items). Look at a route or a spelling here before writing a reader for it.
 - **PropFinder's cheat-sheet pages, kept per slate** (Vincent, 2026-12-22, of its NHL menu: "not just zone-matchups... all of
   them"; `lib/nhl-data/propfinder-pages.js`, run by `pullPropfinder` once its own files are stored, so a page that fails costs
-  the model nothing): `data/propfinder/pages/<date>/<name>.json`, gzipped, about 0.5 MB a slate; the outcome at
+  the model nothing): `data/propfinder/pages/<date>/<name>.json`, gzipped, about 1.2 MB a slate; the outcome at
   `data/meta/propfinder-pages.json` and in Data sources. **Read by nothing yet**: no weight until graded on this season's
   games. Zone Matchups (`zoneMatchups`, `/NHL/zone-matchups`: his top zones with the goalie's and the defense's gap in each,
   `xgTonight` against `xgBaseline`, `goalieTbd`), First Goalscorer (`firstGoalscorer`, `/NHL/first-goal-matchups`), Goalie Summary
@@ -961,8 +961,11 @@
   (`oddsDiscrepancies`, `/NHL/odds/discrepancies`), Hit Rate Matrix (`hitRateMatrix-<category>`, `/NHL/milestones?category=` goals /
   shots / points / assists / saves; last season's games dropped). Volume Trends and Period Splits have no route found: built from
   the players' game rows (`volumeTrends`, `periodSplits`; L5 / L10 / season a game, before the slate). Goalscorer Matchups,
-  Skater Stats and Team Stats are the main pull's files. **Line Combinations is not kept**: about 20 spellings refused through
-  the probe and nothing in the players or teams answers; its route has to be read off the page (DevTools → Network). Each
+  Skater Stats and Team Stats are the main pull's files. **Line Combinations** is two routes:
+  `/NHL/depth-charts` (`lineCombinations-projected`: every team's lines, pairs, PP1 / PP2, goalies, with the NHL id) and
+  `/NHL/units/leaderboard?type=&state=` (`lineCombinations-<unit>-<window>`: who skated together, with ice time, attempts, shots,
+  xG and goals for and against; `F3` and `D2` at 5v5, `PP5` at 5v4, `PK4` at 4v5; `season=` from 300 seconds together, `window=10` from 60;
+  `limit=2000`, the longest together first). A `type` or parameter it does not know answers the default or nothing, so the answer's own type is checked. Each
   list is cut to the slate's games not started; once a game has started a stored page stays. PropFinder leaves the late games
   off when asked at night (9 of 11 at 1:48 AM ET), so `games` { slate, listed } is on the meta. Also answering, not
   kept: `/NHL/trends`, `/NHL/power-ratings`, `/NHL/upcoming-games`. `__tests__/nhl-propfinder-pages.test.js`.

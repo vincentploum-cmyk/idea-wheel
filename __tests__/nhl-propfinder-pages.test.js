@@ -35,6 +35,10 @@ const ANSWERS = {
   '/NHL/odds/discrepancies': { books: ['FanDuel'], rows: [{ gameId: 'g', line: 2.5 }, { gameId: 'old' }, { gameId: 'unknown' }] },
 };
 for (const c of ['goals', 'shots', 'points', 'assists', 'saves']) ANSWERS[`/NHL/milestones?category=${c}`] = { category: c, players: [{ gameId: 'g', eventStart: TONIGHT, games: [{ value: 1, season: 2025 }, { value: 2, season: 2026 }], markets: [] }, { gameId: 'old', eventStart: LAST_NIGHT, games: [] }] };
+ANSWERS['/NHL/depth-charts'] = [{ id: 'a', alias: 'NJ', positions: { C: { players: [{ id: 'p1', reference: '8480000', full_name: 'A Skater', depth: 1, status: 'ACT', sr_id: 'x' }] } } }];
+for (const [type, state] of [['F3', '5v5'], ['D2', '5v5'], ['PP5', '5v4'], ['PK4', '4v5']]) {
+  for (const w of ['minToi=300&season=2026', 'minToi=60&window=10']) ANSWERS[`/NHL/units/leaderboard?type=${type}&state=${state}&limit=2000&${w}`] = { unitType: type, state, units: [{ team: 'NJ', unitKey: 'k', toiSec: 700 }] };
+}
 const get = async (path) => { if (!(path in ANSWERS)) throw new Error(`404 ${path}`); return ANSWERS[path]; };
 const pull = (more = {}) => pullPfPages(DATE, { get, players: [skater, goalie], season: 2026, starts: [TONIGHT], now: MORNING, ...more });
 
@@ -51,6 +55,13 @@ describe('the kept PropFinder pages', () => {
     expect(mockFiles.get(pfPagePath(DATE, 'firstGoalscorer')).odds[0].deepLinkIos).toBeUndefined();
     expect(mockFiles.get(pfPagePath(DATE, 'hitRateMatrix-goals')).players[0].games).toEqual([{ value: 2, season: 2026 }]);
     expect(mockFiles.get(PF_PAGES_META).pages.zoneMatchups).toEqual({ rows: 1 });
+  });
+  test('Line Combinations: the projected lines, and units only under the type asked for', async () => {
+    await pull({ get: async (p) => (p.includes('type=D2') ? { unitType: 'F3', state: '5v5', units: [{}] } : get(p)) });
+    expect(mockFiles.get(pfPagePath(DATE, 'lineCombinations-projected')).teams).toEqual([{ id: 'a', team: 'NJD', positions: { C: [{ id: 'p1', nhlId: '8480000', name: 'A Skater', depth: 1, status: 'ACT' }] } }]);
+    expect(mockFiles.get(pfPagePath(DATE, 'lineCombinations-powerPlay-season')).units).toEqual([{ team: 'NJ', toiSec: 700 }]);
+    expect(mockFiles.has(pfPagePath(DATE, 'lineCombinations-pairs-season'))).toBe(false);
+    expect(mockFiles.get(PF_PAGES_META).pages['lineCombinations-pairs-l10'].error).toMatch('asked D2 5v5, answered F3 5v5');
   });
   test('a refused or misshapen page fails alone', async () => {
     const meta = await pull({ get: async (p) => { if (p.includes('discrepancies')) throw new Error('PropFinder 404'); return p.includes('zone') ? { other: 1 } : get(p); } });
