@@ -456,11 +456,11 @@ function AccuracyCheck({ a }) {
   );
 }
 
-/** The watch tags (Low xG, PP boost: lib/nhl-data/tags-pure.js) against the rest of the board, from the day they went live. */
+/** The watch tags (Low xG, PP boost, line and power-play moves: lib/nhl-data/tags-pure.js) against the rest of the board, from the day they went live. */
 export function TagsTable({ tags }) {
   const pct = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
   const row = (t, name, r) => (
-    <tr key={`${t.key}-${name}`}>
+    <tr key={`${t.key}-${t.unit}-${name}`}>
       <td>{name}</td><td>{r.n}</td><td>{r.n ? `${r.expected.toFixed(1)} ${t.unit}` : '—'}</td><td>{r.n ? r.actual : '—'}</td>
       <td>{r.ratio == null ? '—' : `${r.ratio > 1 ? '+' : ''}${Math.round((r.ratio - 1) * 100)}%`}</td>
       <td title={`${t.market}: the average chance the board gave, and how often it landed`}>{r.said == null ? '—' : `${pct(r.said)} said, ${pct(r.hit)} hit`}</td>
@@ -468,7 +468,7 @@ export function TagsTable({ tags }) {
   );
   return (
     <>
-      <h3 className="nhlx-sc-h">Watch tags <small>{tags ? `players tagged before puck drop, ${tags.from} to ${tags.to}` : 'Low xG and PP boost, graded from the first night they are stored'}</small></h3>
+      <h3 className="nhlx-sc-h">Watch tags <small>{tags ? `players tagged before puck drop, ${tags.from} to ${tags.to}` : 'Low xG, PP boost, line and power-play moves, graded from the first night they are stored'}</small></h3>
       {tags ? (
         <PfTable>
           <thead><tr><th>Group</th><th>Games</th><th>Expected</th><th>Actual</th><th>Difference</th><th>Chance</th></tr></thead>

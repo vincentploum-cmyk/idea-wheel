@@ -4,6 +4,7 @@ import { gamesPath, lineupsPath, rowsPath } from '@/lib/nhl-data/ingest';
 import { listNames } from '@/lib/nhl-store';
 import { slateMetaPath } from '@/lib/nhl-data/matchups';
 import { propfinderConfigured, PF_PULL_META } from '@/lib/nhl-data/propfinder-api';
+import { PF_PAGES_META } from '@/lib/nhl-data/propfinder-pages';
 import { attemptPath } from '@/lib/nhl-data/autorun';
 import { positionsPath } from '@/lib/nhl-data/positions';
 import { lineupCoverage } from '@/lib/nhl-data/lineup-coverage';
@@ -20,7 +21,7 @@ export async function GET(request) {
   const date = url.searchParams.get('date') || todayET();
   if (!DATE_RE.test(date)) return Response.json({ error: 'bad date' }, { status: 400 });
 
-  const [slate, lineups, positions, gamesSame, gamesPrev, defense, last, token, pfPull, attempt, mp] = await Promise.all([
+  const [slate, lineups, positions, gamesSame, gamesPrev, defense, last, token, pfPull, pfPages, attempt, mp] = await Promise.all([
     readJson(slateMetaPath(date)),
     readJson(lineupsPath(date)),
     readJson(positionsPath(date)),
@@ -30,6 +31,7 @@ export async function GET(request) {
     readJson('data/meta/last-refresh.json'),
     syncTokenInfo(),
     readJson(PF_PULL_META),
+    readJson(PF_PAGES_META),
     readJson(attemptPath(date)),
     loadMoneyPuck().catch(() => ({ teams: null })),
   ]);
@@ -55,7 +57,7 @@ export async function GET(request) {
     },
     lastRefresh: last?.ranAt || null,
     syncToken: token,
-    propfinder: { configured: propfinderConfigured(), last: pfPull || null },
+    propfinder: { configured: propfinderConfigured(), last: pfPull || null, pages: pfPages || null },
     autorun: attempt || null,
   }, { headers: { 'Cache-Control': 'no-store' } });
 }

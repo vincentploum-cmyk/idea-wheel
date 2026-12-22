@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { studyWeight, studyWeightGoals, blendRates, shotRate, curWeight, project, TEAM_SHOTS_FIT, GOALS_FIT, LEAGUE_PP_SOG, fromModel, blendProjection, formOf, isSoftThird, FORM, poissonAtLeast, shotsAtLeast, fairOdds, shotsAllowed, positionAllowed, isBackToBack, pickGame, notesFor, seasonYearOf, SHOTS_FLOOR, LEAGUE_POS, withActuals, hitOf } from '../lib/nhl-data/picks';
-import { roleTerm, onPowerPlayUnit, SHOT_ROLE_FIT, SLOT_TOI, SHOT_RATE_MIX, blockTerm, SHOT_BLOCK_FIT, usualLine, promotedGoalsBump, GOALS_PROMOTED, SHOT_LANE, isShotLane, D_SHOOTER, GOALS_SPIKE, goalsSpikeCut } from '../lib/nhl-data/picks-pure';
+import { roleTerm, onPowerPlayUnit, SHOT_ROLE_FIT, SLOT_TOI, SHOT_RATE_MIX, blockTerm, SHOT_BLOCK_FIT, usualLine, promotedGoalsBump, GOALS_PROMOTED, NEW_MATES, lineBook, linematesOf, matesShare, newMatesBump, SHOT_LANE, isShotLane, D_SHOOTER, GOALS_SPIKE, goalsSpikeCut } from '../lib/nhl-data/picks-pure';
 
 const game = (sog, icf = sog * 1.8, g = 0.3, iscf = 1.5, toi = 17) => ({ sog, icf, g, iscf, toi });
 
@@ -601,6 +601,38 @@ describe('the goals read: promotions (GOALS_PROMOTED, 2026-12-14)', () => {
     expect(up.p3).toBe(same.p3);
     expect(up.lamG / same.lamG).toBeCloseTo(GOALS_PROMOTED.bump, 1);
     expect(up.p1g).toBeGreaterThan(same.p1g);
+  });
+});
+
+describe('the goals read: new linemates (NEW_MATES, 2026-12-22)', () => {
+  // Man 1 on line 2 with 2 and 3 in games 1-4, with 8 and 9 in game 5.
+  const row = (gameId, playerId, line, pos = 'LW') => ({ ...game(1.1, 2, 0.15, 1.4, 16), gameId, playerId, team: 'EDM', pos, line });
+  const rows = [1, 2, 3, 4, 5].flatMap((g) => [row(g, 1, 2), row(g, 2, g < 5 ? 2 : 3), row(g, 3, g < 5 ? 2 : 3), row(g, 8, g < 5 ? 3 : 2), row(g, 9, g < 5 ? 1 : 2), row(g, 20, 2, 'D')]);
+  const book = lineBook(rows); const his = rows.filter((r) => r.playerId === 1);
+  const men = (...ids) => ids.map((id) => ({ id, pos: 'LW', line: 2 }));
+  test('the part of his last five games with tonight\'s two linemates', () => {
+    expect(matesShare(his, [2, 3], book)).toBeCloseTo(0.8, 6);
+    expect(matesShare(his, [8, 9], book)).toBeCloseTo(0.2, 6);
+    expect(matesShare(his, [2, 9], book)).toBeCloseTo(0.5, 6);
+    expect(matesShare(his, [20, 77], book)).toBe(0);             // a defenseman on "2" is no linemate
+    expect(matesShare(his.slice(0, 2), [8, 9], book)).toBeNull(); // under three games with a line
+    expect(matesShare(his, null, book)).toBeNull();
+  });
+  test('linemates are the two other forwards of a full, known line', () => {
+    expect(linematesOf({ id: 1, pos: 'LW', line: 2 }, [...men(1, 2, 3), { id: 20, pos: 'D', line: 2 }, { id: 7, pos: 'C', line: 1 }])).toEqual([2, 3]);
+    expect(linematesOf({ id: 1, pos: 'LW', line: 2 }, men(1, 2))).toBeNull();
+    expect(linematesOf({ id: 1, pos: 'LW', line: 2 }, men(1, 2, null))).toBeNull();
+    expect(linematesOf({ id: 20, pos: 'D', line: 2 }, men(1, 2, 3))).toBeNull();
+    expect(linematesOf({ id: 1, pos: 'LW', line: null }, men(1, 2, 3))).toBeNull();
+  });
+  test('a quarter or less reads x1.10 goals; shots, defensemen and settled lines stay', () => {
+    const rates = { ...blendRates(his, []), g: 0.6 };
+    const at = (mates, pos = 'LW') => project(rates, { home: true, pos, line: 2, mates });
+    expect(newMatesBump(0.25, 'C')).toBe(NEW_MATES.bump); expect(newMatesBump(0.3, 'C')).toBe(1); expect(newMatesBump(null, 'C')).toBe(1); expect(newMatesBump(0, 'D')).toBe(1);
+    expect(at(0).lamG / at(0.8).lamG).toBeCloseTo(NEW_MATES.bump, 1);
+    expect(at(0).lamG).toBeGreaterThan(at(0.8).lamG);
+    expect(at(0).lamS).toBe(at(0.8).lamS);
+    expect(at(null)).toEqual(at(0.8)); expect(at(0, 'D')).toEqual(at(null, 'D'));
   });
 });
 
