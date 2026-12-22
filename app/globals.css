@@ -1248,6 +1248,7 @@ a.nhlx-rk-lines-pill:hover { text-decoration: underline; }
 .nhlx-rk-slot.is-mid { color: var(--warn-fg); background: var(--warn-bg); border-color: var(--warn-line); }
 .nhlx-rk-slot.is-tough { color: var(--bad-fg); background: var(--bad-bg); border-color: var(--bad-line); }
 .nhlx-rk-slot.is-info { color: var(--info-fg); background: var(--info-bg); border-color: var(--primary-line); }
+td .nhlx-rk-slot.nhlx-watch { font-size: 11px; padding: 0 5px; margin-left: 6px; vertical-align: 0; white-space: nowrap; }
 td .nhlx-rk-slot.nhlx-rk-pt { font-size: 11px; padding: 0 5px; vertical-align: 0; }
 /* The with / without badge (lib/picks/without-glance.js): a teammate out tonight moved his minutes or points 4+. */
 .nhlx-rk-wo { white-space: nowrap; }

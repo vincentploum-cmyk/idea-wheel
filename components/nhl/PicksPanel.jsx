@@ -9,7 +9,7 @@ import { fairOdds, hitOf, SOFT_TOP, SOFT_SPOT_MIN_SOG, SOFT_SPOT_MAX_LINE, topSp
 import { fmtOdds } from '@/lib/nfl/odds';
 import { shotsPriceRead, bookShort } from '@/lib/nhl-data/board-reads';
 import { SAVES_MARKS, SAVES_LEAD, SAVES_FLOOR, savesHit } from '@/lib/nhl-data/goalies-pure';
-import { Flags } from './flags';
+import { Flags, WatchTag } from './flags';
 
 const fmtTime = (iso) => (iso ? new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '');
 const pct = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
@@ -94,7 +94,7 @@ function Player({ c, stat }) {
     <td className="is-click" onClick={() => open({ id: c.id, opp: c.opp, venue: c.venue, pos: c.pos, line: c.line })}>
       <div className="nhlx-db-player">
         <Headshot id={c.id} size={30} />
-        <span><b>{c.name}<Flags c={c} stat={stat} /></b><small>{c.team} · {c.pos}{c.line ? c.line : ''} · {c.venue === 'H' ? 'vs' : 'at'} {c.opp}{c.carried ? ' · carried' : ''}</small></span>
+        <span><b>{c.name}<Flags c={c} stat={stat} /><WatchTag tags={c.tags} stat={stat} p1g={c.p1g} /></b><small>{c.team} · {c.pos}{c.line ? c.line : ''} · {c.venue === 'H' ? 'vs' : 'at'} {c.opp}{c.carried ? ' · carried' : ''}</small></span>
       </div>
     </td>
   );

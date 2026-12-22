@@ -1,6 +1,7 @@
 'use client';
 
 import { FORM, SOFT_TOP, topSpot, topSpotText } from '@/lib/nhl-data/picks-pure';
+import { tagBadge } from '@/lib/nhl-data/tags-pure';
 
 // The flags beside a name on Best bets and Matchups: a flame (hot), a snowflake (cold) and a rink
 // (the opponent in the soft third at his position). 16-unit glyphs drawn in the current colour.
@@ -100,4 +101,14 @@ export function B2bBadge({ team, b2b, venue = null }) {
   if (!b2b) return null;
   const title = `${team} played last night: the 2nd game of a back-to-back. Its skaters shoot about 2.6% less${venue === 'A' ? '; on the road, so the skaters facing it shoot about 3.7% more (2024-25 to now)' : venue === 'H' ? '; at home, which has not moved the shots it gives up' : ''}. The backup goalie often starts.`;
   return <i className="nhlx-rk-slot is-mid nhlx-b2b" title={title} aria-label={title}>B2B</i>;
+}
+
+/**
+ * The watch tag beside a name (Vincent, 2026-12-22): "Low xG" where goals are read, "PP boost" where shots are, the read
+ * in words on the hover (tagBadge in lib/nhl-data/tags-pure.js). `p1g` = the board's chance to score. No number moves.
+ */
+export function WatchTag({ tags, stat, p1g = null }) {
+  const t = tagBadge(tags, stat, p1g);
+  if (!t) return null;
+  return <i className={`nhlx-rk-slot ${t.tone} nhlx-watch`} title={t.title} aria-label={t.title}>{t.text}</i>;
 }
