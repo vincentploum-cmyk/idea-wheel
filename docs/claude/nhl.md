@@ -1420,6 +1420,11 @@
   for a side that is missing, no strip when he has neither (no game that date). `__tests__/nhl-player-card.test.jsx`.
 - **No chips over the card's graph** (Vincent, 2026-12-21: "Remove this"): the Home / Away @ opponent, GP and Hit chips are
   off the skater card; the Total shots box stays, on the Shots tab. The split tiles under the graph carry the hit rates.
+- **The card's P1 · P2 · P3 boxes** (Vincent, 2026-12-22: "I want checkboxes to show the shots in period 1,2,3"; Shots tab,
+  beside Total shots): with one ticked the graph, its line (its own menu, 0.5 to 3.5, opening at 0.5), the average and the
+  split tiles read his shots in that period, several ticked added up (`lib/nhl-data/period-shots-pure.js`; `sp1` … `sp3` on the
+  payload's games, `periodHits` its tiles). Overtime is in none; a game stored without periods is left out. Total shots
+  (the whole game's attempts) and a Tonight cell untick them. The hover of a bar names the three periods.
 - **The card's Exp TOI** (Vincent, 2026-12-07: "next to the avg toi, we should have an expected toi for that game … based
   on expected powerplays and his line"; `lib/nhl-data/expected-toi.js`, `expToi` in the player payload, the fifth stat of
   the top bar, `.nhlx-pc-top.is-five`). Refitted 2026-12-21 ("It's barely different from avg toi";

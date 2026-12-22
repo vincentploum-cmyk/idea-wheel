@@ -7,6 +7,7 @@ import TeamGameLog from './TeamGameLog';
 import { PlayerCardContext, GoalieCardContext, usePlayerCard } from './player-card-context';
 import { GoalieCard } from './GoalieCard';
 import { Pct, TonightOdds, RateTile, Histogram, num, mdy } from './card-parts';
+import { PERIOD_LINES, periodLabel, togglePeriod, withPeriodShots } from '@/lib/nhl-data/period-shots-pure';
 import { expectedToiAt, expectedToiText } from '@/lib/nhl-data/expected-toi-pure';
 
 // Any table can open a player's profile: const open = usePlayerCard(); open({ id, opp, venue, pos, line, date }).
@@ -84,6 +85,10 @@ function Card({ req, onClose }) {
   // (his form first; H2H is one tile away when he was opened from a slate).
   const [pickedSpan, setSpan] = useState('l5');
   const [showTotal, setShowTotal] = useState(false);
+  // The periods ticked on the Shots tab ('' = the whole game): the graph, the line, the average and the split tiles read
+  // his shots in those periods. The line is its own: a period's shots sit far under a game's.
+  const [periodSet, setPeriodSet] = useState('');
+  const [periodLine, setPeriodLine] = useState(PERIOD_LINES[0]);
   // The night's lineup slot (tonightOf above).
   const snap = p?.tonight?.pos ? p.tonight : null;
   const tonight = tonightOf(req, snap);
@@ -119,10 +124,12 @@ function Card({ req, onClose }) {
   const span = !p ? picked : (picked === 'h2h' ? p.h2hGames?.length : picked === 'tonight' ? p.stats.tonight?.gp : p.stats[picked]?.gp) ? picked : 'l10';
 
   const def = MARKETS.find((m) => m[0] === market);
-  const statKey = def[3];
-  const line = lines[market] ?? def[5];
-  const games = useMemo(() => graphGames(p, span, req.venue), [p, span, req.venue]);
-  const hit = p?.hits?.[market]?.[line];
+  const periods = def[3] === 'sog' ? periodSet : '';
+  const statKey = periods ? 'per' : def[3];
+  const line = periods ? periodLine : lines[market] ?? def[5];
+  const unit = periods ? `Shots in ${periodLabel(periods)}` : def[2];
+  const games = useMemo(() => { const list = graphGames(p, span, req.venue); return periods ? withPeriodShots(list, periods) : list; }, [p, span, req.venue, periods]);
+  const hit = periods ? p?.periodHits?.[periods]?.[line] : p?.hits?.[market]?.[line];
   const graphAvg = games.length ? games.reduce((s, g) => s + (Number(g[statKey]) || 0), 0) / games.length : null;
   const seasonLabel = seasonTag(p?.last?.date);
   const splits = p ? [
@@ -186,31 +193,37 @@ function Card({ req, onClose }) {
                   })}
                 </div>
 
-                <TonightOdds odds={p.odds} market={market} line={line} onPick={(m, l) => { setMarket(m); setLines((cur) => ({ ...cur, [m]: l })); }} />
+                <TonightOdds odds={p.odds} market={market} line={periods ? null : line} onPick={(m, l) => { setMarket(m); setPeriodSet(''); setLines((cur) => ({ ...cur, [m]: l })); }} />
 
                 <div className="nhlx-pc-prop">
                   <span className="nhlx-pc-over">OVER</span>
-                  <b>{line} {def[2]}</b>
+                  <b>{line} {unit}</b>
                   <label className="nhlx-sel nhlx-pc-line">
                     <small>Line</small>
-                    <select value={line} onChange={(e) => setLines({ ...lines, [market]: Number(e.target.value) })}>
-                      {def[4].map((l) => <option key={l} value={l}>{l}</option>)}
+                    <select value={line} onChange={(e) => (periods ? setPeriodLine(Number(e.target.value)) : setLines({ ...lines, [market]: Number(e.target.value) }))}>
+                      {(periods ? PERIOD_LINES : def[4]).map((l) => <option key={l} value={l}>{l}</option>)}
                     </select>
                   </label>
                 </div>
 
-                {statKey === 'sog' && (
-                  <div className="nhlx-pc-chips">
+                {def[3] === 'sog' && (
+                  <div className="nhlx-pc-chips nhlx-pc-checks" role="group" aria-label="What the graph shows">
+                    {['1', '2', '3'].map((d) => (
+                      <label key={d} className="nhlx-pc-check" title={`His shots on goal in period ${d}; tick more than one to add them up`}>
+                        <input type="checkbox" aria-label={`Shots in period ${d}`} checked={periodSet.includes(d)} onChange={() => { setPeriodSet(togglePeriod(periodSet, d)); setShowTotal(false); }} /> P{d}
+                      </label>
+                    ))}
+                    {/* The attempts are the whole game's, so the box and the periods' take turns. */}
                     <label className="nhlx-pc-check">
-                      <input type="checkbox" checked={showTotal} onChange={(e) => setShowTotal(e.target.checked)} /> Total shots
+                      <input type="checkbox" checked={showTotal} onChange={(e) => { setShowTotal(e.target.checked); setPeriodSet(''); }} /> Total shots
                     </label>
                   </div>
                 )}
 
                 {games.length ? (
-                  <Histogram games={games} statKey={statKey} line={line} avgValue={graphAvg} showTotal={showTotal} unit={def[2]} showSlot />
+                  <Histogram games={games} statKey={statKey} line={line} avgValue={graphAvg} showTotal={showTotal} unit={unit} showSlot />
                 ) : (
-                  <div className="nhlx-empty">{span === 'h2h' ? `No stored games vs ${req.opp} yet.` : 'No stored games for this player yet.'}</div>
+                  <div className="nhlx-empty">{periods && graphGames(p, span, req.venue).length ? 'These games were stored without shots by period.' : span === 'h2h' ? `No stored games vs ${req.opp} yet.` : 'No stored games for this player yet.'}</div>
                 )}
 
                 <div className="nhlx-rates">
@@ -219,7 +232,7 @@ function Card({ req, onClose }) {
                     return <RateTile key={k} label={label} hit={h} active={span === k} disabled={!h?.gp} onClick={() => setSpan(k)} />;
                   })}
                 </div>
-                {span === 'season' && p.stats.season?.gp > games.length ? <p className="nhlx-auto-meta nhlx-pc-note">Graph shows the last {games.length} of {p.stats.season.gp} games; the tile counts all of them.</p> : null}
+                {span === 'season' && hit?.season?.gp > games.length ? <p className="nhlx-auto-meta nhlx-pc-note">Graph shows the last {games.length} of {hit.season.gp} games; the tile counts all of them.</p> : null}
 
                 <PfTable className="nhlx-pc-stats">
                   <thead><tr><th>Split</th>{STAT_COLS.map(([k, l]) => <th key={k}>{l}{k !== 'gp' && k !== 'toi' ? '/G' : ''}</th>)}</tr></thead>

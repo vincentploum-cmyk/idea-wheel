@@ -895,6 +895,8 @@ body.nhlx-modal-open { overflow: hidden; }
 .nhlx-pc-chip b { color: var(--heading); font-weight: 600; }
 .nhlx-pc-chip img { display: block; }
 .nhlx-pc-check { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--body); cursor: pointer; }
+.nhlx-pc-checks { gap: 8px 18px; justify-content: flex-end; }
+.nhlx-pc-checks .nhlx-pc-check { margin-left: 0; min-height: 32px; }
 .nhlx-pc-check input { accent-color: var(--primary); }
 .nhlx-pc-note { margin-top: 6px; font-size: 13px; }
 

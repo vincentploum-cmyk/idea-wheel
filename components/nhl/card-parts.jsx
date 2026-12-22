@@ -10,7 +10,7 @@ export const pct = (rate) => (rate == null ? '—' : `${Math.round(rate * 100)}%
 export const mdy = (iso) => (iso ? `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}/${iso.slice(2, 4)}` : '');
 
 const gameHead = (g) => `${g.date} · ${g.venue === 'H' ? 'vs' : '@'} ${g.opp}${g.result ? ` · ${g.result}` : ''}`;
-const skaterTip = (g) => [gameHead(g), `${g.g} G · ${g.a} A · ${g.sog} SOG · ${g.icf} iCF · ${g.iscf} iSCF · ${g.hits ?? 0} HIT · ${g.blk ?? 0} BLK · ${num(g.toi)} min · ${g.pos}${g.line ? g.line : ''}`];
+const skaterTip = (g) => [gameHead(g), `${g.g} G · ${g.a} A · ${g.sog} SOG${g.sp1 != null ? ` (P1 ${g.sp1}, P2 ${g.sp2}, P3 ${g.sp3})` : ''} · ${g.icf} iCF · ${g.iscf} iSCF · ${g.hits ?? 0} HIT · ${g.blk ?? 0} BLK · ${num(g.toi)} min · ${g.pos}${g.line ? g.line : ''}`];
 
 /** Hit-rate badge: green from 50% up, red below (PropFinder's colouring). */
 export function Pct({ rate }) {
