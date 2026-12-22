@@ -10,6 +10,7 @@ import { buildPicks } from '@/lib/nhl-data/picks';
 import { boardReadsOf } from '@/lib/nhl-data/board-reads';
 import { modelKey } from '@/lib/nhl-data/model-key';
 import { skaterPropsPath, skaterPropFor } from '@/lib/nhl-data/skater-props';
+import { livePricesPath, withLivePrices } from '@/lib/nhl-data/live-prices';
 import { playerOdds, readFor } from '@/lib/nhl-data/player-odds';
 import { rotowirePath } from '@/lib/nhl-data/rotowire';
 import { loadShotpropz } from '@/lib/nhl-data/shotpropz';
@@ -35,9 +36,9 @@ export async function GET(request) {
   const venue = url.searchParams.get('venue') || null;
   if (!id) return Response.json({ error: 'bad id' }, { status: 400 });
   const date = DATE_RE.test(url.searchParams.get('date') || '') ? url.searchParams.get('date') : todayET();
-  const [rows, ref, pf, snapshot, props, picks, rotowire, shotpropz] = await Promise.all([loadRows(addDays(todayET(), 1)), loadPlayers(), loadPropfinder().catch(() => ({ skaters: null })), readJson(positionsPath(date)).catch(() => null), readJson(skaterPropsPath(date)).catch(() => null),
+  const [rows, ref, pf, snapshot, props, picks, rotowire, shotpropz, livePrices] = await Promise.all([loadRows(addDays(todayET(), 1)), loadPlayers(), loadPropfinder().catch(() => ({ skaters: null })), readJson(positionsPath(date)).catch(() => null), readJson(skaterPropsPath(date)).catch(() => null),
     buildPicks(date, { withSkaters: true }).catch((err) => { console.error('[nhl-data] player: the picks board failed:', err); return null; }),
-    readJson(rotowirePath(date)).catch(() => null), loadShotpropz().catch(() => null)]);
+    readJson(rotowirePath(date)).catch(() => null), loadShotpropz().catch(() => null), readJson(livePricesPath(date)).catch(() => null)]);
   const mine = rows.filter((r) => r.playerId === id);
   const p = ref.players[id] || null;
   const oppAbbr = /^[A-Z]{3}$/.test(opp || '') ? opp : null;
@@ -53,7 +54,7 @@ export async function GET(request) {
   const name = p?.name || profile.last?.name || String(id);
   const team = p?.team || profile.last?.team || null;
   const tonight = slotOnSnapshot(snapshot, { id, name, team });
-  const odds = playerOdds(readFor(picks ? boardReadsOf(picks) : null, { id, key: modelKey(team, name) }), skaterPropFor(props, name, team));
+  const odds = playerOdds(readFor(picks ? boardReadsOf(picks) : null, { id, key: modelKey(team, name) }), skaterPropFor(withLivePrices(props, livePrices, 'skaters', date), name, team));
   // Every line's projected minutes for him (the card picks tonight's slot): his games before the date, the minutes the
   // lineup leaves open, his power-play unit against the one he had in his last five games.
   const before = gamesBefore(mine, date);

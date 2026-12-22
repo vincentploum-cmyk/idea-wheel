@@ -1685,15 +1685,26 @@
 
 `/nhl/price-gaps`: which book is out of line with the others on shots, anytime goal and saves, logged at the first price,
 graded against the closing price and the result, and whether the patterns know anything the price does not. **It measures: no
-model, pick, pill, calibration or page reads it**, and a "no" is an answer. Probe: `docs/audits/2026-12-22-nhl-price-gap-probe.md`.
+model, pick, pill, calibration or page reads its flags or its fair prices**, and a "no" is an answer. The pages do read the book
+prices of the same pull ("The pages' prices" below). Probe: `docs/audits/2026-12-22-nhl-price-gap-probe.md`.
 
 - Files: `lib/nhl-data/price-gap-pure.js` (quotes, fair price, flags, the log, when to pull), `price-gap-grade.js` (close,
   results, verdicts, the patterns' test), `price-gap.js` (pull, store, page), `GET /api/nhl/data/price-gap?from=&to=`,
   `components/nhl/PriceGaps.jsx`. One gzipped log a night, `clv/nhl/<date>.json`; no raw payload is kept.
 - **The pull** is `only=odds` on the refresh route (admin or token, never anonymous): `/NHL/odds` alone, three books a call,
-  one write a pull (a write drops every page's memo). `pullPropfinder` is never run from it and `PF_BOOKS` is untouched:
+  two writes a pull, the log and the pages' prices, back to back (a write drops every page's memo). `pullPropfinder` is never run from it and `PF_BOOKS` is untouched:
   `GAP_BOOKS` is its own list of 17, one name an operator (`isCopyBook` drops the repeats: Borgata and bwin are BetMGM,
   William Hill is Caesars …, or one operator would vote several times).
+- **The pages' prices, all day** (Vincent, 2026-12-22, Broberg's 3+ at +308 on the site, +320 at FanDuel: "Refresh prices all day";
+  `lib/nhl-data/live-prices.js`). The pages printed the prices of the last full pull (09:17, or one pressed by hand). The tracker's
+  answer now also builds the skaters' and goalies' lines from the board's five books, with the full pull's own readers, at
+  `data/propfinder/live-prices/<date>.json`; `withLivePrices` lays them over the pull's file in `computeSlate` and the player
+  card, so the rinks' plays, Best bets, Goal value, Mispriced, Saves and the matchup profile follow. A full pull newer than the look
+  wins; a line no book lists any more has no price; a game keeps its last look before the start. **The stored pull is untouched and
+  the scorecard, the edge audit and `reliable` still grade on it**; no chance moves. The strips and the heads say when the prices were
+  read; an open page shows them on its next load. "FAN" now reads "Fanatics" (it was taken for FanDuel). What stays: PropFinder
+  runs up to about half an hour behind a book, and FanDuel's page shows its longer prices in steps of 5 (feed +233, +287, +357;
+  page +235, +290, +360). FanDuel now sends 4+ prices on a few skaters (12 that day). `__tests__/nhl-live-prices.test.js`.
 - **Fair price** (`fairOf`): the median no-vig chance of the *other* two-sided books on the same line, three at least; pick'em
   and stale books out; an exchange counts but is never flagged when no US bet can be placed there (`isNoBetBook`).
   `value = fair × decimal − 1`: 2–3% watch, 3–10% gap, over 10% check (kept apart, most often a mistake). `GAP_RULES` is frozen

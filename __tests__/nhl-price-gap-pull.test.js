@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 import fixture from './fixtures/propfinder-nhl-odds.json';
 
-// The tracker's store side: one light pull, one write, the pattern read once, a failure kept and rested on.
+// The tracker's store side: one light pull, the log and the pages' prices written once each, the pattern read once, a failure kept and rested on.
 const mockFiles = new Map(); const mockWrites = [];
 let mockRead = null;
 jest.mock('@/lib/nhl-store', () => ({
@@ -29,7 +29,7 @@ jest.mock('@/lib/nhl-data/util', () => ({ ...jest.requireActual('@/lib/nhl-data/
 const { pullGaps, loadGapLog, priceGapPage, statusReader } = require('@/lib/nhl-data/price-gap');
 const { GET } = require('@/app/api/nhl/data/price-gap/route');
 
-const DATE = '2026-12-26'; const PATH = `clv/nhl/${DATE}.json`; const START = Date.parse('2026-12-27T00:00:00Z');
+const DATE = '2026-12-26'; const PATH = `clv/nhl/${DATE}.json`; const LIVE = `data/propfinder/live-prices/${DATE}.json`; const START = Date.parse('2026-12-27T00:00:00Z');
 const at = (min) => START - min * 60000;
 const pull = (min) => pullGaps(DATE, { now: () => at(min) });
 // Another BUF skater, off a real item, so the game is tied by both teams.
@@ -46,14 +46,18 @@ beforeEach(() => {
 });
 
 describe('the pull', () => {
-  test('the odds route alone, one write, the prices kept slim, no raw payload', async () => {
+  test('the odds route alone, one write of the log and one of the pages’ prices, the prices kept slim, no raw payload', async () => {
     const r = await pull(300);
     expect(r).toMatchObject({ ok: true, pulled: true, unmatched: 0, opened: 7 });
     expect(mockGet).toHaveBeenCalledTimes(6);   // 17 books, three a call
     expect(mockGet.mock.calls.every(([p]) => p.startsWith('/NHL/odds?'))).toBe(true);
     expect(mockFull).not.toHaveBeenCalled();
-    expect(mockWrites).toEqual([PATH]);
+    expect(mockWrites).toEqual([PATH, LIVE]);
     expect(mockFiles.get(PATH)).not.toMatch(/deepLink|sportsbook"|http/i);
+    const live = JSON.parse(mockFiles.get(LIVE)).games[1];
+    expect(live).toMatchObject({ at: new Date(at(300)).toISOString(), teams: ['BUF', 'PIT'] });
+    expect(live.skaters.find((s) => s.name === 'Bryan Rust')).toMatchObject({ team: 'PIT', sog: { book: 'FanDuel' } });
+    expect(mockFiles.get(LIVE)).not.toMatch(/deepLink|http|Kalshi|Pinnacle/i);
   });
   test('no game, or a look inside the hour: nothing asked, nothing written', async () => {
     mockSchedule.mockResolvedValueOnce([]);
@@ -65,7 +69,7 @@ describe('the pull', () => {
   test('two callers at once: one pull', async () => {
     const rs = await Promise.all([pull(300), pull(300)]);
     expect(rs.map((r) => r.pulled)).toEqual([true, false]);
-    expect(mockWrites).toEqual([PATH]);
+    expect(mockWrites).toEqual([PATH, LIVE]);
   });
   test('a refused call is kept, not tried again, rests 30 minutes and loses nothing already logged', async () => {
     await pull(80);

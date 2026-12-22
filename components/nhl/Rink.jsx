@@ -232,7 +232,7 @@ function BestPlays({ side, metric, actualFor }) {
   const all = groups.flatMap(([, list]) => list);
   const scored = all.filter((g) => g.hit != null);
   const market = goals ? '1+ goal' : '3+ and 4+ shots';
-  const note = !all.length ? 'No read yet' : scored.length ? `${scored.filter((g) => g.hit).length} of ${scored.length} hit` : actualFor ? 'Not in the box score' : `${market} · our % and its odds · the book's price`;
+  const note = !all.length ? 'No read yet' : scored.length ? `${scored.filter((g) => g.hit).length} of ${scored.length} hit` : actualFor ? 'Not in the box score' : `${market} · our % and its odds · the book's price${side.pricesAt ? ` at ${et(side.pricesAt)}` : ''}`;
   const unit = goals ? 'G' : 'SOG';
   const price = (pl) => (pl.odds != null ? `${pl.book || 'The book'} ${fmtOdds(pl.odds)} implies ${Math.round(pl.implied * 100)}%: edge ${signedPts(pl.edge)} points${pl.value ? ', a value play (the board beats the price by 3+ points)' : ''}` : 'No book price on it yet');
   const outcome = (pl) => (pl.hit == null ? (pl.dnp ? ' · did not play' : '') : ` · ${pl.hit ? 'HIT' : 'MISS'}: ${pl.got} ${unit}`);
