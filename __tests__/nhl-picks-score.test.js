@@ -148,3 +148,23 @@ describe('the picks board carries the special teams and the predicted score', ()
     expect(g.projected.stored).toMatchObject({ at: '2026-10-31T20:00:00Z', exp: { MTL: 2.8, DAL: 3.3 }, total: 6.1, final: { err: { MTL: 0.8, DAL: -0.7, total: 0.1 }, winner: 'DAL', picked: 'DAL', called: true } });
   });
 });
+
+describe('the watch tags on the board', () => {
+  const team = (list) => ({ games: 6, pp: 0, skaters: list.map((p) => ({ name: p.name, d: p.pos === 'D', n: 6, xg: 0.02, pp: 0, share: 0 })) });
+  const tagLogs = { teams: { MTL: team(mtl), DAL: team(dal) } };
+  const boardOf = (log, extra) => computePicks(DATE, slate(log), rows, { withSkaters: true, spz, ...extra }).games[0];
+  test('before the game: read off the logs, no number moved', () => {
+    const plain = boardOf(null, {}); const g = boardOf(null, { tagLogs });
+    expect(plain.tagged).toBe(false); expect(g.tagged).toBe(true);
+    const row = g.all.find((c) => c.id === 101);
+    expect(row.tags.lowXg.ratio).toBeLessThan(0.66);
+    expect(g.all.map(({ tags, ...c }) => c)).toEqual(plain.all.map(({ tags, ...c }) => c));
+    expect(boardOf(null, { tagLogs: { teams: { MTL: tagLogs.teams.MTL } } }).tagged).toBe(false);
+  });
+  test('once played: the tags stored before puck drop, never rebuilt', () => {
+    const log = { score: { away: 3, home: 2 }, skaters: [] };
+    expect(boardOf(log, { tagLogs }).all.every((c) => c.tags === null)).toBe(true);
+    const storedTags = { games: { 2026020200: { skaters: [{ id: 102, tags: { ppBoost: { open: 0.3 } } }] } } };
+    expect(boardOf(log, { tagLogs, storedTags }).all.find((c) => c.id === 102).tags).toEqual({ ppBoost: { open: 0.3 } });
+  });
+});

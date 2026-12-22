@@ -1610,6 +1610,23 @@
   label, the goalie save lines sorted on `edge` with a signed edge, `runSeq`, the All Ideas count, the defense card's dead
   Per Game / Total switch removed, the role chip red on `lineBoost < 0`, export names on the ET day, the 3G cell the board's.
 
+## Low xG and PP boost, the watch tags (Vincent, 2026-12-22: "yes, build both tags")
+
+- Sixty figures PropFinder's per-game logs carry and the model does not read (power-play minutes, expected goals, his
+  line's on-ice xG, danger of the chances, linemates, the opponent's allowed chances and missing regulars, rest …) were
+  tried over the board's read on 14,417 skater-games, no book price in any. No figure earned a change of λ; all sixty
+  together scored worse held out. Two situations held on both halves and are **tagged, moving no number**, to be graded first.
+- **Low xG** (goals): his expected goals a game (with five games of the league's average) under 66% of the study's goals
+  read. Replayed with the live code: 1,387 games, 338 goals expected, 296 scored. The badge shows from a 20% chance to score.
+- **PP boost** (shots): 1.5+ power-play minutes a game, teammates with 20%+ of the unit's time over the last ten games out of
+  tonight's lineup. Replayed: 225 games, 460 shots expected, 488 taken. A small sample, and the cutoffs were picked on it.
+- `lib/nhl-data/tags-pure.js` (rules, words, report), `tags-store.js` (files). The logs are their own read
+  (`ensureTagLogs`, in every lineup read of today's slate, again after five hours): the slate's pull asks `withOddsOnly`,
+  which leaves out the injured, the very players PP boost needs. `data/propfinder/tag-logs/<date>.json`.
+- `stampTags` stores every skater of a game with his tags and the board's read before puck drop
+  (`data/tags/<date>.json`); a played game wears those, never a rebuilt one. The History tab's Watch tags table grades each
+  tag beside the untagged (also in `data/scorecard/accuracy.json`, `tags`). Look again around 2027-01-12: move λ only if they held.
+
 ## Last season means the regular season (the full rule, summarised in CLAUDE.md)
 
 - Last season means the regular season: `loadRows` (`rowsBefore` in `lib/nhl-data/build.js`) drops the previous
