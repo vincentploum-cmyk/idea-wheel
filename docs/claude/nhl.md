@@ -969,6 +969,11 @@
   list is cut to the slate's games not started; once a game has started a stored page stays. PropFinder leaves the late games
   off when asked at night (9 of 11 at 1:48 AM ET), so `games` { slate, listed } is on the meta. Also answering, not
   kept: `/NHL/trends`, `/NHL/power-ratings`, `/NHL/upcoming-games`. `__tests__/nhl-propfinder-pages.test.js`.
+- **PropFinder's pages tested as model inputs, none added** (2026-12-22, `docs/audits/2026-12-22-nhl-propfinder-pages.md`; Vincent: use
+  them "in our predictions for shots, goalie saves and goals"): zone matchups, line combinations, power-play units, skater, team and goalie
+  stats, volume trends and period splits, each rebuilt per past morning over 16,409 skater-games and 966 starts. None improves the
+  board's read out of sample; all together they make it worse. How PropFinder builds the zone and line pages is written there. The
+  books' goal price is the one candidate (z 2.0 to 2.5, all from one week): read it again on January's prices before any change.
 - **The Mispriced tab** (Vincent, 2026-12-13; the table in `docs/claude/site.md`): `#mispriced` after Best bets,
   `MispricedPanel.jsx` fetching today's `/api/nhl/data/picks`. The payload's `mispriced` (`mispricedPlays(slateCands, games,
   fits)` in `lib/nhl-data/mispriced-pure.js`, the calibration's fits when the board prints calibrated): every rung of his
