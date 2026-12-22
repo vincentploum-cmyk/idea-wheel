@@ -75,3 +75,28 @@ the shots and goals the board already reads) and Odds Discrepancies as a page (i
 | D, 2+ goals | 15 said, 15 landed | 7 said, 13 landed (z 2.3) |
 
 Neither held on the earlier window: no change.
+
+## A model rebuilt with the data inside it (same day)
+
+Vincent: *What if we change our model and add the new data to see if we can increase the ceiling of our current model?*
+
+The shots and goals reads rebuilt from raw rates, form, minutes, line, position and opponent, as a formula and as boosted trees, with and
+without the zone, line, linemate, starter and skater stats (PF). Refitted each week on earlier games, scored on the next: 10,009
+skater-games from Nov 10. Log-likelihood against the board; the board's own constants were chosen on many of these games, which flatters
+it. The with / without comparison has no such edge.
+
+| | Shots | Goals |
+| --- | --- | --- |
+| Rebuilt formula, without PF → with | −36.0 → −48.3 | −22.0 → −31.1 |
+| Rebuilt trees, without PF → with | −59.4 → −73.3 | −46.5 → −43.2 |
+| ¾ board, ¼ rebuilt, without PF → with | −0.1 → −0.6 | −2.3 → −0.8 |
+
+**The ceiling.** If only luck (Poisson) were left, the correlation with results would be about .50 on shots (the board .43) and about
+.26 on goals (the board .27, so at it, within noise). Knowing the minutes he went on to play would gain +137 on shots, about what the
+whole read gains over his own average, and +9 on goals; part of that is a good night earning minutes. Minutes known beforehand do
+not get there: a boosted minutes model misses by 1.80 without PF and 1.81 with it (season average 1.90), and feeding it to the
+board gains under 1 on shots; his last-10 minutes gain +3.7 at best (z 1.3).
+
+**New linemates**: skaters who spent under 25% of their last five games' 5v5 time with tonight's line or pair. Shots read right (×1.01).
+Forwards scored 319 on 287 said (×1.11, z 1.9): ×1.14 to Nov 14, ×1.10 after. The under-10% group does not show it in the first window
+(×0.83) and who the new mates are does not explain it. Watch it, no change.
