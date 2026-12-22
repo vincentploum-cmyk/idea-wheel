@@ -825,6 +825,13 @@
   games, −15% / −17% / −23% over three windows; D 8.2% / 4.5%, line 3-4 F 14.8% / 11.5%, line 1-2 F 26.3% / 25.0%), where
   30%+ fewer, 16.2% / 16.5%. × (that ratio, held 1 .. 1.6) ^ −0.3 on the goals read saved −4.0 / −3.0 / −3.5 (Nov 30 on) and
   moved 2% of chances 2+ points (15.1% → 13.8%). Built the same day ("Build the goals fix"): see the goals spike below.
+- **MoneyPuck's shot data and pace, checked and left out** (2026-12-22; Vincent: "https://moneypuck.com/stats.htm get the data
+  from here", after asking about pace). The season's shot file (`shots_2026.zip`, 48,995 shots) and the 32 team game logs, each
+  figure built from the games before the one graded, as a term over the board's read on 14,636 skater-games (Oct 20 - Dec 21),
+  fitted on one half and scored on the other, then walk-forward from Nov 10: pace (opponent, both teams, 5v5, last 10), his xG a
+  game, xG a shot, last-10 xG, expected on-net shots, rush / rebound share and distance, the opponent's xG / unblocked shots /
+  rush / rebounds allowed, the starting goalie's goals against xG. None earned a place. His xG a game was the only one right
+  both ways on goals (+1.3 / +0.7 nats, walk-forward +0.6, z 0.4): too small to tell from chance. Last-10 xG made both worse.
 - **The accuracy check on the History tab** (`lib/nhl-data/accuracy-pure.js`, `accuracy` on the scorecard, stored with the
   season build at `data/scorecard/accuracy.json`; `AccuracyCheck` in `Scorecard.jsx`; Vincent, 2026-12-09: "These are things
   you should see earlier and suggest to me"). The board's read (`row.study`, now carrying his `cur` / `base` / `n` shots
