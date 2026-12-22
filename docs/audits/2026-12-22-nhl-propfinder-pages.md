@@ -133,3 +133,24 @@ empty-net time, and how much more he shoots when trailing. None helped shots. On
   board gains over a man's average, and the mix was picked after seeing the scores.
 
 No model change. Both leads want games they have not seen.
+
+## A new model taught on last season (same day): lost, stopped
+
+Vincent said yes to one exception to this-season-only: last season's games may teach how recent games, ice time and opponent turn into shots
+and goals; every player's and team's own numbers still start from zero this season. The exception is this study's, not the site's.
+
+- 114 inputs a skater-game, all from before the date: his season, recent and raw last-eight figures, his place among tonight's dressed men by
+  earlier minutes and shots, minutes open in his group, opponent and own team by position. The stored line was left out: it is settled after the game.
+- Settings chosen on last season alone (learn October to January, score February to April): boosted trees, a neural net and a Poisson formula,
+  geometric mean. Then one scoring on this season, refitted weekly on earlier games: 10,009 skater-games, 40 nights, Nov 10 to Dec 21.
+- Bar set beforehand: beat the board's top-10 rate on shots or goals without losing the other, and be more accurate overall.
+
+| | Shots accuracy against the board | Shots top 10 (3+) | Goals accuracy | Goals top 10 |
+| --- | --- | --- | --- | --- |
+| Board | 0 | 59.5% | 0 | 41.0% |
+| New model | −0.5 (z −0.1) | 58.0% | −11.9 (z −1.8) | 41.2% |
+| New model, this season only | −20.9 (z −2.4) | 58.8% | −18.0 (z −2.4) | 40.0% |
+| Half and half (fixed beforehand) | +6.5 (z 1.9) | 59.5% | −0.8 (z −0.3) | 40.8% |
+
+Last season's games did help it learn (+20 on shots, +6 on goals), up to level with the board on shots and short of it on goals. The board has two
+advantages here: its constants were chosen on many of these nights, and it knows the posted line. No model change.
