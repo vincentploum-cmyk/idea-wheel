@@ -633,7 +633,12 @@
   is in the skaters' λ, the special teams measured nothing); fitted on 2025-26's team-games, checked on 2026-27 (MAE 1.37 a
   team against the league's 1.38; the skaters' sum rescaled alone read 1.364, within noise, the team reads kept for the
   goaltending they carry) — the total, each side's win chance (`winProbability`: a Poisson race, a tie split in half) with
-  the fair price, MoneyPuck's expected goals on the hover as a comparison. **Scaled by `SCORE.level` = 1.10 since 2026-11-27** (Vincent: "check the score prediction per game over the last 40 games and see if we need to adjust"; `docs/audits/2026-11-27-nhl-score-level.md`): the stored projections read 5.67 goals a game against 6.40 over the season's first 173 graded games and 5.61 against 6.03 over the last 40, the fit being 2025-26's lower-scoring league; the spread between teams (SD 0.3 goals a team, correlation with the goals scored ≈ 0.05 over the last 40) was left alone, too few games to refit it. **Stored before puck drop** (`stampProjectedScores`
+  the fair price, MoneyPuck's expected goals on the hover as a comparison. **Scaled by `SCORE.level`, 1.10 from 2026-11-27 to 2026-12-22** (Vincent: "check the score prediction per game over the last 40 games and see if we need to adjust"; `docs/audits/2026-11-27-nhl-score-level.md`): the stored projections read 5.67 goals a game against 6.40 over the season's first 173 graded games and 5.61 against 6.03 over the last 40, the fit being 2025-26's lower-scoring league; the spread between teams (SD 0.3 goals a team, correlation with the goals scored ≈ 0.05 over the last 40) was left alone, too few games to refit it.
+  **Back to 1.00 since 2026-12-22** (Vincent: "Set score level to 1.00"): the goals reads changed after it (the 2026-12-04
+  refit and the terms that followed), so the skaters' Σλ went from about 5.2 a game to 6.3 and the 1.10 counted the shortfall
+  twice. Over 128 stored projections (Dec 5 – 21) the total ran +0.59 a game high (+0.40 / +0.83 / +0.73 by stretch); the level
+  that matches is 1.007 and 1.00 takes the total's miss from 1.97 to 1.90. Recheck the level whenever the goals read is
+  refitted. **Stored before puck drop** (`stampProjectedScores`
   in `ingest.js` after every lineup read and model run → `stampScores`, `data/scores/<date>.json`: a game still to start
   takes the newest projection, a started or final game keeps its entry) and **graded on the History tab's scorecard**
   (`scoresReport` in `scorecard.js`, `scores` on the report: the stored projections, the run's Σ λ goals over the graded
