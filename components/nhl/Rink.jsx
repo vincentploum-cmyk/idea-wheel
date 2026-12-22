@@ -8,7 +8,7 @@ import { usePlayerCard, useGoalieCard } from './PlayerCard';
 import { PropfinderDefense } from './Propfinder';
 import { rankThird } from './pf-ui';
 import { defaultDefenseTab, defenseBandFromTab, defenseTabText, shotsEnvRank, shotsEnvText, goalsEnvRank } from '@/lib/nhl-data/propfinder-csv';
-import { lineupRead } from '@/lib/nhl-data/lineup-read';
+import { lineupRead, removedText } from '@/lib/nhl-data/lineup-read';
 import { surnameMatcher } from '@/lib/nhl-data/model-key';
 import { bookShort } from '@/lib/nhl-data/board-reads';
 
@@ -70,6 +70,8 @@ const carriedText = (side) => (side.carried ? ` · ${side.carried.count} slot${s
 export function dressedText(side) {
   const inL = (side?.skaters || []).filter((p) => p.inLineup && p.line);
   if (!inL.length) return null;
+  // Skaters taken off since the lines were posted say it themselves: their spots are open, not rotating.
+  if (side.sourceMeta?.reportedOut?.length) return null;
   const f = inL.filter((p) => p.pos !== 'D').length;
   const d = inL.filter((p) => p.pos === 'D').length + (side.skaters || []).filter((p) => p.inLineup && !p.line && p.pos === 'D' && !p.carried && side.source !== 'roster').length;
   if (f === 12 && d === 6) return null;
@@ -576,6 +578,7 @@ export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, m
           <LineupSource read={lineup} />
           <SoftestLine side={side} metric={metric} />
           <GoalieAlert g={side.oppGoalie} opp={side.opp} />
+          {side.sourceMeta?.reportedOut?.length ? <small className="nhlx-rk-line" title={`${side.sourceMeta.reportedOut.map((r) => `${r.name}: ${r.status}${r.detail ? `, ${r.detail}` : ''}, reported ${et(r.reportedAt)}`).join(' · ')}. PropFinder's injury report is newer than these lines, so the spot stays open until a newer lineup fills it.`}>Reported out since these lines: {removedText(side.sourceMeta.reportedOut)}</small> : null}
           {dressedText(side) ? <small className="nhlx-rk-line" title="NHL.com's projected lineup or the beat writers' lines list a two-forward line: the third spot rotates through the game, so no skater sits in it on the ice">{dressedText(side)}</small> : null}
         </div>
       </div>
