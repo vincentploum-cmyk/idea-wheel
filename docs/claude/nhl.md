@@ -1336,7 +1336,10 @@
   every team that played is settled from the lines posted during its game, not only the ones playing again today
   (the backstop for a chain that broke), and the Mac sync reads once more 3 h 30 to 4 h after puck drop.
   `autoRunModel` never runs for a past date (a run saved after the games would only replace the pre-game run the
-  rink shows; the scorecard grades the newest run saved before puck drop). `GET /api/nhl/data/lineups/audit?from&to`
+  rink shows; the scorecard grades the newest run saved before puck drop). **A started game reads the run it went in with**
+  (`pregamePlayers` in `model-runs.js`, 2026-12-22): the model runs again all evening and since 2026-12-20 PropFinder drops a
+  game's players once it is under way, so the day's newest run lost whole teams and their best plays above the rink had
+  nothing to grade (Vincent: "why am I not seeing how the best bet scored above the rink"). 7 of 28 sides on Dec 20–21. `GET /api/nhl/data/lineups/audit?from&to`
   (`lib/nhl-data/lineup-audit.js`) says which stored games still owe a post-game read: per team where its positions came
   from (a tweet from the warm-up window or the game = settled; an earlier tweet; the preview; the depth chart or roster;
   no snapshot), the tweet's minutes from puck drop, and what a re-stamp would change; the `backfill_from` input of
