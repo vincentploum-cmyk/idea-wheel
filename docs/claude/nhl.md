@@ -1689,6 +1689,8 @@ model, pick, pill, calibration or page reads it**, and a "no" is an answer. Prob
   and stale books out; an exchange counts but is never flagged when no US bet can be placed there (`isNoBetBook`).
   `value = fair × decimal − 1`: 2–3% watch, 3–10% gap, over 10% check (kept apart, most often a mistake). `GAP_RULES` is frozen
   and versioned; a changed threshold is a new version with its own start date, never a refit. Exchange prices are before commission.
+- Tonight's list has a market toggle (All, Shots, Goals, Saves, with counts) and a sort (Vincent, 2026-12-22): `gapsView` in
+  `PriceGaps.jsx`, over the groups behind "Show more" too. The view alone: the log, the record and the verdict do not read it.
 - One-sided goal prices: "price outlier, fair chance unknown", no value shown, never in the record.
 - A flag keeps the price first seen in its band; one leads a player, market and band. Nothing is changed once the game has
   started, on the schedule's current start (`fetchSchedule` hands on `scheduleState` when it is not OK: postponed is closed).

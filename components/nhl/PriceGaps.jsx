@@ -82,25 +82,54 @@ const OTHERS = [
   ['outlier', 'One-sided goal prices', 'Pays at least 10% more than the other books’ median price. Too few books price both sides, so the fair chance is unknown.'],
 ];
 
+// The list's market and order (Vincent, 2026-12-22). Every market stays one tap away; `default` is the server's own order.
+const VIEWS = [['all', 'All'], ['sog', 'Shots'], ['goal', 'Goals'], ['saves', 'Saves']];
+const SORTS = [['default', 'FanDuel first'], ['value', 'Best value'], ['start', 'Start time'], ['books', 'Most books'], ['price', 'Longest price'], ['new', 'Newest'], ['player', 'Player A–Z']];
+const byValue = (a, b) => (b.ev ?? b.over ?? 0) - (a.ev ?? a.over ?? 0);
+const ORDER = {
+  value: byValue,
+  start: (a, b) => a.start.localeCompare(b.start) || byValue(a, b),
+  books: (a, b) => b.n - a.n || byValue(a, b),
+  price: (a, b) => (b.price > 0) - (a.price > 0) || b.price - a.price || byValue(a, b),
+  new: (a, b) => b.at.localeCompare(a.at) || byValue(a, b),
+  player: (a, b) => a.player.localeCompare(b.player) || byValue(a, b),
+};
+
+/** The rows of one market (`all` keeps every one) in the order asked for; the list handed in is left as it is. */
+export function gapsView(rows, market = 'all', sort = 'default') {
+  const kept = market === 'all' ? [...rows] : rows.filter((r) => r.market === market);
+  return ORDER[sort] ? kept.sort(ORDER[sort]) : kept;
+}
+
 function Tonight({ t, health }) {
   const [more, setMore] = useState(false);
-  const extra = t.gaps.length - SHOWN;
-  const hidden = Math.max(0, extra) + t.others.length;
+  const [market, setMarket] = useState('all');
+  const [sort, setSort] = useState('default');
+  const gaps = gapsView(t.gaps, market, sort); const others = gapsView(t.others, market, sort);
+  const hidden = Math.max(0, gaps.length - SHOWN) + others.length;
   let empty = null;
-  if (!t.gaps.length) {
+  if (!gaps.length) {
     if (t.games === 0) empty = 'No NHL games today.';
     else if (t.toStart === 0) empty = 'Every game today has started.';
     else if (!t.logged) empty = health?.error ? 'The prices could not be read today, so there is nothing to show yet.' : 'No prices read yet today.';
-    else empty = 'No gaps right now.';
+    else empty = t.gaps.length ? `No gaps on ${VIEWS.find(([k]) => k === market)[1].toLowerCase()} right now.` : 'No gaps right now.';
   }
   return (
     <section className="ir-gap-sec" aria-labelledby="gap-tonight">
       <h2 id="gap-tonight">Tonight’s gaps</h2>
-      <p className="ir-gap-sub">One book paying 3% to 10% more than the others’ fair price. FanDuel first, then the ones the most books stand behind.</p>
-      {empty ? <p className="ir-gap-none">{empty}</p> : <ul className="ir-gap-list">{(more ? t.gaps : t.gaps.slice(0, SHOWN)).map((r) => <Gap key={r.id} r={r} />)}</ul>}
+      <p className="ir-gap-sub">One book paying 3% to 10% more than the others’ fair price.</p>
+      {t.gaps.length || t.others.length ? (
+        <div className="ir-gap-tools">
+          <div className="nhlx-seg" role="group" aria-label="Market">
+            {VIEWS.map(([k, label]) => <button key={k} type="button" className={`nhlx-seg-btn${market === k ? ' is-active' : ''}`} aria-pressed={market === k} onClick={() => setMarket(k)}>{label} {gapsView(t.gaps, k).length}</button>)}
+          </div>
+          <label>Sort <select className="nhlx-input nhlx-input-sm" value={sort} onChange={(e) => setSort(e.target.value)}>{SORTS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select></label>
+        </div>
+      ) : null}
+      {empty ? <p className="ir-gap-none">{empty}</p> : <ul className="ir-gap-list">{(more ? gaps : gaps.slice(0, SHOWN)).map((r) => <Gap key={r.id} r={r} />)}</ul>}
       {hidden ? <button type="button" className="nhlx-btn nhlx-btn-ghost nhlx-btn-sm" aria-expanded={more} onClick={() => setMore((v) => !v)}>{more ? 'Show less' : `Show more (${hidden})`}</button> : null}
       {more ? OTHERS.map(([band, label, note]) => {
-        const rows = t.others.filter((r) => r.band === band);
+        const rows = others.filter((r) => r.band === band);
         return rows.length ? (
           <div key={band} className="ir-gap-other">
             <h3>{label} <small>{rows.length}</small></h3>

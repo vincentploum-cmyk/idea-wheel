@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { PriceGapsView, verdictText, patternText, betText } from '@/components/nhl/PriceGaps';
+import { PriceGapsView, gapsView, verdictText, patternText, betText } from '@/components/nhl/PriceGaps';
 import { gapReport } from '@/lib/nhl-data/price-gap-grade';
 
 const health = { lastOk: '2026-12-26T17:00:00Z', lastTry: '2026-12-26T17:00:00Z', pulls: 1, books: { FanDuel: 1 }, asked: 17, unmatched: [], error: null };
@@ -14,6 +14,23 @@ describe('the price-gaps page', () => {
     const failed = page({ health: { ...health, lastOk: null, error: 'PropFinder 429', errorAt: health.lastTry }, tonight: { logged: false, games: 3, toStart: 3, gaps: [], others: [] } });
     expect(failed).toContain('The last pull failed');
     expect(failed).not.toContain('No gaps right now');
+  });
+  test('one market at a time, and each order; the server’s own order when none is asked for', () => {
+    const g = (player, market, over) => ({ ...gap, kind: 'two', band: 'gap', player, market, ev: 0.04, n: 4, price: 400, ...over });
+    const rows = [g('Crosby', 'goal'), g('Rust', 'sog', { ev: 0.09, price: -120, n: 6 }), g('Aho', 'sog', { ev: 0.05, price: 110, start: '2026-12-26T23:00:00Z', at: '2026-12-26T18:00:00Z' })];
+    const names = (...a) => gapsView(rows, ...a).map((r) => r.player);
+    expect(names()).toEqual(['Crosby', 'Rust', 'Aho']);
+    expect([names('sog'), names('goal'), names('saves')]).toEqual([['Rust', 'Aho'], ['Crosby'], []]);
+    expect(names('all', 'value')).toEqual(['Rust', 'Aho', 'Crosby']);
+    expect(names('all', 'start')[0]).toBe('Aho');
+    expect(names('all', 'new')[0]).toBe('Aho');
+    expect(names('all', 'books')[0]).toBe('Rust');
+    expect(names('all', 'price')).toEqual(['Crosby', 'Aho', 'Rust']);
+    expect(names('sog', 'player')).toEqual(['Aho', 'Rust']);
+    expect(rows[0].player).toBe('Crosby');   // the payload is not reordered
+    const html = page({ tonight: { logged: true, games: 1, toStart: 1, gaps: rows, others: [] } });
+    expect(html).toMatch(/Shots (<!-- -->)?2/);
+    expect(page()).not.toContain('aria-label="Market"');
   });
   test('a one-sided goal price shows no fair price and no value', () => {
     const html = page({ tonight: { logged: true, games: 1, toStart: 1, gaps: [gap], others: [] } });

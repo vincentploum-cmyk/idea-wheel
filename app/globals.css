@@ -2649,6 +2649,12 @@ i.nhlx-gc-sv { font-style: normal; font-weight: 700; }
 .ir-gap-sec h2 { font-size: 21px; line-height: 1.25; }
 .ir-gap-sec h3 { font-size: 17px; }
 .ir-gap-sec h3 small { font-weight: 400; color: var(--muted); }
+.ir-gap-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 14px; }
+.ir-gap-tools .nhlx-seg { height: 42px; }
+.ir-gap-tools .nhlx-seg-btn { font-variant-numeric: tabular-nums; }
+.ir-gap-tools .nhlx-seg-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.ir-gap-tools label { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--muted); }
+.ir-gap-tools select.nhlx-input-sm { width: auto; height: 42px; }
 .ir-gap-none { margin-top: 14px; padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--heading); }
 .ir-gap-list { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--line); }
 .ir-gap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; padding: 12px 0; border-bottom: 1px solid var(--line); line-height: 1.4; }
