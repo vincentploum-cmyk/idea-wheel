@@ -7,7 +7,6 @@ import TeamGameLog from './TeamGameLog';
 import { PlayerCardContext, GoalieCardContext, usePlayerCard } from './player-card-context';
 import { GoalieCard } from './GoalieCard';
 import { Pct, TonightOdds, RateTile, Histogram, num, mdy } from './card-parts';
-import { teamName } from '@/lib/nhl-data/teams';
 import { expectedToiAt, expectedToiText } from '@/lib/nhl-data/expected-toi-pure';
 
 // Any table can open a player's profile: const open = usePlayerCard(); open({ id, opp, venue, pos, line, date }).
@@ -200,18 +199,13 @@ function Card({ req, onClose }) {
                   </label>
                 </div>
 
-                <div className="nhlx-pc-chips">
-                  {req.opp ? (
-                    <span className="nhlx-pc-chip"><b>{req.venue === 'H' ? 'Home' : req.venue === 'A' ? 'Away' : 'Next'}</b> {req.venue === 'A' ? '@' : 'vs'} <TeamLogo abbr={req.opp} size={18} /></span>
-                  ) : p.team ? <span className="nhlx-pc-chip"><TeamLogo abbr={p.team} size={18} /> <b>{teamName(p.team) || p.team}</b></span> : null}
-                  <span className="nhlx-pc-chip"><b>GP</b> {p.gp}</span>
-                  {hit?.[span] ? <span className="nhlx-pc-chip"><b>Hit</b> {hit[span].hits}/{hit[span].gp}</span> : null}
-                  {statKey === 'sog' && (
+                {statKey === 'sog' && (
+                  <div className="nhlx-pc-chips">
                     <label className="nhlx-pc-check">
                       <input type="checkbox" checked={showTotal} onChange={(e) => setShowTotal(e.target.checked)} /> Total shots
                     </label>
-                  )}
-                </div>
+                  </div>
+                )}
 
                 {games.length ? (
                   <Histogram games={games} statKey={statKey} line={line} avgValue={graphAvg} showTotal={showTotal} unit={def[2]} showSlot />

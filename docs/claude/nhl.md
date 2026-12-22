@@ -1418,6 +1418,8 @@
   know the minimum odds that 39% represents"); the book's price is no longer printed (Vincent, same day: "Remove the book price bc I will see the book
   price myself"; `odds` / `book` / `edge` still ride in the payload); a cell opens its market tab at its line; "—"
   for a side that is missing, no strip when he has neither (no game that date). `__tests__/nhl-player-card.test.jsx`.
+- **No chips over the card's graph** (Vincent, 2026-12-21: "Remove this"): the Home / Away @ opponent, GP and Hit chips are
+  off the skater card; the Total shots box stays, on the Shots tab. The split tiles under the graph carry the hit rates.
 - **The card's Exp TOI** (Vincent, 2026-12-07: "next to the avg toi, we should have an expected toi for that game … based
   on expected powerplays and his line"; `lib/nhl-data/expected-toi.js`, `expToi` in the player payload, the fifth stat of
   the top bar, `.nhlx-pc-top.is-five`). Refitted 2026-12-21 ("It's barely different from avg toi";
