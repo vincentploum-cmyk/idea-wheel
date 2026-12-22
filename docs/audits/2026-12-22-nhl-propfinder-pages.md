@@ -100,3 +100,36 @@ board gains under 1 on shots; his last-10 minutes gain +3.7 at best (z 1.3).
 **New linemates**: skaters who spent under 25% of their last five games' 5v5 time with tonight's line or pair. Shots read right (×1.01).
 Forwards scored 319 on 287 said (×1.11, z 1.9): ×1.14 to Nov 14, ×1.10 after. The under-10% group does not show it in the first window
 (×0.83) and who the new mates are does not explain it. Watch it, no change.
+
+## Looked at differently: from the misses, and learners that are not averages times adjustments (same day)
+
+Vincent: *you rebuilt the model based on what you already know from the old model. You have not tried to look at the data differently.*
+He was right: the rebuild used the same ingredients.
+
+**Do our misses repeat?** The covariance of (landed − said) between different games of the same group, no cause assumed, for 20
+groupings: player, team, opponent, opponent × position, opponent × line, team × line, arena, goalie, home / road, player × opponent, rest,
+weekday, start hour and so on. No shots grouping passes z 1.8; goals' largest is opponent × line at −2.0 (misses that reverse). A
+man's miss says nothing about his miss 1 to 20 games later. What is shared is the night: linemates' shots swing together by about
+16% in the same game, teammates' by 8%.
+
+**New views, from the shift sheets and play-by-play** (none was in the model): the opponents he should face at 5v5 from who has played
+against his line slot, how much those men allow, regulars missing on either side, expected score script, pace, score-adjusted attempts,
+empty-net time, and how much more he shoots when trailing. None helped shots. On goals one did in both halves:
+
+- **Trailing shooters**: skaters whose attempts come mostly when behind score less than said (the top fifth landed ×0.85, ×0.97, ×0.89
+  in three windows). +8.2 over the two halves, and 40 shuffles between players never passed 2.5; but frozen early and scored later it gains
+  only +0.4 to +2.5 (z 0.1 to 1.5). Lead, not proven.
+
+**Other learners**, from Nov 10 against the board:
+
+| | Shots alone | Shots, 15% mixed in | Goals alone | Goals, 15% mixed in |
+| --- | --- | --- | --- | --- |
+| 400 most alike past skater-games | −122.3 | −3.1 | −37.6 | −0.5 |
+| Random forest on raw games | −46.4 | +0.7 | −33.2 | +0.1 |
+| Neural net on his and the opponent's last eight raw games (12 nets) | about −113 | **+4.8 (z 1.8)** | about −49 | +1.1 (z 0.7) |
+| Asked 3+ / 4+ shots or 1+ goal directly | −35.5 / −29.1 | | −17.8 | |
+
+- **The raw-games net** is the other lead: on shots it gained in November (+2.7) and December (+2.2). It is small, about 3% of what the
+  board gains over a man's average, and the mix was picked after seeing the scores.
+
+No model change. Both leads want games they have not seen.
