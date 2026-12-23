@@ -30,9 +30,13 @@ const STAT_LABEL = { pts: 'PTS', reb: 'REB', ast: 'AST', tpm: '3PM', tpa: '3PA',
 const RAW = new Set(['min', 'usg', 'rebCh', 'potAst', 'tpa', 'fga', 'fta']);
 const POSITIONS = ['PG', 'SG', 'SF', 'PF', 'C'];
 // The attempts behind a made count, drawn as an outline behind each bar (the NHL card's "Total shots"):
-// threes made over threes attempted, points over field-goal attempts.
-export const ATTEMPTS = { tpm: 'tpa', pts: 'fga' };
+// threes made over threes attempted, points over field-goal attempts, rebounds over rebound chances, assists over potential assists.
+export const ATTEMPTS = { tpm: 'tpa', pts: 'fga', reb: 'rebCh', ast: 'potAst' };
+const POTENTIAL = { reb: 'rebound chances', ast: 'potential assists' };
 const attOf = (g, key) => { const v = g?.[key]; return v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v); };
+// The figure behind a market's bar. PropFinder's tracking runs under the box score now and then (about one game in twenty has
+// fewer potential assists than assists): that potential is not a ceiling on what he got, so the bar stands alone.
+const behindOf = (g, market) => { const v = attOf(g, ATTEMPTS[market]); return v != null && POTENTIAL[market] && v < (statOf(g, market) ?? 0) ? null : v; };
 const SEASON_MIN = 1;    // the season split is this season's from his first game; last season's (his last 82) stands in until then
 const num = (v, d = 1) => (v == null ? '—' : Number(v).toFixed(d));
 const pct = (r) => (r == null ? '—' : `${Math.round(r * 100)}%`);
@@ -148,7 +152,7 @@ export function Bars({ games, market, line, unit, showAtt = false, nights = null
   const vals = list.map((g) => statOf(g, market) ?? 0);
   const avg = vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : null;
   const attKey = showAtt ? ATTEMPTS[market] : null;
-  const atts = attKey ? list.map((g) => attOf(g, attKey)) : [];
+  const atts = attKey ? list.map((g) => behindOf(g, market)) : [];
   const max = Math.max(Math.ceil(line) + 1, ...vals, ...atts.filter((v) => v != null), 1);
   const y = (v) => padT + (H - padT - padB) * (1 - v / max);
   const step = max <= 8 ? 1 : max <= 16 ? 2 : max <= 40 ? 5 : 10;
@@ -184,7 +188,7 @@ export function Bars({ games, market, line, unit, showAtt = false, nights = null
       {hover != null && list[hover] && (
         <div className="nhlx-hist-tip">
           <b>{list[hover].day || list[hover].date} · {list[hover].home === true || list[hover].home === 1 ? 'vs' : '@'} {list[hover].opp || '—'}{nights?.[list[hover].day || list[hover].date] ? ` · ${nightText(nights[list[hover].day || list[hover].date])}` : ''}</b>
-          <span>{list[hover].pts ?? 0} PTS · {list[hover].reb ?? 0} REB · {list[hover].ast ?? 0} AST · {list[hover].tpm ?? 0}{attOf(list[hover], 'tpa') != null ? `/${attOf(list[hover], 'tpa')}` : ''} 3PM{attOf(list[hover], 'fga') != null ? ` · ${list[hover].fgm ?? '—'}/${attOf(list[hover], 'fga')} FG` : ''} · {list[hover].stl ?? 0} STL · {list[hover].blk ?? 0} BLK · {list[hover].tov ?? 0} TO{list[hover].min != null ? ` · ${num(list[hover].min, 0)} min` : ''}</span>
+          <span>{list[hover].pts ?? 0} PTS · {list[hover].reb ?? 0} REB · {list[hover].ast ?? 0} AST · {list[hover].tpm ?? 0}{attOf(list[hover], 'tpa') != null ? `/${attOf(list[hover], 'tpa')}` : ''} 3PM{attOf(list[hover], 'fga') != null ? ` · ${list[hover].fgm ?? '—'}/${attOf(list[hover], 'fga')} FG` : ''}{attOf(list[hover], 'rebCh') != null ? ` · ${attOf(list[hover], 'rebCh')} rebound chances` : ''}{attOf(list[hover], 'potAst') != null ? ` · ${attOf(list[hover], 'potAst')} potential assists` : ''} · {list[hover].stl ?? 0} STL · {list[hover].blk ?? 0} BLK · {list[hover].tov ?? 0} TO{list[hover].min != null ? ` · ${num(list[hover].min, 0)} min` : ''}</span>
         </div>
       )}
     </div>
@@ -381,12 +385,12 @@ function Card({ req, date, onClose }) {
   // The attempts behind the made count over the pressed split: "3PA 6.2 a game · 34%" (made over attempted, the games that carry attempts).
   const attChip = (() => {
     const key = ATTEMPTS[market]; if (!key) return null;
-    const withAtt = spanGames.filter((g) => attOf(g, key) != null);
+    const withAtt = spanGames.filter((g) => behindOf(g, market) != null);
     if (!withAtt.length) return null;
     const att = withAtt.reduce((s, g) => s + attOf(g, key), 0);
     const made = withAtt.reduce((s, g) => s + (Number(market === 'pts' ? g.fgm : statOf(g, market)) || 0), 0);
-    const showPct = market === 'tpm' || withAtt.every((g) => g.fgm != null);
-    return <span className="nhlx-pc-chip" title={`${STAT_LABEL[key]} a game over the ${withAtt.length} game${withAtt.length === 1 ? '' : 's'} of this split${showPct ? `: ${made} of ${att} made` : ''}`}><b>{STAT_LABEL[key]}</b> {num(att / withAtt.length)}{showPct && att ? ` · ${pct(made / att)}` : ''}</span>;
+    const showPct = market === 'tpm' || !!POTENTIAL[market] || withAtt.every((g) => g.fgm != null);
+    return <span className="nhlx-pc-chip" title={`${STAT_LABEL[key]} a game over the ${withAtt.length} game${withAtt.length === 1 ? '' : 's'} of this split${showPct ? `: ${made} ${POTENTIAL[market] ? `${market === 'reb' ? 'rebounds' : 'assists'} on ${att} ${POTENTIAL[market]}` : `of ${att} made`}` : ''}`}><b>{STAT_LABEL[key]}</b> {num(att / withAtt.length)}{showPct && att ? ` · ${pct(made / att)}` : ''}</span>;
   })();
   const hit = hitRate(spanGames, market, line);
   // The line menu: the book's ladder for the market (PropFinder's `lines`, priced), his plays' lines and ±3 around the one shown.
@@ -477,7 +481,7 @@ function Card({ req, date, onClose }) {
               {mr ? <span className="nhlx-pc-chip" title={`o${mr.line}: the books' consensus (each book's pair, its margin out, averaged over the ${mr.fairBooks || mr.books} books pricing both sides) against the board's own chance, no price in it; the board prints ${pct(mr.p)}, ${Math.round((mr.marketRead.trust ?? 0) * 100)}% of the way from the books' to its own (the share its graded nights earned)`}><b>Books</b> {pct(mr.noVig)} · <b>Model</b> {pct(mr.own)}</span> : null}
               {attChip}
               {data?.pulledAt ? <span className="nhlx-pc-chip" title="PropFinder's logs, pulled for this slate">PropFinder {new Date(data.pulledAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span> : null}
-              {ATTEMPTS[market] ? <label className="nhlx-pc-check"><input type="checkbox" checked={showAtt} onChange={(e) => setShowAtt(e.target.checked)} /> Attempts</label> : null}
+              {ATTEMPTS[market] ? <label className="nhlx-pc-check"><input type="checkbox" checked={showAtt} onChange={(e) => setShowAtt(e.target.checked)} /> {POTENTIAL[market] ? 'Potential' : 'Attempts'}</label> : null}
             </div>
             {(bp?.ladders?.[market] || []).length ? (
               <div className="ir-pc-ladder" aria-label="Ladder">

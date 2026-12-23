@@ -22,7 +22,19 @@ describe('the card\'s attempts outline', () => {
 
   test('off, or on a market without attempts, no outline', () => {
     expect(renderToStaticMarkup(React.createElement(Bars, { games, market: 'tpm', line: 1.5, unit: '3PM', showAtt: false }))).not.toContain('nhlx-hist-total');
-    expect(renderToStaticMarkup(React.createElement(Bars, { games, market: 'reb', line: 4.5, unit: 'REB', showAtt: true }))).not.toContain('nhlx-hist-total');
+    expect(renderToStaticMarkup(React.createElement(Bars, { games, market: 'stl', line: 0.5, unit: 'STL', showAtt: true }))).not.toContain('nhlx-hist-total');
+  });
+
+  test('rebounds and assists draw their potential (Vincent, 2026-12-23)', () => {
+    const g = [{ date: '2026-12-22', reb: 13, rebCh: 17, ast: 6, potAst: 6 }, { date: '2026-12-19', reb: 5, rebCh: 9, ast: 0, potAst: 1 }, { date: '2026-11-08', reb: 5, rebCh: null, ast: 2, potAst: 1 }];
+    const draw = (market) => renderToStaticMarkup(React.createElement(Bars, { games: g, market, line: 1.5, unit: market, showAtt: true }));
+    expect(draw('reb')).toContain('13/17');
+    expect((draw('reb').match(/nhlx-hist-total"/g) || []).length).toBe(2);
+    expect(draw('ast')).toContain('6/6');
+    expect(draw('ast')).toContain('0/1');
+    // Tracked under the box score: the bar alone, never "2/1".
+    expect(draw('ast')).not.toContain('2/1<');
+    expect((draw('ast').match(/nhlx-hist-total"/g) || []).length).toBe(2);
   });
 
   test('a game without attempts draws its bar alone', () => {
