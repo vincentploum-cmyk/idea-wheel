@@ -5,7 +5,8 @@
 import { describe, expect, test } from '@jest/globals';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { teamWithout, outBoostsOf, outTiles, teamSeason } from '../lib/picks/out-boosts';
+import { teamWithout, outBoostsOf, outLabels, outTiles, teamSeason } from '../lib/picks/out-boosts';
+import { tierRows } from '../components/nba/NbaGames';
 import { splitGames } from '../components/nba/NbaPlayerCard';
 import { WithoutTable, firstPick } from '../components/nba/NbaWithout';
 
@@ -48,10 +49,27 @@ describe('a team without each of its players', () => {
     const tiles = outTiles(roster, 'mate', (p) => p.key !== 'mate', 2026);
     // Star (8 minutes more without him) leads; Late sat five of LAL's games.
     expect(tiles.map((x) => [x.label, x.gameIds])).toEqual([['Star', ['x0', 'x1']], ['Late', ['x5', 'x6', 'x7', 'x8', 'x9']]]);
+    expect(tiles[0]).toMatchObject({ gpWith: 8, gpWithout: 2, big: true, stats: { pts: { with: 14, without: 24, gap: 10 } } });
+    expect(outTiles(teamSeason([{ ...star, name: 'Moussa Diabaté' }, mate], 'LAL', 2026), 'mate', (p) => p.key === 'star', 2026)[0].label).toBe('Diabate');
     expect(splitGames(mate.games, 'wo:star', { withoutEach: tiles }).map((g) => g.pts)).toEqual([24, 24]);
     expect(splitGames(mate.games, 'wo:nobody', { withoutEach: tiles })).toEqual([]);
     expect(outTiles(roster, 'star', (p) => p.key === 'mate', 2026)).toEqual([]);   // Mate never sat
     expect(outTiles(roster, 'mate', () => false, 2026)).toEqual([]);
+  });
+
+  test('two out players of one surname are told apart', () => {
+    const l = (...n) => outLabels(n.map((name) => ({ name })));
+    expect(l('Jalen Williams', 'Jaylin Williams', 'Cason Wallace')).toEqual(['Jalen Williams', 'Jaylin Williams', 'Wallace']);
+    expect(l('Moussa Diabaté', 'Kenrich Williams', 'Jalen Williams')).toEqual(['Diabate', 'K. Williams', 'J. Williams']);
+  });
+
+  test('the lists’ rows carry the chip’s badge', () => {
+    const woSplit = { names: ['Star'], gpWith: 8, gpWithout: 2, big: true, stats: by('star').rows.find((r) => r.key === 'mate').stats };
+    const p = (key, extra) => ({ key, player: key, team: 'LAL', ranges: { pts: { exp: 15 } }, ladders: { pts: [{ line: 14.5, p: 0.5, main: true }] }, plays: [], ...extra });
+    const board = { date: '2026-11-28', games: [{ id: 'g', away: 'LAL', home: 'NY', sides: { LAL: { team: 'LAL', opp: 'NY', venue: 'A', players: [p('mate', { woSplit }), p('other')] }, NY: { team: 'NY', opp: 'LAL', venue: 'H', players: [] } } }] };
+    const rows = tierRows(board, null, 'pts');
+    expect(rows.find((r) => r.key === 'mate').woSplit).toMatchObject({ text: 'w/o Star +8 min', tone: 'soft' });
+    expect(rows.find((r) => r.key === 'other').woSplit).toBeNull();
   });
 
   test('the card’s Home / Away tile counts the season tile’s games', () => {

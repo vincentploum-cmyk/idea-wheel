@@ -374,6 +374,8 @@ function Card({ req, date, onClose }) {
   const splits = [['l5', 'L5'], ['l10', 'L10'], ['l20', 'L20'], ['season', seasonLabel], ...(nights && posTonight ? [['pos', `at ${posTonight}`]] : []), ...(opp ? [['h2h', `vs ${opp}`]] : []), ...(venue ? [['venue', venue === 'H' ? 'Home' : 'Away']] : []), ...(without ? [['without', `w/o ${without.names.join(' + ')}`]] : []), ...withoutEach.map((x) => [`wo:${x.key}`, `w/o ${x.label}`])];
   const splitCtx = { season, opp, venue, withoutIds: without?.gameIds || null, withoutEach, nights, pos: posTonight };
   const spanGames = splitGames(games, span, splitCtx);
+  // A pressed "w/o Green" tile: that teammate's effect, in the card's top line's words.
+  const each = withoutEach.find((x) => `wo:${x.key}` === span) || null;
   // The attempts behind the made count over the pressed split: "3PA 6.2 a game · 34%" (made over attempted, the games that carry attempts).
   const attChip = (() => {
     const key = ATTEMPTS[market]; if (!key) return null;
@@ -490,6 +492,7 @@ function Card({ req, date, onClose }) {
               {splits.map(([k, label]) => <RateTile key={k} label={label} hit={hitRate(splitGames(games, k, splitCtx), market, line)} active={span === k} onClick={() => setSpan(k)} />)}
             </div>
             {woEdges.length || posEdges.length ? <p className="ir-pc-woedge">{woEdges.map((x) => <WoEdgeTag key={x.id} e={{ ...x.without.edge, line: x.line, side: x.side, names: x.without.names || [] }} />)}{posEdges.map((x) => <PosEdgeTag key={`pos-${x.id}`} e={{ ...x.posEdge, line: x.line, side: x.side }} />)}</p> : null}
+            {each ? <p className={`ir-pc-woglance${woBadge({ ...each, names: [each.label] }) ? ` is-${woBadge({ ...each, names: [each.label] }).tone}` : ''}`}>{woLine({ ...each, names: [each.label] })}</p> : null}
             {without ? <p className="nhlx-auto-meta ir-pc-without">{withoutText(without)}</p> : null}
             <div className="nhlx-pfd-wrap nhlx-pc-stats">
               <table className="nhlx-pfd-table">
