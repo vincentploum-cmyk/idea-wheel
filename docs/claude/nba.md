@@ -575,6 +575,9 @@ now kept too (`nightPosMemo`, until a write under its date). The split tiles (L5
   splits row (`outTiles`, `withoutEach` on the card's payload, span `wo:<key>`), the line's teammate first; pressed, his effect (with → without, every stat) is written under the tiles. The
   chip's badge is on the Games and stat lists' rows too ("If we have a badge in the list, we need a separate tab with the player
   out effect"): wherever the badge is, the card has the tile.
+  **The group tile** (`outGroup`; Vincent, of da Silva with Wagner, Richardson and Bitadze out: "Why are we not combining them if
+  they are all out?"): he had no game without all three, so no combined tile; when that is so, the largest group who sat the same 2+
+  (`GROUP_MIN`) of his games has a tile, "w/o Wagner + Richardson", beside the single ones.
   **Each stat has its own badge** (`woBy`, `splitFor`; Vincent, of Karl-Anthony Towns: his card had the tile, the Rebounds list no
   badge, since minutes and points alone counted): the teammate whose absence moved that stat most, over 2+ games by `STAT_BIG`
   (pts 4, reb 2, ast 2, 3pm 1, pra 6: twice the card's tint), else the minutes / points one; the card's top line and first tile follow the market. The games before a player joined count as games without him. **Tonight** is the board as it

@@ -5,10 +5,10 @@
 import { describe, expect, test } from '@jest/globals';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { teamWithout, outBoostsOf, outLabels, outTiles, teamSeason } from '../lib/picks/out-boosts';
+import { teamWithout, outBoostsOf, outLabels, outGroup, outTiles, teamSeason } from '../lib/picks/out-boosts';
 import { tierRows } from '../components/nba/NbaGames';
 import { splitGames } from '../components/nba/NbaPlayerCard';
-import { splitFor, woBadge } from '../lib/picks/without-glance';
+import { splitFor, woBadge, woLine } from '../lib/picks/without-glance';
 import { WithoutTable, firstPick } from '../components/nba/NbaWithout';
 
 const log = (i, min, pts, extra = {}) => ({ gameId: `x${i}`, date: `2026-11-${String(28 - i).padStart(2, '0')}`, season: 2026, type: 'REG', opp: 'NY', min, pts, reb: 3, ast: 3, tpm: 1, pra: pts + 6, ...extra });
@@ -56,6 +56,20 @@ describe('a team without each of its players', () => {
     expect(splitGames(mate.games, 'wo:nobody', { withoutEach: tiles })).toEqual([]);
     expect(outTiles(roster, 'star', (p) => p.key === 'mate', 2026)).toEqual([]);   // Mate never sat
     expect(outTiles(roster, 'mate', () => false, 2026)).toEqual([]);
+  });
+
+  test('the group tile: the most teammates who sat the same 2+ of his games', () => {
+    const sat = (name, ...out) => player(name, range(0, 10).filter((i) => !out.includes(i)).map((i) => log(i, 30, 15)));
+    const group = (...outs) => { const r = teamSeason([mate, ...outs], 'LAL', 2026); return outGroup(r, 'mate', outTiles(r, 'mate', (p) => p.key !== 'mate', 2026), 2026); };
+    // Wagner and Richardson share games 0-1; Bitadze sat with neither twice.
+    const g = group(sat('Wagner', 0, 1, 2), sat('Richardson', 0, 1, 5, 6), sat('Bitadze', 2, 7));
+    expect(g.group.sort()).toEqual(['richardson', 'wagner']);
+    expect(g).toMatchObject({ gameIds: ['x0', 'x1'], gpWithout: 2, gpWith: 8, stats: { pts: { with: 14, without: 24, gap: 10 } } });
+    expect(woLine({ ...g, names: [g.label] })).toContain('Other games (8): ');   // some of them without one of the two
+    expect(woLine({ ...g, group: undefined, names: ['Wagner'] })).toContain('With (8 games): ');
+    expect(splitGames(mate.games, `wo:${g.key}`, { withoutEach: [g] })).toHaveLength(2);
+    expect(group(sat('Wagner', 0), sat('Richardson', 0, 5))).toBeNull();   // one shared game
+    expect(group(sat('A', 0, 1), sat('B', 0, 1), sat('C', 0, 1), sat('D', 4, 5, 6)).group).toHaveLength(3);
   });
 
   test('two out players of one surname are told apart', () => {

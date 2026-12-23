@@ -134,10 +134,11 @@ describe('the NBA page head', () => {
   });
 
   test('a superseded load that answers first is not drawn and does not end Loading…', async () => {
-    const t = await mount({ picksDelay: (d) => ({ '2026-12-05': 20, '2026-12-06': 900 }[d] || 1) });
+    const t = await mount({ picksDelay: (d) => ({ '2026-12-05': 500, '2026-12-06': 2500 }[d] || 1) });
     await t.wait(50);
+    // Dec 5's answer must land after Dec 6 is picked: at 20 ms a busy runner drew it first, rightly.
     await t.pick('2026-12-05');
-    await t.pick('2026-12-06'); await t.wait(250);   // Dec 5 has answered, the newest (Dec 6) has not
+    await t.pick('2026-12-06'); await t.wait(700);   // Dec 5 has answered, the newest (Dec 6) has not
     expect(t.head()).toBe('Monday, November 30');
     expect(t.btn('Loading…')).toBeTruthy();
     await until(t, () => t.head() === 'Sunday, December 6', 4000);
@@ -262,13 +263,14 @@ describe('what the page re-reads when its board reloads', () => {
   });
 
   test('First basket: the night just left is not drawn while the new one loads', async () => {
-    const t = await mount({ hash: '#firstbasket', fbDelay: (d) => (d === TODAY ? 1 : 100) });
-    await t.wait(50);
+    const t = await mount({ hash: '#firstbasket', fbDelay: (d) => (d === TODAY ? 1 : 600) });
+    const shows = (x) => t.panel('firstbasket').textContent.includes(x);
+    await until(t, () => shows('30 starters'));
     expect(t.panel('firstbasket').textContent).toContain('30 starters');
-    await t.click('›'); await t.wait(30);
+    await t.click('›'); await until(t, () => t.head() === 'Tuesday, December 1');
     expect(t.head()).toBe('Tuesday, December 1');
     expect(t.panel('firstbasket').textContent).not.toContain('30 starters');
-    await t.wait(100);
+    await until(t, () => shows('1 starters'));
     expect(t.panel('firstbasket').textContent).toContain('1 starters');
   });
 });
