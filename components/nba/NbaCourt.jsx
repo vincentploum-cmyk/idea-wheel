@@ -12,7 +12,7 @@ import { asStated } from '@/lib/picks/calibration';
 import SidePicks from '@/components/picks/SidePicks';
 import { useNbaPlayerCard } from './NbaPlayerCard';
 import { playerTopSpot, topSpotText } from '@/lib/nba/soft-spots';
-import { woBadge } from '@/lib/picks/without-glance';
+import { splitFor, woBadge } from '@/lib/picks/without-glance';
 
 // The matchup view of an NBA game, the NHL rink's basketball twin: for each team a half court
 // (50 × 47 ft, the basket at the top) with its players placed by position (PF · C · SF under the
@@ -245,8 +245,8 @@ function Chip({ p, metric, height, read, sport, team, opp, venue, final, allowed
   // The top-five soft spot for the picked stat (a regular facing one of the SOFT_TOP defenses that give up the most at his
   // spot this season, lib/nba/soft-spots.js; Vincent, 2026-11-10, "We should do the same with nba"): a green badge.
   const top = playerTopSpot(p, seasonAllowed, metric);
-  // A teammate out tonight who moved his minutes or points 4+ in the games he sat (board.js withoutSplit; Vincent, 2026-11-23).
-  const wo = p.out ? null : woBadge(p.woSplit);
+  // A teammate out tonight who moved the court's stat (STAT_BIG), else his minutes or points 4+, in the games he sat (board.js withoutSplit; Vincent, 2026-11-23).
+  const wo = p.out ? null : woBadge(splitFor(p, metric));
   if (play?.form === 'hot') flags.push(['hot', `Hot: ${pct(play.rates.l5)} of his last 5 over this line`, ICON.hot]);
   // The top-five spot has its own badge since 2026-11-12 ("PG #2", green), so the flame means a hot streak only.
   const topTitle = top ? `${topSpotText(top, opp)} (colour only; the board’s projection already reads the opponent)` : null;

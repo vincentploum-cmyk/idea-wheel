@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { teamWithout, outBoostsOf, outLabels, outTiles, teamSeason } from '../lib/picks/out-boosts';
 import { tierRows } from '../components/nba/NbaGames';
 import { splitGames } from '../components/nba/NbaPlayerCard';
+import { splitFor, woBadge } from '../lib/picks/without-glance';
 import { WithoutTable, firstPick } from '../components/nba/NbaWithout';
 
 const log = (i, min, pts, extra = {}) => ({ gameId: `x${i}`, date: `2026-11-${String(28 - i).padStart(2, '0')}`, season: 2026, type: 'REG', opp: 'NY', min, pts, reb: 3, ast: 3, tpm: 1, pra: pts + 6, ...extra });
@@ -61,6 +62,16 @@ describe('a team without each of its players', () => {
     const l = (...n) => outLabels(n.map((name) => ({ name })));
     expect(l('Jalen Williams', 'Jaylin Williams', 'Cason Wallace')).toEqual(['Jalen Williams', 'Jaylin Williams', 'Wallace']);
     expect(l('Moussa Diabaté', 'Kenrich Williams', 'Jalen Williams')).toEqual(['Diabate', 'K. Williams', 'J. Williams']);
+  });
+
+  test('each stat’s list has its own badge: rebounds alone moved (Towns without Shamet)', () => {
+    const big = player('Big', range(0, 10).map((i) => log(i, 33, 20, { reb: i < 2 ? 15 : 11, pra: 34 })));
+    const sides = { LAL: { team: 'LAL', opp: 'NY', out: [{ key: 'star', name: 'Star' }], players: [{ key: 'big', player: 'Big' }] } };
+    outBoostsOf([{ id: 'g', sides }], [star, big], 2026);
+    const p = sides.LAL.players[0];
+    expect(p.woSplit).toBeNull();
+    expect(woBadge(splitFor(p, 'reb'))).toMatchObject({ text: 'w/o Star +4 reb', tone: 'soft' });
+    expect(splitFor(p, 'pts')).toBeNull();
   });
 
   test('the lists’ rows carry the chip’s badge', () => {

@@ -7,7 +7,7 @@ import { tierBoard, ladderBoard, withEveryone, matchupOf, NBA_BOARDS } from '@/l
 import { Matchup } from '@/components/picks/Boards';
 import { AllowedTable, windowsOf, tableFor, windowLabel, zoneTone, envPos as envPosOf } from './NbaCourt';
 import { NbaPlayerCardProvider, useNbaPlayerCard, WoEdgeTag, PosEdgeTag } from './NbaPlayerCard';
-import { woBadge } from '@/lib/picks/without-glance';
+import { splitFor, woBadge } from '@/lib/picks/without-glance';
 
 // The NBA page laid out as the NFL's (Vincent, 2026-11-01: "for nba, I need the same layout as nfl with as addition the
 // propfinder tables for each game when clicking on the game"): the night's games as a sportsbook lists them, each opening
@@ -73,7 +73,7 @@ export function tierRows(board, shuffles, market, gameId = null) {
   const split = new Map();
   for (const g of board?.games || []) for (const t of [g.away, g.home]) for (const p of g.sides?.[t]?.players || []) {
     spot.set(`${t}|${p.key}`, p.envPos || envPosOf(p));
-    if (!p.out && p.woSplit) split.set(`${t}|${p.key}`, woBadge(p.woSplit));
+    if (!p.out) split.set(`${t}|${p.key}`, woBadge(splitFor(p, market)));
     if (p.b2b) b2b.add(`${t}|${p.key}`);
     if (p.q1?.[market]) q1.set(`${t}|${p.key}`, p.q1[market]);
     for (const x of p.plays || []) {

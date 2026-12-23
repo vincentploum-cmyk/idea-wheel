@@ -1,6 +1,6 @@
 'use client';
 
-import { woBadge, woLine } from '@/lib/picks/without-glance';
+import { splitFor, woBadge, woLine } from '@/lib/picks/without-glance';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MARKETS, statOf } from '@/lib/nba/markets';
 import { teamLogo, teamName, seasonTag } from '@/lib/nba/teams';
@@ -370,7 +370,9 @@ function Card({ req, date, onClose }) {
   // The position he plays tonight (the board's spot, else his slot, else his roster position): the "at SF" split once the nights land.
   const posTonight = [bp?.envPos, bp?.slot, data?.player?.pos ?? req.player?.pos].map((x) => String(x || '').toUpperCase()).map((v) => (v === 'G' ? 'SG' : v === 'F' ? 'SF' : v)).find((v) => POSITIONS.includes(v)) || null;
   // Each teammate out tonight on his own; one already alone in the "w/o" tile is not drawn twice.
-  const withoutEach = bp?.out ? [] : (data?.withoutEach || []).filter((x) => !(without?.absent.length === 1 && without.absent[0].key === x.key));
+  // The stat's split (the list's badge) is the card's top line and the first of those tiles.
+  const glance = bp?.out ? null : splitFor(bp, market);
+  const withoutEach = bp?.out ? [] : (data?.withoutEach || []).filter((x) => !(without?.absent.length === 1 && without.absent[0].key === x.key)).sort((a, b) => Number(b.key === glance?.key) - Number(a.key === glance?.key));
   const splits = [['l5', 'L5'], ['l10', 'L10'], ['l20', 'L20'], ['season', seasonLabel], ...(nights && posTonight ? [['pos', `at ${posTonight}`]] : []), ...(opp ? [['h2h', `vs ${opp}`]] : []), ...(venue ? [['venue', venue === 'H' ? 'Home' : 'Away']] : []), ...(without ? [['without', `w/o ${without.names.join(' + ')}`]] : []), ...withoutEach.map((x) => [`wo:${x.key}`, `w/o ${x.label}`])];
   const splitCtx = { season, opp, venue, withoutIds: without?.gameIds || null, withoutEach, nights, pos: posTonight };
   const spanGames = splitGames(games, span, splitCtx);
@@ -457,7 +459,7 @@ function Card({ req, date, onClose }) {
         {err ? <div className="nhlx-alert" style={{ margin: 16 }}>⚠ Couldn’t load this player: {err}</div> : null}
         <div className="nhlx-pc-body">
           <section className="nhlx-pc-pane nhlx-pc-left">
-            {bp?.woSplit && !bp.out ? <p className={`ir-pc-woglance${woBadge(bp.woSplit) ? ` is-${woBadge(bp.woSplit).tone}` : ''}`}>{woLine(bp.woSplit)}</p> : null}
+            {glance ? <p className={`ir-pc-woglance${woBadge(glance) ? ` is-${woBadge(glance).tone}` : ''}`}>{woLine(glance)}</p> : null}
             <div className="nhlx-pc-markets" role="tablist" aria-label="Market">
               {TABS.filter(([k]) => MARKETS[k]).map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={market === k} className={`nhlx-pc-market${market === k ? ' is-active' : ''}`} onClick={() => setMarket(k)}>{l} <Pct rate={hitRate(spanGames, k, lineFor(k)).rate} /></button>)}
             </div>

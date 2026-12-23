@@ -574,7 +574,10 @@ now kept too (`nightPosMemo`, until a write under its date). The split tiles (L5
   combined w/o tile, which needs a game without all of them at once, each one out tonight has his own "w/o Melton" tile and
   splits row (`outTiles`, `withoutEach` on the card's payload, span `wo:<key>`), the line's teammate first; pressed, his effect (with → without, every stat) is written under the tiles. The
   chip's badge is on the Games and stat lists' rows too ("If we have a badge in the list, we need a separate tab with the player
-  out effect"): wherever the badge is, the card has the tile. The games before a player joined count as games without him. **Tonight** is the board as it
+  out effect"): wherever the badge is, the card has the tile.
+  **Each stat has its own badge** (`woBy`, `splitFor`; Vincent, of Karl-Anthony Towns: his card had the tile, the Rebounds list no
+  badge, since minutes and points alone counted): the teammate whose absence moved that stat most, over 2+ games by `STAT_BIG`
+  (pts 4, reb 2, ast 2, 3pm 1, pra 6: twice the card's tint), else the minutes / points one; the card's top line and first tile follow the market. The games before a player joined count as games without him. **Tonight** is the board as it
   stands: picking a player does not project the night again without him, and the legend says so. `__tests__/nba-without-player.test.js`.
 - **Odds on the Big games tab** (Vincent, 2026-11-24, of the rebounds list: "can you add the odds here"): under each mark's
   chance its fair odds (`fairOdds` in `lib/nba/big.js`, the American price at which the chance breaks even, rounded to 5) and,
