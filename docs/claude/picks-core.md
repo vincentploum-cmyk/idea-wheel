@@ -561,7 +561,7 @@ config and keeps its own markets, teams, feeds and slate key:
   play's chance every window (`blendWithout`); `without` on the play and the side's player carries names,
   n, weight, rate, avg, seasonAll. **The w/o edge** (Vincent, 2026-11-05, on the card's "w/o Banchero + Suggs 60/79
   76%": "because books don't price it accordingly"): `without.all` is his record at the play's line and side over every
-  logged regular-season game of the split (any season, the card's w/o tile), `without.with` the same over his games with
+  logged regular-season game of the split (any season; the NBA's this season alone since 2026-12-23, `withoutSeason`; the card's w/o tile), `without.with` the same over his games with
   them; `without.edge` = { rate, hits, n, implied, gap, with } when `all` beats the price's implied chance by
   `WO_EDGE.gap` = 10 pts or more on `WO_EDGE.n` = 15 games or more **and** beats `with` (else the line is no edge of the
   absence's). A flag, not a change to the chance: `woEdge` on the play and the side's play; the Games tab's row carries the

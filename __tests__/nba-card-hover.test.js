@@ -20,11 +20,11 @@ describe('the card’s w/o sentence', () => {
   // The NBA cocktail leaves the split out of the projection (`withoutSplit: false`, 2026-11-23): the card must not say the read moves toward it.
   test('it names the games and claims no blend', () => {
     const s = withoutText(without);
-    expect(s).toContain('w/o Reaves (Austin Reaves: Out): his 4 logged games without him.');
+    expect(s).toContain('w/o Reaves (Austin Reaves: Out): his 4 games this season without him.');
     expect(s).not.toContain('moves toward');
     expect(s).not.toContain('0.5');
     expect(s).toContain('not in the board’s projection');
-    expect(withoutText({ ...without, absent: [...without.absent, { name: 'Luka Doncic', status: 'Out', detail: 'Knee' }], names: ['Reaves', 'Doncic'], n: 1 })).toContain('w/o Reaves + Doncic (Austin Reaves: Out; Luka Doncic: Out, Knee): his 1 logged game without them.');
+    expect(withoutText({ ...without, absent: [...without.absent, { name: 'Luka Doncic', status: 'Out', detail: 'Knee' }], names: ['Reaves', 'Doncic'], n: 1 })).toContain('w/o Reaves + Doncic (Austin Reaves: Out; Luka Doncic: Out, Knee): his 1 game this season without them.');
   });
 });
 

@@ -5,7 +5,8 @@
 import { describe, expect, test } from '@jest/globals';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { teamWithout } from '../lib/picks/out-boosts';
+import { teamWithout, outBoostsOf } from '../lib/picks/out-boosts';
+import { splitGames } from '../components/nba/NbaPlayerCard';
 import { WithoutTable, firstPick } from '../components/nba/NbaWithout';
 
 const log = (i, min, pts, extra = {}) => ({ gameId: `x${i}`, date: `2026-11-${String(28 - i).padStart(2, '0')}`, season: 2026, type: 'REG', opp: 'NY', min, pts, reb: 3, ast: 3, tpm: 1, pra: pts + 6, ...extra });
@@ -33,6 +34,19 @@ describe('a team without each of its players', () => {
     expect(l).toMatchObject({ gpWith: 3, gpWithout: 2 });
     expect(l.stats.min).toEqual({ with: 20, without: 30, gap: 10 });
     expect(by('late').played).toBe(5);
+  });
+
+  test('Teammates out reads the same figures', () => {
+    const games = [{ id: 'g', sides: { LAL: { team: 'LAL', opp: 'NY', out: [{ key: 'star', name: 'Star' }], players: [{ key: 'late', player: 'Late' }] } } }];
+    const [row] = outBoostsOf(games, [star, mate, late], 2026);
+    const same = by('star').rows.find((r) => r.key === 'late');
+    expect([row.gpWith, row.gpWithout, row.stats]).toEqual([same.gpWith, same.gpWithout, same.stats]);
+  });
+
+  test('the card’s Home / Away tile counts the season tile’s games', () => {
+    const g = (season, home) => ({ season, home });
+    const logs = [...Array(12).fill(g(2026, true)), ...Array(12).fill(g(2026, false)), ...Array(40).fill(g(2025, true))];
+    expect(splitGames(logs, 'venue', { season: 2026, venue: 'H' })).toHaveLength(12);
   });
 
   test('last season, the preseason and a night without minutes are left out', () => {

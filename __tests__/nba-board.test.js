@@ -606,12 +606,17 @@ describe('NBA board', () => {
     expect(b.notes.find((n) => n.startsWith('Without-teammate reads'))).toBeUndefined();
     // The flag is no change to the chance: 16 of 16 without him against 52.4% still flags the play.
     const day = (i) => (i < 8 ? `2026-10-${String(20 - i).padStart(2, '0')}` : `2026-03-${String(30 - i).padStart(2, '0')}`);
-    const long = pfOf(true);
-    long.data.players[0].games = Array.from({ length: 30 }, (_, i) => ({ ...log(day(i), 25, 8, 4), season: i < 8 ? 2026 : 2025, gameId: `g${i}`, min: 34 })).filter((_, i) => i >= 16);
-    long.data.players[1].games = Array.from({ length: 30 }, (_, i) => ({ ...log(day(i), i < 16 ? 34 : 20, 6, 4), season: i < 8 ? 2026 : 2025, gameId: `g${i}`, min: 35 }));
-    const flagged = find(site({ ...args, pf: long }));
+    const longOf = (cut) => { const long = pfOf(true);
+    long.data.players[0].games = Array.from({ length: 30 }, (_, i) => ({ ...log(day(i), 25, 8, 4), season: i < cut ? 2026 : 2025, gameId: `g${i}`, min: 34 })).filter((_, i) => i >= 16);
+    long.data.players[1].games = Array.from({ length: 30 }, (_, i) => ({ ...log(day(i), i < 16 ? 34 : 20, 6, 4), season: i < cut ? 2026 : 2025, gameId: `g${i}`, min: 35 }));
+    return long; };
+    const flagged = find(site({ ...args, pf: longOf(30) }));
     expect(flagged.woEdge).toBe(true);
     expect(flagged.without.edge).toMatchObject({ rate: 1, n: 16, with: { hits: 0, n: 14 } });
+    // Last season's games without him are no part of the split (Vincent, 2026-12-23: the card's figures count one season).
+    const mixed = find(site({ ...args, pf: longOf(28) }));
+    expect(mixed.without).toMatchObject({ all: { hits: 16, n: 16 }, with: { hits: 0, n: 12 } });
+    expect(find(site({ ...args, pf: longOf(8) })).without).toBeNull();
   });
   test('the w/o edge’s record with them is his games for this team: a former club’s games are no games with tonight’s absentees', () => {
     const buildBoard = nbaBoard({ ...COCKTAIL_BEFORE_RECIPE, pull: null }).buildBoard;

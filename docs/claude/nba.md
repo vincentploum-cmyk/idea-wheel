@@ -563,9 +563,13 @@ now kept too (`nightPosMemo`, until a write under its date). The split tiles (L5
   player with the games he missed), and every teammate's season with him → without him is the table (`StatCells`, `sortBoosts`
   shared with Teammates out), with the team's games without him by date. `GET /api/nba/without?team&date` sends the whole team
   at once (`teamWithout` in `lib/picks/out-boosts.js`, `boostOf`'s pairs), so a change of player asks nothing. Opens on the first
-  team with a player out and on that player, else the most minutes with a game missed. The logs are cut to the games for this
-  team first (`teamRows`), so a traded player can read differently here than on Teammates out and the card's table, which
-  count his old club's games. The games before a player joined count as games without him. **Tonight** is the board as it
+  team with a player out and on that player, else the most minutes with a game missed. **One rule for every with / without
+  figure** (Vincent, 2026-12-23, on a card with November 2024 bars under a "w/o Shamet + McBride + Clarkson" tile: "It needs to be
+  consistent on the player card"): this season's regular-season games for this team (`seasonRows` over `teamRows`; `teamSeason`),
+  here, on Teammates out and the chip's badge, and on the card's w/o tile, its teammate table and the w/o edge (the cocktail's
+  `withoutSeason`, passed to `withoutOf`). The card's Home / Away tile counts the season tile's games too (it was every logged
+  season: 30/102 beside 11/24); L5 / L10 / L20 and "vs OPP" still cross seasons. The w/o edge keeps its 15 games, now of
+  this season: Dec 23's board flags 20 lines on 6 players (92 on 30 before). No projection, ladder or chance moved (Dec 21–23 replayed). The games before a player joined count as games without him. **Tonight** is the board as it
   stands: picking a player does not project the night again without him, and the legend says so. `__tests__/nba-without-player.test.js`.
 - **Odds on the Big games tab** (Vincent, 2026-11-24, of the rebounds list: "can you add the odds here"): under each mark's
   chance its fair odds (`fairOdds` in `lib/nba/big.js`, the American price at which the chance breaks even, rounded to 5) and,

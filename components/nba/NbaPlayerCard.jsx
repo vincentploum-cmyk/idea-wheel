@@ -65,7 +65,8 @@ export function splitGames(games, span, { season, opp, venue, withoutIds = null,
   // "w/o": his games without the key teammates out tonight (the ids from /api/nba/player).
   if (span === 'without') { const ids = withoutIds instanceof Set ? withoutIds : new Set((withoutIds || []).map(String)); return games.filter((g) => g.gameId != null && ids.has(String(g.gameId))); }
   if (span === 'h2h') return games.filter((g) => g.opp === opp);
-  if (span === 'venue') return games.filter((g) => (venue === 'H' ? g.home === true || g.home === 1 : g.home === false || g.home === 0));
+  // Home / away on the season tile's games (Vincent, 2026-12-23: "It needs to be consistent on the player card").
+  if (span === 'venue') return splitGames(games, 'season', { season }).filter((g) => (venue === 'H' ? g.home === true || g.home === 1 : g.home === false || g.home === 0));
   if (span === 'season') { const szn = games.filter((g) => g.season === season); return szn.length >= SEASON_MIN ? szn : games.slice(0, 82); }
   return games.slice(0, Number(span.slice(1)));
 }
@@ -278,7 +279,7 @@ export function statusTitle(p) {
 export const pricedLines = (prop) => new Map((prop?.lines || (prop ? [{ line: prop.line, odds: prop.odds }] : [])).map((x) => [x.line, { ...x, main: prop.line != null ? x.line === prop.line : !!x.main }]));
 
 /** The w/o split's sentence. The split is beside the board's read, never in it (the NBA cocktail's `withoutSplit: false`). */
-export const withoutText = (wo) => `w/o ${wo.names.join(' + ')} (${wo.absent.map((a) => `${a.name}: ${a.status}${a.detail ? `, ${a.detail}` : ''}`).join('; ')}): his ${wo.n} logged game${wo.n === 1 ? '' : 's'} without ${wo.absent.length === 1 ? 'him' : 'them'}. The split is not in the board’s projection; a line whose record over these games beats its price is flagged “w/o edge”.`;
+export const withoutText = (wo) => `w/o ${wo.names.join(' + ')} (${wo.absent.map((a) => `${a.name}: ${a.status}${a.detail ? `, ${a.detail}` : ''}`).join('; ')}): his ${wo.n} game${wo.n === 1 ? '' : 's'} this season without ${wo.absent.length === 1 ? 'him' : 'them'}. The split is not in the board’s projection; a line whose record over these games beats its price is flagged “w/o edge”.`;
 
 /** How the board got his rate, for the "tonight" hover: the recipe's per-minute rate × minutes (`dec`) when the board reads it, else the window blend (as NbaCourt.jsx's projectionText). */
 export const ownText = (proj, dec) => (proj.from === 'board' && dec
@@ -509,7 +510,7 @@ function Card({ req, date, onClose }) {
                         <td><b>{t.name}</b>{t.pos ? <small className="nhlx-auto-meta"> {t.pos}</small> : null}</td>
                         <td><span className={`ir-health is-${(t.health || 'In').toLowerCase()}`} title={t.injury ? `${t.injury}${t.injuryDetail ? ` · ${t.injuryDetail}` : ''}` : 'Nothing listed'}>{t.health}</span></td>
                         <td>{t.together} · {t.apart}</td>
-                        {['min', 'pts', 'reb', 'ast', 'tpm'].map((m) => <td key={m} className={t.delta?.[m] != null && Math.abs(t.delta[m]) >= (m === 'min' ? 3 : m === 'pts' ? 2 : 1) ? (t.delta[m] > 0 ? 'is-soft' : 'is-tough') : ''}><span className="nhlx-pfd-val">{num(t.with?.[m], m === 'min' ? 0 : 1)}{t.without ? ` → ${num(t.without[m], m === 'min' ? 0 : 1)}` : ''}</span>{t.delta?.[m] != null ? <span className="nhlx-pfd-rank">{t.delta[m] > 0 ? '+' : ''}{num(t.delta[m], 1)}</span> : null}</td>)}
+                        {['min', 'pts', 'reb', 'ast', 'tpm'].map((m) => <td key={m} className={t.delta?.[m] != null && Math.abs(t.delta[m]) >= (m === 'min' ? 3 : m === 'pts' ? 2 : 1) ? (t.delta[m] > 0 ? 'is-soft' : 'is-tough') : ''}><span className="nhlx-pfd-val">{num(t.with?.[m], 1)}{t.without ? ` → ${num(t.without[m], 1)}` : ''}</span>{t.delta?.[m] != null ? <span className="nhlx-pfd-rank">{t.delta[m] > 0 ? '+' : ''}{num(t.delta[m], 1)}</span> : null}</td>)}
                       </tr>
                     ))}
                   </tbody>
