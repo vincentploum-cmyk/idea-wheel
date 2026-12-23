@@ -439,3 +439,6 @@
 - Line and power-play moves (`docs/audits/2026-12-22-nhl-line-moves.md`): what a move is worth, what the board already carries, the changes
   tried and not kept; tagged on the board instead (`moveTags`).
 - New linemates (`docs/audits/2026-12-22-nhl-new-linemates.md`): x1.10 goals for a forward with new linemates (`NEW_MATES`), the sliding form not taken.
+- **Teammates out, potential assists, rebound chances** (2026-12-23, `docs/audits/2026-12-23-nba-teammates-out-potentials.md`): a
+  bigger assist lift for centers with passers out, and either potential read in the games without them, did not beat the board on 41
+  replayed nights; not changed. Pulls before 2026-11-24 carry no `day` on a game row: match on `gameId`.
