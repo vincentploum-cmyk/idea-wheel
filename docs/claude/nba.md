@@ -812,7 +812,7 @@ now kept too (`nightPosMemo`, until a write under its date). The split tiles (L5
   (1) a rung priced both ways by 5+ books prints the books' no-vig chance moved toward the board's own by the trust (`MARKET_READ.
   trust`: pts 0.25, reb 0.2, ast 0.25, tpm 0.1, pra 0.25, stl / blk 0.2 — the scorecard's weights × 0.75, measured against one
   book, not the consensus), both sides; the play on the line takes it; the nightly relearn fits (a, trust) on the graded
-  two-sided rungs and uses the fit once it beats the audit's on held-out nights (600 rungs, 7 nights: about Dec 20);
+  two-sided rungs and uses the fit once it clears the trust cap's rules (last bullet of this file);
   (2) best bets only on those lines: the read against the best price, 3+ points (`edgeMin`), the side 50%+ (tonight: 2, from 41);
   (3) no line blend: the projection is the board's own;
   (4) the best price only at a book a bet can be placed at from the US (`NO_BET_BOOK`, `docs/claude/picks-core.md`), Polymarket
@@ -826,3 +826,12 @@ now kept too (`nightPosMemo`, until a write under its date). The split tiles (L5
   graded nights 0.01–0.08 logit under the results): 0–0.5 point through the trust, the fit's `a` takes it. Tests:
   `__tests__/nba-market-read.test.js`; the older edge tests run on two-sided fixtures (`nba-best-edge`, `picks-value*`) or
   on `COCKTAIL_BEFORE_MARKET_READ` (`nba-board`'s anchor row, `nba-model`'s line blend).
+- **The trust cap** (Vincent, 2026-12-23: "yes, build and test the trust cap"; `docs/audits/2026-12-23-nba-trust-cap.md`;
+  `MARKET_MIN`, `TRUST_CAP`, `marketReadChecked`, `marketTrust` in `lib/picks/calibration.js`). On Dec 22 the relearn put
+  rebounds' trust at 0.66 (from 0.20) and threes' at 0.50 (from 0.10) on a three-night Brier gain of about 0.001 or less, and 3
+  games made 42 best bets, 32 of them rebounds unders. The fit learns from every rung, mostly alternates; the bets are on the
+  main line, where the same nights give rebounds 0.28 ± 0.25 and threes 0.02 ± 0.31. Now a fit is used only from 14 graded
+  nights, at most 0.15 over the audit's trust, and when its Brier gain on the main lines of the 7 newest nights (held out) is
+  1.64 standard errors or more (`check.z`, a player's night one sample). Down is free, to 0. A fit stored without `check.z` is
+  not read, so the audit's trusts are back from the first build. `free` in the stored fit is the trust before the cap. The
+  scorecard's `rows=1` rungs carry `noVig` for the next look.
