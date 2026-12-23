@@ -4,7 +4,7 @@
 // placed at prices nothing; the Mispriced tab shows the Model beside it; the closing-line log grades the picks against the
 // close. docs/audits/2026-12-14-nba-beat-the-books.md.
 import { describe, expect, test } from '@jest/globals';
-import { marketChance, fitMarketRead, marketReadChecked, marketTrust, calibrationOf, MARKET_MIN, CHECK_NIGHTS } from '../lib/picks/calibration';
+import { marketChance, fitMarketRead, marketReadChecked, marketTrust, calibrationOf, MARKET_MIN, TRUST_CAP } from '../lib/picks/calibration';
 import { nbaBoard, buildBoard, COCKTAIL, COCKTAIL_BEFORE_MARKET_READ, MARKET_READ } from '../lib/nba/picks';
 import { playerProps } from '../lib/nba/propfinder-nba';
 import { isNoBetBook, isStaleBook } from '../lib/picks/propfinder';
@@ -15,17 +15,18 @@ import { impliedProb } from '../lib/nfl/odds';
 const logit = (p) => Math.log(p / (1 - p));
 const sigma = (z) => 1 / (1 + Math.exp(-z));
 function rng(seed = 7) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
-const night = (i) => `2026-11-${String(10 + i).padStart(2, '0')}`;
+const night = (i) => `2026-11-${String(1 + i).padStart(2, '0')}`;
 
 /** Graded two-sided rungs whose truth is σ(logit(q) + trust · (logit(p) − logit(q))). */
-function marketRungs({ nights = 10, perNight = 200, trust = 0.3, seed = 7 } = {}) {
+function marketRungs({ nights = 10, perNight = 200, trust = 0.3, mainTrust = trust, seed = 7 } = {}) {
   const r = rng(seed);
   const out = [];
   for (let i = 0; i < nights; i++) {
     for (let k = 0; k < perNight; k++) {
       const q = 0.3 + 0.4 * r();
       const p = sigma(logit(q) + (r() - 0.5) * 2.4);   // the board's own read, up to ±1.2 logits off the books'
-      out.push({ slate: night(i), p, market: q, hit: r() < sigma(logit(q) + trust * (logit(p) - logit(q))) ? 1 : 0 });
+      const main = k % 4 === 0;   // one rung in four is his main line
+      out.push({ slate: night(i), key: `p${k >> 2}`, main, p, market: q, hit: r() < sigma(logit(q) + (main ? mainTrust : trust) * (logit(p) - logit(q))) ? 1 : 0 });
     }
   }
   return out;
@@ -58,15 +59,30 @@ describe('the market read: the books’ no-vig chance moved toward the board’s
     expect(fitMarketRead(wrong.map((x) => [x.p, x.market, x.hit]), 0.25).trust).toBe(0);
   });
 
-  test('marketReadChecked: the fit is used only where it beat the audit’s trust on the last nights, with 7 nights or more', () => {
-    const held = marketReadChecked(marketRungs({ trust: 0.6, nights: 10, perNight: 300 }), 0.05);
-    expect(held.nights).toBe(10);
-    expect(held.check).toMatchObject({ from: night(10 - CHECK_NIGHTS) });
-    expect(held.check.fitted).toBeLessThanOrEqual(held.check.prior);
+  test('fitMarketRead: the trust stops TRUST_CAP over the audit’s, and says what it was before', () => {
+    const fit = fitMarketRead(marketRungs({ trust: 0.7 }).map((x) => [x.p, x.market, x.hit]), 0.2);
+    expect(fit.trust).toBeCloseTo(0.2 + TRUST_CAP, 4);
+    expect(fit.free).toBeGreaterThan(0.5);
+    expect(fitMarketRead(marketRungs({ trust: 0.25 }).map((x) => [x.p, x.market, x.hit]), 0.2).free).toBeUndefined();
+  });
+
+  test('marketReadChecked: the fit is used only on a clear gain over the audit’s trust on the held-out main lines, from 14 nights', () => {
+    const held = marketReadChecked(marketRungs({ trust: 0.7, nights: 16, perNight: 1200 }), 0.05);
+    expect(held.nights).toBe(16);
+    expect(held.check).toMatchObject({ from: night(16 - MARKET_MIN.check), n: MARKET_MIN.check * 300 });
+    expect(held.check.z).toBeGreaterThanOrEqual(MARKET_MIN.z);
     expect(held.use).toBe(true);
-    const short = marketReadChecked(marketRungs({ trust: 0.6, nights: MARKET_MIN.nights - 1, perNight: 300 }), 0.05);
+    expect(held.trust).toBeCloseTo(0.05 + TRUST_CAP, 4);
+    const short = marketReadChecked(marketRungs({ trust: 0.7, nights: MARKET_MIN.nights - 1, perNight: 1200 }), 0.05);
     expect(short.check).toBeNull();
     expect(short.use).toBe(false);
+  });
+
+  test('marketReadChecked: trust earned on the alternates alone is not used (threes and rebounds, 2026-12-22)', () => {
+    const alt = marketReadChecked(marketRungs({ trust: 0.7, mainTrust: 0, nights: 16, perNight: 1200 }), 0.1);
+    expect(alt.free).toBeGreaterThan(0.4);
+    expect(alt.check.z).toBeLessThan(MARKET_MIN.z);
+    expect(alt.use).toBe(false);
   });
 
   test('marketTrust: the fit where it is used, else the audit’s per market; none without a market read', () => {
@@ -74,9 +90,11 @@ describe('the market read: the books’ no-vig chance moved toward the board’s
     expect(marketTrust(null, 'pts', MARKET_READ)).toEqual({ a: 0, trust: 0.25, from: 'audit' });
     expect(marketTrust(null, 'tpm', MARKET_READ)).toEqual({ a: 0, trust: 0.1, from: 'audit' });
     expect(marketTrust(null, 'q1_pts', MARKET_READ)).toEqual({ a: 0, trust: MARKET_READ.trust.default, from: 'audit' });
-    const cal = { reads: { market: { rungs: { pts: { a: -0.02, trust: 0.31, use: true }, reb: { a: 0, trust: 0.5, use: false } } } } };
+    const cal = { reads: { market: { rungs: { pts: { a: -0.02, trust: 0.31, use: true, check: { z: 2 } }, tpm: { a: 0.09, trust: 0.5, use: true, check: { prior: 0.1402, fitted: 0.1391 } }, reb: { a: 0, trust: 0.5, use: false } } } } };
     expect(marketTrust(cal, 'pts', MARKET_READ)).toEqual({ a: -0.02, trust: 0.31, from: 'fit' });
     expect(marketTrust(cal, 'reb', MARKET_READ)).toEqual({ a: 0, trust: 0.2, from: 'audit' });
+    // A fit stored under the old check (no z) falls back to the audit's at once.
+    expect(marketTrust(cal, 'tpm', MARKET_READ)).toEqual({ a: 0, trust: 0.1, from: 'audit' });
   });
 
   test('calibrationOf: a rung priced both ways by enough books teaches the market read, not the book anchor', () => {
