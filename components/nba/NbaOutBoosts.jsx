@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 import { NbaPlayerCardProvider, useNbaPlayerCard } from './NbaPlayerCard';
 import { SortHead } from '@/components/picks/OutlierSort';
 
-const STATS = [['min', 'MIN'], ['pts', 'PTS'], ['reb', 'REB'], ['ast', 'AST'], ['tpm', '3PM'], ['pra', 'PRA']];
+export const STATS = [['min', 'MIN'], ['pts', 'PTS'], ['reb', 'REB'], ['ast', 'AST'], ['tpm', '3PM'], ['pra', 'PRA']];
 const STAT_KEYS = STATS.map(([k]) => k);
 // Every column sorts (Vincent, 2026-11-24: "in the missing players view, make sure I can sort"): a click sorts by it, a
 // second click flips it, nulls last. A stat column sorts by the gain or by the average without him (`by`).
@@ -31,11 +31,21 @@ export function sortBoosts(rows, { key = 'min', dir = 'desc', by = 'gap' } = {})
     return c ? sign * c : i - j;
   }).map(([r]) => r);
 }
-const nextSort = (cur, k) => (cur.key === k ? { key: k, dir: cur.dir === 'asc' ? 'desc' : 'asc' } : { key: k, dir: FIRST[k] || 'desc' });
+export const nextSort = (cur, k) => (cur.key === k ? { key: k, dir: cur.dir === 'asc' ? 'desc' : 'asc' } : { key: k, dir: FIRST[k] || 'desc' });
 const SHOW = 40;
-const num = (v) => (v == null ? '—' : Number.isInteger(v) ? String(v) : Number(v).toFixed(1));
+export const num = (v) => (v == null ? '—' : Number.isInteger(v) ? String(v) : Number(v).toFixed(1));
 const signed = (v) => (v == null ? '' : `${v > 0 ? '+' : v < 0 ? '−' : '±'}${num(Math.abs(v))}`);
 const LIMIT = { min: 3, pts: 2, reb: 1, ast: 1, tpm: 1, pra: 3 };   // the card's tint: a move this big is coloured
+
+/** A row's stat cells: with him → without him, the gap under it, tinted past LIMIT. */
+export function StatCells({ stats, lead }) {
+  return STATS.map(([k]) => {
+    const s = stats[k];
+    if (!s) return <td key={k} className="is-num"><small>—</small></td>;
+    const tone = Math.abs(s.gap) >= LIMIT[k] ? (s.gap > 0 ? ' is-soft' : ' is-tough') : '';
+    return <td key={k} className={`is-num ir-ob-cell${tone}${k === lead ? ' is-lead' : ''}`}><span>{num(s.with)} → <b>{num(s.without)}</b></span><small>{signed(s.gap)}</small></td>;
+  });
+}
 
 function Rows({ board, game }) {
   const open = useNbaPlayerCard();
@@ -93,12 +103,7 @@ function Rows({ board, game }) {
                     </td>
                     <td className="ir-ob-outcell ir-ob-wide" title={`${r.out.name}${r.out.pos ? ` (${r.out.pos})` : ''}: ${r.out.status || 'Out'}${r.out.detail ? `, ${r.out.detail}` : ''}`}><b>{r.out.name}</b><small>{r.out.status || 'Out'}</small></td>
                     <td className="is-num ir-ob-wide" title={`His games this season without ${r.out.name}: ${r.gpWithout}; with him: ${r.gpWith}`}><b>{r.gpWithout}</b><small className="ir-ob-gp">of {r.gpWith + r.gpWithout}</small></td>
-                    {STATS.map(([k]) => {
-                      const s = r.stats[k];
-                      if (!s) return <td key={k} className="is-num"><small>—</small></td>;
-                      const tone = Math.abs(s.gap) >= LIMIT[k] ? (s.gap > 0 ? ' is-soft' : ' is-tough') : '';
-                      return <td key={k} className={`is-num ir-ob-cell${tone}${k === stat ? ' is-lead' : ''}`}><span>{num(s.with)} → <b>{num(s.without)}</b></span><small>{signed(s.gap)}</small></td>;
-                    })}
+                    <StatCells stats={r.stats} lead={stat} />
                     <td className="is-num">{t?.exp != null ? <><b>{num(t.exp)}</b><small>{t.line != null ? `line ${t.line}` : 'no line'} · {tk.toUpperCase()}</small></> : <small>—</small>}</td>
                   </tr>
                 );

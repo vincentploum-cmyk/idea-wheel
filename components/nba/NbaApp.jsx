@@ -13,6 +13,7 @@ import NbaSearch from './NbaSearch';
 import NbaFirstBasket from './NbaFirstBasket';
 import NbaBigGames from './NbaBigGames';
 import NbaOutBoosts from './NbaOutBoosts';
+import NbaWithout from './NbaWithout';
 import { labelOf as nbaLabelOf } from '@/lib/nba/markets';
 import { teamLogo as nbaLogo } from '@/lib/nba/teams';
 import { NbaGames, NbaStatList, useNbaShuffles } from './NbaGames';
@@ -37,6 +38,7 @@ const TABS = [
   ['pra', 'PRA'],
   ['big', 'Big games'],
   ['out', 'Teammates out'],
+  ['without', 'Without a player'],
   ['firstbasket', 'First basket'],
   ['guide', 'Cheat sheet'],
   ['sources', 'Data sources'],
@@ -232,6 +234,16 @@ export default function NbaApp({ email }) {
               {head({ games: true })}
               {notes()}
               {mounted('out') ? (board ? <NbaOutBoosts board={board} game={gameId || null} /> : !err ? <div className="nhlx-empty">Loading the slate…</div> : null) : null}
+            </section>
+          </div>
+        </section>
+
+        <section className="nhlx-bench nhlx-tabpanel ir-nfl-panel" id="without" role="tabpanel" aria-labelledby="tab-without" hidden={tab !== 'without'}>
+          <div className="nhlx-wrap">
+            <section className="nhlx-pk" aria-label="Without a player">
+              {head()}
+              {notes()}
+              {mounted('without') ? (board ? <NbaWithout board={board} /> : !err ? <div className="nhlx-empty">Loading the slate…</div> : null) : null}
             </section>
           </div>
         </section>

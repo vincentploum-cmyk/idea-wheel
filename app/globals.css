@@ -1257,6 +1257,11 @@ td .nhlx-rk-slot.nhlx-rk-pt { font-size: 11px; padding: 0 5px; vertical-align: 0
 /* The Teammates out tab (components/nba/NbaOutBoosts.jsx): with → without per stat, the gap under it. */
 .ir-ob-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px 16px; margin: 8px 0 10px; }
 .ir-ob-filters .nhlx-pc-check { flex: none; margin: 0; }
+.ir-wo-pick { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 4px 0 12px; }
+.ir-wo-pick label { display: flex; align-items: center; gap: 8px; color: var(--muted); min-width: 0; }
+.ir-wo-pick select { min-width: 0; max-width: 100%; }
+.ir-wo-sum { margin: 0 0 12px; }
+.ir-wo-sum small { display: block; margin-top: 2px; color: var(--muted); }
 .ir-ob-table + .ir-bd-legend, .nhlx-pk-table-wrap + .ir-bd-legend { margin-top: 12px; }
 .ir-ob-filters small { margin-left: auto; }
 .ir-ob-table td.ir-ob-player { min-width: 150px; }

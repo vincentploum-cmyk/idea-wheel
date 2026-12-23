@@ -558,6 +558,15 @@ now kept too (`nightPosMemo`, until a write under its date). The split tiles (L5
   blended into the board's read at n / (n + k), is best at k = 32 (noise-level) on points, rebounds and minutes and not at
   all on assists and threes over 2024-25 to now; splits of +8 points said 18-22 and landed about 15, the board said 16. The
   tab's legend and a big split's line say so. `__tests__/nba-without-glance.test.js`.
+- **Without a player** (`#without`, `components/nba/NbaWithout.jsx`; Vincent, 2026-12-23: "For nba, I need to have a without
+  player x tab"): Teammates out lists the players already ruled out; here any player of tonight's teams is picked (team, then
+  player with the games he missed), and every teammate's season with him → without him is the table (`StatCells`, `sortBoosts`
+  shared with Teammates out), with the team's games without him by date. `GET /api/nba/without?team&date` sends the whole team
+  at once (`teamWithout` in `lib/picks/out-boosts.js`, `boostOf`'s pairs), so a change of player asks nothing. Opens on the first
+  team with a player out and on that player, else the most minutes with a game missed. The logs are cut to the games for this
+  team first (`teamRows`), so a traded player can read differently here than on Teammates out and the card's table, which
+  count his old club's games. The games before a player joined count as games without him. **Tonight** is the board as it
+  stands: picking a player does not project the night again without him, and the legend says so. `__tests__/nba-without-player.test.js`.
 - **Odds on the Big games tab** (Vincent, 2026-11-24, of the rebounds list: "can you add the odds here"): under each mark's
   chance its fair odds (`fairOdds` in `lib/nba/big.js`, the American price at which the chance breaks even, rounded to 5) and,
   where a line of the pull sits at the mark, the book's price with the board's edge in points (`odds[mark] = { fair, book }`

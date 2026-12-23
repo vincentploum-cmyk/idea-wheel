@@ -1,0 +1,60 @@
+/**
+ * @jest-environment node
+ */
+// The Without a player tab (Vincent, 2026-12-23: "For nba, I need to have a without player x tab").
+import { describe, expect, test } from '@jest/globals';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { teamWithout } from '../lib/picks/out-boosts';
+import { WithoutTable, firstPick } from '../components/nba/NbaWithout';
+
+const log = (i, min, pts, extra = {}) => ({ gameId: `x${i}`, date: `2026-11-${String(28 - i).padStart(2, '0')}`, season: 2026, type: 'REG', opp: 'NY', min, pts, reb: 3, ast: 3, tpm: 1, pra: pts + 6, ...extra });
+const range = (a, b) => Array.from({ length: b - a }, (_, i) => a + i);
+const player = (name, games, extra = {}) => ({ id: name, name, key: name.toLowerCase(), team: 'LAL', pos: 'SG', games, props: [], ...extra });
+// Star sat games 0-1; Mate played all ten; Late was traded in: games 0-4 for LAL, y5-y9 for his old club.
+const star = player('Star', range(2, 10).map((i) => log(i, 35, 28)));
+const mate = player('Mate', range(0, 10).map((i) => (i < 2 ? log(i, 36, 24) : log(i, 28, 14))));
+const late = player('Late', [...range(0, 5).map((i) => log(i, i < 2 ? 30 : 20, 10)), ...range(5, 10).map((i) => log(i, 38, 30, { gameId: `y${i}`, opp: 'UTA' }))]);
+const list = teamWithout([star, mate, late, player('Other', [log(0, 30, 10)], { team: 'BOS' })], 'LAL', 2026);
+const by = (k) => list.find((p) => p.key === k);
+
+describe('a team without each of its players', () => {
+  test('the pick’s missed games and each teammate with and without him', () => {
+    expect(list.map((p) => p.key)).not.toContain('other');
+    expect(by('star')).toMatchObject({ played: 8, min: 35 });
+    expect(by('star').missed.map((g) => g.gameId)).toEqual(['x0', 'x1']);
+    const m = by('star').rows.find((r) => r.key === 'mate');
+    expect(m).toMatchObject({ gpWith: 8, gpWithout: 2, big: true });
+    expect(m.stats.pts).toEqual({ with: 14, without: 24, gap: 10 });
+  });
+
+  test('a traded player’s games for his old club are not games without the pick', () => {
+    const l = by('star').rows.find((r) => r.key === 'late');
+    expect(l).toMatchObject({ gpWith: 3, gpWithout: 2 });
+    expect(l.stats.min).toEqual({ with: 20, without: 30, gap: 10 });
+    expect(by('late').played).toBe(5);
+  });
+
+  test('last season, the preseason and a night without minutes are left out', () => {
+    const p = player('Star', [...star.games, log(0, 0, 0), log(20, 30, 20, { season: 2025 }), log(21, 30, 20, { type: 'PRE' })]);
+    const again = teamWithout([p, mate], 'LAL', 2026).find((x) => x.key === 'star');
+    expect(again.played).toBe(8);
+    expect(again.missed).toHaveLength(2);
+  });
+
+  test('the tab opens on a player out tonight, else the most minutes with a game missed', () => {
+    expect(firstPick(list)).toBe('star');
+    expect(firstPick(list, new Set(['late']))).toBe('late');
+    expect(firstPick([])).toBe('');
+  });
+
+  test('the table: the averages, tonight’s projection, and that the board does not assume he sits', () => {
+    const side = { out: [], players: [{ key: 'mate', player: 'Mate', ranges: { pts: { exp: 15.2, line: 14.5 } } }] };
+    const html = renderToStaticMarkup(React.createElement(WithoutTable, { pick: by('star'), side }));
+    expect(html).toContain('14 → <b>24</b>');
+    expect(html).toContain('15.2');
+    expect(html).toContain('does not assume Star sits');
+    expect(renderToStaticMarkup(React.createElement(WithoutTable, { pick: by('star'), side: { ...side, out: [{ key: 'star' }] } }))).toContain('He is out tonight');
+    expect(renderToStaticMarkup(React.createElement(WithoutTable, { pick: by('mate'), side }))).toContain('has not missed a game');
+  });
+});
