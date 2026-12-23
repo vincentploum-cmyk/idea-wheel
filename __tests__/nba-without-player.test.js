@@ -5,7 +5,7 @@
 import { describe, expect, test } from '@jest/globals';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { teamWithout, outBoostsOf } from '../lib/picks/out-boosts';
+import { teamWithout, outBoostsOf, outTiles, teamSeason } from '../lib/picks/out-boosts';
 import { splitGames } from '../components/nba/NbaPlayerCard';
 import { WithoutTable, firstPick } from '../components/nba/NbaWithout';
 
@@ -43,10 +43,23 @@ describe('a team without each of its players', () => {
     expect([row.gpWith, row.gpWithout, row.stats]).toEqual([same.gpWith, same.gpWithout, same.stats]);
   });
 
+  test('the card’s tile per teammate out: his games without that one', () => {
+    const roster = teamSeason([star, mate, late], 'LAL', 2026);
+    const tiles = outTiles(roster, 'mate', (p) => p.key !== 'mate', 2026);
+    // Star (8 minutes more without him) leads; Late sat five of LAL's games.
+    expect(tiles.map((x) => [x.label, x.gameIds])).toEqual([['Star', ['x0', 'x1']], ['Late', ['x5', 'x6', 'x7', 'x8', 'x9']]]);
+    expect(splitGames(mate.games, 'wo:star', { withoutEach: tiles }).map((g) => g.pts)).toEqual([24, 24]);
+    expect(splitGames(mate.games, 'wo:nobody', { withoutEach: tiles })).toEqual([]);
+    expect(outTiles(roster, 'star', (p) => p.key === 'mate', 2026)).toEqual([]);   // Mate never sat
+    expect(outTiles(roster, 'mate', () => false, 2026)).toEqual([]);
+  });
+
   test('the card’s Home / Away tile counts the season tile’s games', () => {
     const g = (season, home) => ({ season, home });
     const logs = [...Array(12).fill(g(2026, true)), ...Array(12).fill(g(2026, false)), ...Array(40).fill(g(2025, true))];
     expect(splitGames(logs, 'venue', { season: 2026, venue: 'H' })).toHaveLength(12);
+    // PropFinder leaves an away game's flag blank.
+    expect(splitGames([...logs, g(2026, null)], 'venue', { season: 2026, venue: 'A' })).toHaveLength(13);
   });
 
   test('last season, the preseason and a night without minutes are left out', () => {

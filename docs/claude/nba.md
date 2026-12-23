@@ -568,8 +568,11 @@ now kept too (`nightPosMemo`, until a write under its date). The split tiles (L5
   consistent on the player card"): this season's regular-season games for this team (`seasonRows` over `teamRows`; `teamSeason`),
   here, on Teammates out and the chip's badge, and on the card's w/o tile, its teammate table and the w/o edge (the cocktail's
   `withoutSeason`, passed to `withoutOf`). The card's Home / Away tile counts the season tile's games too (it was every logged
-  season: 30/102 beside 11/24); L5 / L10 / L20 and "vs OPP" still cross seasons. The w/o edge keeps its 15 games, now of
-  this season: Dec 23's board flags 20 lines on 6 players (92 on 30 before). No projection, ladder or chance moved (Dec 21–23 replayed). The games before a player joined count as games without him. **Tonight** is the board as it
+  season: 30/102 beside 11/24), an away game being one without the home flag (PropFinder leaves it blank: the Away tile was always empty); L5 / L10 / L20 and "vs OPP" still cross seasons. The w/o edge keeps its 15 games, now of
+  this season: Dec 23's board flags 20 lines on 6 players (92 on 30 before). No projection, ladder or chance moved (Dec 21–23 replayed). **A tile per teammate out**
+  (Vincent, same day, of the card's green "Without Melton" line: "whenever that text comes, I need to have a separate tab"): beside the
+  combined w/o tile, which needs a game without all of them at once, each one out tonight has his own "w/o Melton" tile and
+  splits row (`outTiles`, `withoutEach` on the card's payload, span `wo:<key>`), the line's teammate first. The games before a player joined count as games without him. **Tonight** is the board as it
   stands: picking a player does not project the night again without him, and the legend says so. `__tests__/nba-without-player.test.js`.
 - **Odds on the Big games tab** (Vincent, 2026-11-24, of the rebounds list: "can you add the odds here"): under each mark's
   chance its fair odds (`fairOdds` in `lib/nba/big.js`, the American price at which the chance breaks even, rounded to 5) and,

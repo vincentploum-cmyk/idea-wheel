@@ -59,14 +59,16 @@ export function hitRate(games, market, line) {
 }
 
 /** The games a split draws from a player's logs (newest first): l5 / l10 / l20 / season / h2h / venue. */
-export function splitGames(games, span, { season, opp, venue, withoutIds = null, nights = null, pos = null }) {
+export function splitGames(games, span, { season, opp, venue, withoutIds = null, withoutEach = null, nights = null, pos = null }) {
+  // "wo:<key>": his games this season without that one teammate.
+  if (span.startsWith('wo:')) { const ids = new Set(withoutEach?.find((x) => `wo:${x.key}` === span)?.gameIds || []); return games.filter((g) => g.gameId != null && ids.has(String(g.gameId))); }
   // "at SF": his games this season at the position he plays tonight, placed by their nights (`nights` from the part=vs request).
   if (span === 'pos') return pos && nights ? games.filter((g) => nights[g.day || g.date]?.pos === pos) : [];
   // "w/o": his games without the key teammates out tonight (the ids from /api/nba/player).
   if (span === 'without') { const ids = withoutIds instanceof Set ? withoutIds : new Set((withoutIds || []).map(String)); return games.filter((g) => g.gameId != null && ids.has(String(g.gameId))); }
   if (span === 'h2h') return games.filter((g) => g.opp === opp);
   // Home / away on the season tile's games (Vincent, 2026-12-23: "It needs to be consistent on the player card").
-  if (span === 'venue') return splitGames(games, 'season', { season }).filter((g) => (venue === 'H' ? g.home === true || g.home === 1 : g.home === false || g.home === 0));
+  if (span === 'venue') return splitGames(games, 'season', { season }).filter((g) => (g.home === true || g.home === 1) === (venue === 'H'));   // PropFinder leaves an away game's flag blank, as the bars' "@" reads it
   if (span === 'season') { const szn = games.filter((g) => g.season === season); return szn.length >= SEASON_MIN ? szn : games.slice(0, 82); }
   return games.slice(0, Number(span.slice(1)));
 }
@@ -367,8 +369,10 @@ function Card({ req, date, onClose }) {
   const posEdges = plays.filter((x) => x.market === market && x.posEdge).sort((a, b) => b.posEdge.gap - a.posEdge.gap).slice(0, 3);
   // The position he plays tonight (the board's spot, else his slot, else his roster position): the "at SF" split once the nights land.
   const posTonight = [bp?.envPos, bp?.slot, data?.player?.pos ?? req.player?.pos].map((x) => String(x || '').toUpperCase()).map((v) => (v === 'G' ? 'SG' : v === 'F' ? 'SF' : v)).find((v) => POSITIONS.includes(v)) || null;
-  const splits = [['l5', 'L5'], ['l10', 'L10'], ['l20', 'L20'], ['season', seasonLabel], ...(nights && posTonight ? [['pos', `at ${posTonight}`]] : []), ...(opp ? [['h2h', `vs ${opp}`]] : []), ...(venue ? [['venue', venue === 'H' ? 'Home' : 'Away']] : []), ...(without ? [['without', `w/o ${without.names.join(' + ')}`]] : [])];
-  const splitCtx = { season, opp, venue, withoutIds: without?.gameIds || null, nights, pos: posTonight };
+  // Each teammate out tonight on his own; one already alone in the "w/o" tile is not drawn twice.
+  const withoutEach = bp?.out ? [] : (data?.withoutEach || []).filter((x) => !(without?.absent.length === 1 && without.absent[0].key === x.key));
+  const splits = [['l5', 'L5'], ['l10', 'L10'], ['l20', 'L20'], ['season', seasonLabel], ...(nights && posTonight ? [['pos', `at ${posTonight}`]] : []), ...(opp ? [['h2h', `vs ${opp}`]] : []), ...(venue ? [['venue', venue === 'H' ? 'Home' : 'Away']] : []), ...(without ? [['without', `w/o ${without.names.join(' + ')}`]] : []), ...withoutEach.map((x) => [`wo:${x.key}`, `w/o ${x.label}`])];
+  const splitCtx = { season, opp, venue, withoutIds: without?.gameIds || null, withoutEach, nights, pos: posTonight };
   const spanGames = splitGames(games, span, splitCtx);
   // The attempts behind the made count over the pressed split: "3PA 6.2 a game · 34%" (made over attempted, the games that carry attempts).
   const attChip = (() => {
