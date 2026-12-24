@@ -2,7 +2,7 @@ import { describe, expect, jest, test } from '@jest/globals';
 
 // GET /api/nfl/picks takes the admin session or the sync token (tools/nfl-projections.mjs reads it with the token).
 jest.mock('@/lib/nhl-store', () => ({ readJson: async () => null, writeJson: async () => {}, getSessionUser: async () => null, isNhlAdmin: () => false }));
-jest.mock('@/lib/nfl/store', () => ({ resolveWeek: async () => ({ season: 2026, week: 12, type: 2 }), boardFor: jest.fn(async () => ({ week: 12 })), queueLeanLog: jest.fn() }));
+jest.mock('@/lib/nfl/store', () => ({ resolveWeek: async () => ({ season: 2026, week: 12, type: 2 }), boardFor: jest.fn(async () => ({ week: 12 })), queueLeanLog: jest.fn(), withPrices: async (wk, board) => board }));
 const TOKEN = 'x'.repeat(32);
 process.env.NHL_ACTIONS_TOKEN = TOKEN;
 

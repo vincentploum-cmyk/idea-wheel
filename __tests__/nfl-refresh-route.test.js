@@ -79,6 +79,7 @@ describe('a signed-out caller', () => {
   test('the PropFinder pull and the injury pull stay refused', async () => {
     expect((await call(`date=${today}&only=propfinder`)).status).toBe(401);
     expect((await call(`date=${today}&only=injuries`)).status).toBe(401);
+    expect((await call(`date=${today}&only=odds`)).status).toBe(401);
     expect([...files.keys()]).toEqual([]);
   });
 });

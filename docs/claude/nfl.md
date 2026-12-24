@@ -104,6 +104,15 @@
   thirds), the expected touchdowns as the card's pill when the sides carry `teamProj.td`; the characteristics card stays
   as the fallback for a game without a profile. `__tests__/nfl-profile.test.js` (the builder, the render; `MOCK_OUT`
   writes `profile-nfl-<theme>.html` for `tools/mock/screenshot-profile.mjs`).
+- **The lists' prices are read again through the day, at five books** (Vincent, 2026-12-24: "Fix the odds"; `lib/nfl/live-prices.js`):
+  the 9:33 AM pull's prices stood all day and were the best of some forty books, exchanges among them (Collins anytime +173
+  from Novig at 5:18 PM, +195 at FanDuel and BetMGM). The `nfl-odds` watch (`/api/nfl/refresh?only=odds`, every 10 minutes) reads
+  `/NFL/odds?playerIds=…&sportsbooks=…` for the quarterbacks, backs, receivers and tight ends of the games still to start: every
+  look in a game's last two hours, hourly in its last day, else every four hours; `live-prices.json` in the week's folder.
+  The picks route lays them over the touchdown prices, the tiers' prices, the main line and the outliers' (`withPrices`),
+  DraftKings, FanDuel, BetMGM, Caesars and Fanatics alone; "—" where none of them prices it. No chance, projection, play,
+  Mispriced row, grade or log reads them: those stand on the pull. **Never ask `/NFL/odds` without `playerIds`**: the whole
+  league's answer took the server down (2026-12-24). `__tests__/nfl-live-prices.test.js`.
 - **The odds on the lists** (Vincent, 2026-12-06: "add the odds for nfl"): each yards / receptions tier carries the book's
   price at its mark (`tiers[k].book` = `priceAt(sp.ladders[market], mark − 0.5)`: PropFinder's lines across the books, the
   best over price at that line, the count of books, the implied chance, `noVig` where a book prices both sides; null where

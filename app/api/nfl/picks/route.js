@@ -1,5 +1,5 @@
 import { authorize, DATE_RE } from '@/lib/nhl-data/util';
-import { resolveWeek, boardFor, queueLeanLog } from '@/lib/nfl/store';
+import { resolveWeek, boardFor, queueLeanLog, withPrices } from '@/lib/nfl/store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,7 @@ export async function GET(request) {
     const board = await boardFor(wk, { refresh: url.searchParams.get('refresh') !== '0' });
     // The Tendencies lean's pre-game log (lib/nfl/store.js logLeans), at most every ten minutes a week.
     try { queueLeanLog(wk, board); } catch (err) { console.warn('[nfl] leans log failed:', err?.message || err); }
-    return Response.json(board, { headers: { 'Cache-Control': 'private, no-store' } });
+    return Response.json(await withPrices(wk, board), { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (err) {
     console.error('[nfl] board failed:', err);
     if (err?.status === 400) return Response.json({ error: err.message }, { status: 400 });   // a week the query names that is no real week (resolveWeek)
