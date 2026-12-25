@@ -3,7 +3,7 @@ import { readJson } from '@/lib/nhl-store';
 import { positionsPath, slotOnSnapshot } from '@/lib/nhl-data/positions';
 import { loadRows } from '@/lib/nhl-data/build';
 import { loadPlayers } from '@/lib/nhl-data/rosters';
-import { playerProfile } from '@/lib/nhl-data/profile';
+import { playerProfile, propfinderBehind } from '@/lib/nhl-data/profile';
 import { loadPropfinder, loadOpponentTables, propfinderDefenseTabs, skaterFor } from '@/lib/nhl-data/propfinder';
 import { seasonYear } from '@/lib/nhl-data/propfinder-csv';
 import { buildPicks } from '@/lib/nhl-data/picks';
@@ -65,6 +65,7 @@ export async function GET(request) {
     unit: ppUnitOf(rotowire?.teams?.[team], name), ppKnown: !!rotowire?.teams?.[team]?.pp1?.length, units: pastUnits(lastReads, name),
     ppFor: oppAbbr && team ? specialTeamsRead(shotpropz, team, oppAbbr)?.ppFor || null : null,
   });
+  const propfinder = skaterFor(pf.skaters, { name, team });
   return Response.json({
     id,
     name,
@@ -79,7 +80,9 @@ export async function GET(request) {
     ...profile,
     defense,
     // PropFinder's own season rates for the same player (null until an export names them).
-    propfinder: skaterFor(pf.skaters, { name, team }),
+    propfinder,
+    // The first stored game its rows have not counted (pulled the morning of the slate): the card says so on them.
+    propfinderBehind: propfinderBehind(mine, propfinder),
     propfinderL5: skaterFor(pf.skatersL5, { name, team }),
     propfinderL5Home: skaterFor(pf.skatersL5Home, { name, team }),
     propfinderL5Away: skaterFor(pf.skatersL5Away, { name, team }),

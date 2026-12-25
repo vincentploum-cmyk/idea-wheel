@@ -1447,6 +1447,19 @@
   shots per period"); an overtime shot is in Shots alone, a game stored without them shows —. The team page's log keeps iCF / iSCF.
   The PropFinder-style table pieces (`PfTable`, `SortTh`, `PosBadge`, `Tag`, `UnderlineTabs`,
   `Sel`) live in `pf-ui.jsx` and dress the slate's skater table and League's PropFinder skaters.
+- **The card's Home / Away are this season's; PropFinder's rows say where they stop** (Vincent, 2026-12-25, of Holmstrom's card: "Why
+  is there a difference between our data and propfinder's data??"): the Home and Away rows, the Home / Away tile and its graph
+  crossed into last season (60 and 56 games in a 37-game season) and now read the season of his last game (`playerProfile`); the
+  last 5 / 10 / 20 and the opponent split still cross it. PropFinder is pulled the morning of a slate and not on a day without
+  games, so its rows ran one game behind over the break (36 games to our 37; without 12-22 games, minutes, goals, assists, shots, iCF and iFF matched; iSCF 1.92 to its 1.75 and iHDCF 0.78 to 0.72 are its own chance counts): while one is
+  uncounted they read "before the 12/22 game vs BOS" in place of "as of" (`propfinderBehind` in `profile.js`). No model number reads either.
+- **A recent iCF spike, checked and left out** (Vincent, 2026-12-25: "whether a recent spike (l5) in icf for a player has an impact on
+  future games"; 14,017 skater-games of 2026-27, Oct 20 – Dec 22, ten games in, `studyRead` replayed each morning without the
+  shots lane or PP1). Last five at 1.5+ iCF over his games before (1,130): iCF 3.24 -> 5.31 -> 3.93 the next game, shots 1.55 -> 2.54 ->
+  1.92, a third of the spike kept, about as much over the next five and a quarter over games six to ten. The shots read already
+  says 1.83 and 3+ 28.0% against 29.7% landed; a last-five factor on it gained 0.04 per 1,000 at best at 3+ (worse on the first half,
+  better on the second), nothing on goals. Defensemen with one ran over the read (361: 1.85 against 1.59) mostly in the second
+  half (2.07 / 1.65; first half 1.59 / 1.51): watch, not fitted.
 - **The card's shots pick** (Vincent, 2026-12-12: "mark the one in green that is the most likely for shots … as a pick
   to take? Above 60%? What do we see, lands the most?"; `shotPickKey` / `SHOT_PICK_MIN` = 0.6 in `player-odds.js`,
   `.nhlx-pc-odd.is-pick`): the highest shots height whose chance is 60%+ is washed green, none below. Graded on the

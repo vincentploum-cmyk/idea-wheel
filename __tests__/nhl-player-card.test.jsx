@@ -37,9 +37,9 @@ describe('NHL player card: the games a split draws', () => {
   test('the season tile draws the season of his last game, not last season\'s games under its label', () => {
     expect(graphGames(p, 'season', 'H').map((x) => x.date)).toEqual(['2026-10-08', '2026-10-10', '2026-11-28']);
   });
-  test('the windows, the venue and the head-to-head still cross the seasons', () => {
+  test('the windows and the head-to-head still cross the seasons; the venue tile is this season (2026-12-25)', () => {
     expect(graphGames(p, 'l5', 'H').length).toBe(5);
-    expect(graphGames(p, 'tonight', 'A').map((x) => x.date)).toEqual(['2026-04-10', '2026-10-10']);
+    expect(graphGames(p, 'tonight', 'A').map((x) => x.date)).toEqual(['2026-10-10']);
     expect(graphGames(p, 'h2h', 'A')).toBe(p.h2hGames);
     expect(graphGames(null, 'season', 'H')).toEqual([]);
   });

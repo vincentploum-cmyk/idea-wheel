@@ -70,8 +70,7 @@ export function tonightOf(req, snap) {
 export function graphGames(p, span, venue) {
   if (!p) return [];
   if (span === 'h2h') return p.h2hGames || [];
-  if (span === 'tonight') return p.games.filter((g) => g.venue === venue);
-  if (span === 'season') { const tag = seasonTag(p.last?.date); return p.games.filter((g) => seasonTag(g.date) === tag); }
+  if (span === 'season' || span === 'tonight') { const tag = seasonTag(p.last?.date); return p.games.filter((g) => seasonTag(g.date) === tag && (span === 'season' || g.venue === venue)); }
   return p.games.slice(-Number(span.slice(1)));
 }
 
@@ -248,7 +247,7 @@ function Card({ req, onClose }) {
                     })}
                     {[['propfinder', (r) => `PropFinder ${r.season}-${String(r.season + 1).slice(2)}`], ['propfinderL5', () => 'PropFinder last 5'], ['propfinderL5Home', () => 'PropFinder last 5 home'], ['propfinderL5Away', () => 'PropFinder last 5 away']].map(([k, label]) => p[k] && (
                       <tr key={k}>
-                        <td><b>{label(p[k])}</b><small>all strengths · as of {p[k].asOf}{p[k].status ? ` · ${p[k].status}` : ''}</small></td>
+                        <td><b>{label(p[k])}</b><small title={`All strengths, pulled ${p[k].asOf}`}>{p.propfinderBehind ? `before the ${mdy(p.propfinderBehind.date).slice(0, -3)} game ${p.propfinderBehind.venue === 'H' ? 'vs' : '@'} ${p.propfinderBehind.opp}` : `all strengths · as of ${p[k].asOf}`}{p[k].status ? ` · ${p[k].status}` : ''}</small></td>
                         {STAT_COLS.map(([c]) => <td key={c}>{c === 'gp' ? p[k].gp : p[k][c] == null ? '—' : num(p[k][c], c === 'toi' ? 1 : 2)}</td>)}
                       </tr>
                     ))}
