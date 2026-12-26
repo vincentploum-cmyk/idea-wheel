@@ -1150,6 +1150,11 @@
   naming exactly two players or skipped; a sentence labelled "Scratches:" / "Extras:" / "Injured:" / "Out:" is never a group;
   two lone moves each give the displaced player the slot his own replacement left); the read
   carries the change tweet's time and link (`meta.changed`, `meta.linesFrom`).
+  Vincent, 2026-12-26 ("The lineups don't match!!!", NJD at BUF): the lines stood only in a photo of a handwritten note
+  (X's embed endpoint had answered 403 to the photo reads kept since Dec 23), and the prose under it put Brown, Boqvist and
+  Rodrigues on line 1 over a Dec 17 lineup, because "reunited with Jack" was skipped (`FIRST_NAME_STOP`). A lone first name
+  right after "with" / "alongside" / "beside" now counts, "X back in with Y out" is a replacement, a newcomer to a line with more open slots than newcomers takes his own side, and `lib/nhl-data/hand-lines.json`
+  (tweet id → its lines typed in) stands ahead of that tweet's text.
   gamedaytweets.com challenges cloud addresses (Cloudflare "Just a moment": Render and the GitHub
   runner alike), so its pages are fetched elsewhere and posted: the Mac sync (`tools/mac-sync/nhl-sync.sh`,
   hourly and every 15 minutes from an hour before a game until ten minutes after, sync token, multipart `date` + one file per team code) and both workflows via
