@@ -1,8 +1,9 @@
 import { describe, expect, test } from '@jest/globals';
-import { parseLineupImage, playersInImage, imageCandidates, lineupImageLines, syndicationToken, IMAGE_CACHE_PATH } from '../lib/nhl-data/lineup-image';
+import { parseLineupImage, playersInImage, imageCandidates, lineupImageLines, sentPhotos, IMAGE_CACHE_PATH } from '../lib/nhl-data/lineup-image';
 import { latestTeamLines, linesToPlayers } from '../lib/nhl-data/gamedaytweets';
 import { SEA_PAGE } from './fixtures/gamedaytweets-sea';
 import WORDS_1107 from './fixtures/ocr-sea-lineup-2026-11-07.json';
+import WORDS_DET from './fixtures/ocr-det-lineup-2026-12-26.json';
 import WORDS_1104 from './fixtures/ocr-sea-lineup-2026-11-04.json';
 
 const P = (id, name, pos) => ({ id, name, pos, team: 'SEA' });
@@ -19,6 +20,14 @@ const SEA = [
 const names = (rows) => rows.map((r) => r.map((p) => p.name.split(' ').slice(1).join(' ')).join('-'));
 
 describe('lineup graphic', () => {
+  test('two of a surname told apart by the first letters: AL. and AN. JOHANSSON (DET, 2026-12-26)', () => {
+    const roster = [['Marco Kasper', 'C'], ['Andrew Copp', 'C'], ['Lucas Raymond', 'RW'], ['Alex DeBrincat', 'LW'], ['Emmitt Finnie', 'C'], ['Michael Brandsegg-Nygård', 'RW'],
+      ['J.T. Compher', 'C'], ['Kirby Dach', 'C'], ['Keegan Kolesar', 'RW'], ['Michael Rasmussen', 'LW'], ['Nate Danielson', 'C'], ['Carter Mazur', 'RW'],
+      ['Ben Chiarot', 'D'], ['Justin Faulk', 'D'], ['Moritz Seider', 'D'], ['Albert Johansson', 'D'], ['William Wallinder', 'D'], ['Simon Edvinsson', 'D'], ['Anton Johansson', 'D']].map(([n, pos], i) => ({ id: i + 1, name: n, pos, team: 'DET' }));
+    const lines = parseLineupImage(WORDS_DET, roster);
+    expect(lines.forwards).toHaveLength(4);
+    expect(lines.defense.map((r) => r.map((p) => p.name))).toEqual([['Albert Johansson', 'Moritz Seider'], ['Simon Edvinsson', 'Justin Faulk'], ['William Wallinder', 'Anton Johansson']]);
+  });
   test("@sound_hockey's SEA vs NYR card (2026-11-07) reads as four lines and three pairs", () => {
     const lines = parseLineupImage(WORDS_1107, SEA);
     // OCR misreads on the card: KRKKO, SAMOSKEVIGH, WooD, DAGGORD; the roster still knows them.
@@ -77,15 +86,17 @@ describe('lines page with a lineup graphic', () => {
     expect(read.players['matthew wood']).toMatchObject({ line: 3 });
     expect(read).toMatchObject({ forwards: 4, pairs: 3, matched: 18 });
   });
-  test('the token the embed endpoint asks for', () => {
-    expect(syndicationToken('2119183832863945049')).toMatch(/^[0-9a-z]+$/);
+  test('only X\'s picture host is taken from the runner', () => {
+    const good = 'https://pbs.twimg.com/media/X?format=jpg&name=large';
+    expect(sentPhotos({ 1: [good, 'http://169.254.169.254/x', 'https://pbs.twimg.com.evil.test/media/X', 7] }, '1')).toEqual([good]);
+    expect(sentPhotos({ 1: [] }, '1')).toEqual([]);
+    expect(sentPhotos({}, '1')).toBeNull(); expect(sentPhotos(null, '1')).toBeNull();
   });
   test('pictures are fetched and read once, then laid out from the stored words', async () => {
     const store = {};
     const calls = [];
     const fetchImpl = async (url) => {
       calls.push(url);
-      if (url.includes('syndication')) return { ok: true, json: async () => ({ photos: [{ url: 'https://pbs.twimg.com/media/X.jpg' }] }) };
       return { ok: true, arrayBuffer: async () => new ArrayBuffer(4) };
     };
     let readerReads = 0;
@@ -99,7 +110,11 @@ describe('lines page with a lineup graphic', () => {
     };
     const teams = { SEA: { html: SEA_PAGE, roster: SEA } };
     const now = Date.parse('2026-11-08T00:00:00Z');
-    const first = await lineupImageLines(teams, { since: '2026-11-06', cutoffs: { SEA: until }, now, deps });
+    // Without the photo's address the tweet is asked for, and nothing is fetched or stored.
+    const ask = await lineupImageLines(teams, { since: '2026-11-06', cutoffs: { SEA: until }, now, deps });
+    expect(ask.wanted).toContain('2119183832863945049'); expect(ask.reads).toBe(0); expect(calls).toHaveLength(0); expect(store).toEqual({});
+    const photos = { '2119183832863945049': ['https://pbs.twimg.com/media/X.jpg?name=large'] };
+    const first = await lineupImageLines(teams, { since: '2026-11-06', cutoffs: { SEA: until }, now, photos, deps });
     expect(first.reads).toBe(1);
     expect(Object.keys(first.images.SEA)).toEqual(['2119183832863945049']);
     expect(store[IMAGE_CACHE_PATH]['2119183832863945049'].photos[0].url).toBe('https://pbs.twimg.com/media/X.jpg?name=large');

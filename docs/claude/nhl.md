@@ -1189,8 +1189,11 @@
   line? My COLUMN: … Otherwise, nothing changes from last game." read as nothing, and the rink named @Benton_Mike's
   practice tweet of the day before). On every page post (`ingestGdtPages`, `settleGdtPages` → `gdtPictures`), the tweets
   newer than a slate team's newest text lines that carry a link and no lines (`imageCandidates`, three a team at most)
-  have their photos found through X's embed endpoint (`cdn.syndication.twimg.com/tweet-result?id=…&token=…`,
-  `tweetPhotos`; the page's status id is the writer's own tweet), read by tesseract (`readImageWords`: the cheat sheets'
+  have their photos found on X's own embed page (since 2026-12-27: the direct lookup, `cdn.syndication.twimg.com`, has answered
+  403 to every tweet; X serves it to its embed page alone, so its codes are not copied). The site answers a page post with
+  `photosWanted`, the runner opens those embeds in Chrome (`tools/x-photos.mjs`) and `tools/gdt-pages.sh` posts the pages again with
+  `photos: { tweetId: [url] }` (`sentPhotos`: pbs.twimg.com only). On the first seven asked: three had no photo, one was of the rink, UTA's and DET's
+  cards read whole, @amandacstein's handwritten note did not (the reader knows print only; `hand-lines.json`). Read by tesseract (`readImageWords`: the cheat sheets'
   `prepareColumn`, auto-inverted, about 2600 px across, `createReader({ psm: '11' })` for sparse tiles; about 3 s a card),
   and laid out against the roster (`parseLineupImage`, pure): surnames matched exactly or within an OCR misread
   (`similarity` ≥ 0.75, 0.7 from seven letters: "KRKKO" Kakko, "SAMOSKEVIGH"), a first name stacked over or before the

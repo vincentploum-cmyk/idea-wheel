@@ -15,6 +15,7 @@ export async function POST(request) {
   // and one file field per team code (the Mac sync: curl -F PHI=@PHI.html …).
   let date;
   let pages = {};
+  let photos = null; // { tweetId: [photo url] }, the second post's answer to `photosWanted` (tools/x-photos.mjs)
   try {
     if (/multipart\/form-data/i.test(request.headers.get('content-type') || '')) {
       const form = await request.formData();
@@ -26,13 +27,14 @@ export async function POST(request) {
       const body = await request.json();
       date = body?.date;
       pages = body?.pages && typeof body.pages === 'object' ? body.pages : {};
+      photos = body?.photos && typeof body.photos === 'object' ? body.photos : null;
     }
   } catch { return Response.json({ error: 'expected JSON { date, pages } or a multipart form' }, { status: 400 }); }
   date = date || todayET();
   if (!DATE_RE.test(String(date))) return Response.json({ error: 'bad date' }, { status: 400 });
   if (!Object.keys(pages).length) return Response.json({ error: 'no pages' }, { status: 400 });
   try {
-    const result = await ingestGdtPages(date, pages);
+    const result = await ingestGdtPages(date, pages, { photos });
     return Response.json({ ok: true, result }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     console.error('[nhl-data] gdt pages failed:', err);
