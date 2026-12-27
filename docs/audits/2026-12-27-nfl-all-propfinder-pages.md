@@ -1,6 +1,6 @@
 # The NFL: every PropFinder page in the numbers, and why the Lean loses (2026-12-27)
 
-Vincent, 2026-12-27: "Yes we need to use all propfinder data." Nothing on the site changed.
+Vincent, 2026-12-27: "Yes we need to use all propfinder data." Shipped after it: 1 and 2 under Proposed.
 
 **Data.** Every main line of the pulls of export weeks 9-15 (each holds the next week's lines and pages), graded on weeks
 10-16 (week 16: the games through Dec 25) off the players' logs; a player without a target, carry or attempt is left out.
@@ -51,9 +51,9 @@ final chance of weeks 15-16 that was gone (-11, z -0.4, 271 players, 16 games).
 
 Passing's cost was +1.4 on 2026 when the pages went in (`2026-11-08-nfl-matchup-pages.md`): the same sign twice.
 
-## Proposed (Vincent's call)
+## Proposed (1 and 2 shipped the same day, Vincent: "Yes")
 
-1. The Lean tab off, or its true record on it (`LEAN_RECORD` still says 61%).
+1. The Lean tab hidden, its rows still logged and graded.
 2. The pages' factor off the passing yards.
 3. The unused pages stay out of the numbers; shown on the player card as information if wanted.
 

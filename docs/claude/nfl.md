@@ -264,7 +264,7 @@
   beside it; `withPages` in `lib/picks/store.js` attaches it to the pull as `matchups`, digesting a pull stored before it once)
   and `matchupFactor` moves each projection: receiving by his coverage fit (receiver coverage splits × the opponent's Coverage
   Matrix mix) and WR vs CB's advantage, receptions at half, a back's rushing by his run fit through the opponent's gaps and its
-  EPA a rush (a quarterback's by the EPA at half), passing by the EPA a pass allowed, touchdowns (λ) by TD Matchups' touchdowns
+  EPA a rush (a quarterback's by the EPA at half), passing by the EPA a pass allowed (off since 2026-12-27), touchdowns (λ) by TD Matchups' touchdowns
   allowed at his position and the red-zone touchdown rate; weights in `WEIGHTS`, the product capped ±12% (`CAP`); Role
   Matchups is the slot table the projection reads already. `beforePages` (the tested read) and `pages` (the factor, each part's
   reason) on every row, said in the hovers; `MATCHUP_PAGES` in `projections.js` turns it off. Measured with last season's pages
@@ -350,7 +350,7 @@
   26.5 rushing yards for Kaytron Allen, the board's 5). Week 14 at the 3+ default: 1,548 main rows (5,314 with the
   alternates), 124 of them 20+ points; read them against the graded record above the table (edges over the price lost
   16.9% a unit over weeks 6–14, `docs/audits/2026-12-13-nfl-board-selection.md`).
-- **The Lean tab: Team Tendencies on the board** (Vincent, 2026-12-13: "The season is almost done and you are telling me to
+- **The Lean tab: Team Tendencies on the board, hidden since 2026-12-27 (still logged)** (Vincent, 2026-12-13: "The season is almost done and you are telling me to
   wait"; the audit below). `lib/nfl/tendencies.js` (pure): `tendTeams` reads the `tendencies` page into the digest's `tend`
   (`digestPages`, `DIGEST_V` 2: a stored digest of another version is rebuilt once, `cfg.digestVersion` in `withPages`);
   `leanOf` = passing (rec yds, receptions, pass yds / att / cmp / TDs): (16.5 − his offense's PROE rank) / 16 + (the defense's
@@ -379,8 +379,9 @@
   `docs/audits/2026-12-27-nfl-all-propfinder-pages.md`, `tools/audit/nfl_all_pages_rows.py`, `nfl_all_pages_fit.py`): every main
   line of weeks 10–16, a feature a page: none improves on the price, all at once read worse. The Lean live: 576 lines, 44.8%
   against 50.1% no-vig; its test was week 11 and PropFinder's hit-rate-sorted lists. **A past week's `/api/nfl/picks` leaks**
-  (its pull was taken after the games): grade on `GET /api/nfl/accuracy`. Nothing changed; proposed: the Lean off, the pages
-  off the passing yards.
+  (its pull was taken after the games): grade on `GET /api/nfl/accuracy`. **Shipped the same day (Vincent: "Yes")**: the
+  Lean tab hidden (out of `TABS` in `NflApp.jsx`, `#lean` opens Games; `NflLeans.jsx`, `board.leans`, the pre-game log and
+  `GET /api/nfl/leans` stay) and the Coverage Matrix off the passing yards (`WEIGHTS.passEpa` 0, no factor on the row).
 - **The shown plays over-say, and the price beats our chance** (Vincent, 2026-12-13: "run the board selection audit";
   `docs/audits/2026-12-13-nfl-board-selection.md`, `tools/audit/nfl-board-selection.mjs` on the scorecard's weeks 6–14 with
   `rows=1`): every play lands as said (25.0 / 24.7%), the 4,133 plays in the tables said 38.8% and landed 26.7% (stated 60–70%:
