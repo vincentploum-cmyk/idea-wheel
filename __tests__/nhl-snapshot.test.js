@@ -83,7 +83,7 @@ describe('the capture holds each skater once, under the roster’s key', () => {
 });
 
 describe('position snapshot sources', () => {
-  test("a warm-up tweet beats NHL.com's preview whatever the preview's updated time; an afternoon tweet does not", async () => {
+  test("a warm-up tweet or a game-day tweet beats NHL.com's preview, one revised after the tweet too (Vincent, 2026-12-27: Twitter first)", async () => {
     mockStored.set(PLAYERS_PATH, { players });
     mockStored.delete(PF_DEPTH_PATH);
     const nhlGame = { gameId: 1, away: 'ANA', home: 'OTT', updated: '2026-04-18T22:50:00Z', rows: ['Ducks projected lineup', 'Leo Carlsson -- Troy Terry -- X Y'] };
@@ -97,10 +97,10 @@ describe('position snapshot sources', () => {
     await snapshotPositions('2026-04-18', schedule, { games: [nhlGame], gdt: tweet('2026-04-18T15:00:00Z') });
     ana = mockStored.get(positionsPath('2026-04-18')).games[1].teams.ANA;
     expect(ana.source).toBe('gamedaytweets');
-    // NHL.com revised the Ducks' lines after the morning skate: the preview wins, and says when.
+    // NHL.com revised the Ducks' lines after the morning skate: the tweet still stands, and the revision is kept.
     await snapshotPositions('2026-04-18', schedule, { games: [{ ...nhlGame, revisedAt: { ANA: '2026-04-18T20:00:00Z' } }], gdt: tweet('2026-04-18T15:00:00Z') });
     ana = mockStored.get(positionsPath('2026-04-18')).games[1].teams.ANA;
-    expect(ana.source).toBe('lineup');
+    expect(ana.source).toBe('gamedaytweets');
     expect(ana.meta.nhlRevised).toBe('2026-04-18T20:00:00Z');
     // A revision before the tweet does not count against it.
     await snapshotPositions('2026-04-18', schedule, { games: [{ ...nhlGame, revisedAt: { ANA: '2026-04-18T14:00:00Z' } }], gdt: tweet('2026-04-18T15:00:00Z') });

@@ -1131,7 +1131,7 @@
   the auto run; the placeholder takes the empty slot, since the parser reads LW / C / RW by place: a C + RW line written with
   it third read as LW + C, `BUILDERS_VERSION` 6); a tweet from the warm-up window (`GDT_FINAL_WORD_MIN`, 90 minutes before puck drop, or after
   it) beats the preview whatever its time; **a tweet from the game's date before that (the morning skate) beats
-  the preview unless NHL.com revised that team's lines after the tweet** (Vincent, 2026-11-07: every rink read
+  the preview** (until 2026-12-27 not one NHL.com revised after the tweet; Vincent, 2026-11-07: every rink read
   "NHL.com projected" with morning-skate lines tweeted for CAR, CHI, DAL, EDM, PIT: the preview's "updated" stamp
   moves on every refresh while its lineup stands still, so it beat every morning tweet). `withLinesTimes` (in
   `keepPreview`, `ingest.js`) keeps per team `linesAt` (when the lines as they stand were first seen) and
@@ -1254,18 +1254,18 @@
   until a tweet or preview arrives; carried slots appended; the pill links the tweet, the hover spells the read out
   (a "same lineup" confirmation or a line-change tweet named: the snapshot meta carries `gdtConfirmed` / `gdtChanged`).
   `__tests__/nhl-lineup-read.test.js`.
-  **Daily Faceoff's chart is the first choice for lines once set on the game day** (Vincent, 2026-12-27: "Why can't we simply not look at
-  the confirmed lineups! Why are you complicating things always"). WSH vs CBJ, 2026-12-26: the warm-up tweet read Tuch at LW3 and
-  Ovechkin's line first; the chart, set two minutes earlier, had Tuch RW2 and Ovechkin on the fourth, as they were used (20:48 and
-  11:32). `ingestLineups` reads the page of every team being read, after the game too; `dfConfirmed`: a whole chart (15 skaters)
-  dated the game day beats the tweets and NHL.com, except that a warm-up tweet stands over a chart older than the warm-up. "Last
-  Game (date)" is that game's lines as played, posted the next morning about 10:30 AM ET, so the `nhl-played` watch (10:50 AM to 3 PM ET, every two hours, `lib/schedule-jobs.js`)
-  settles yesterday again and the stored positions follow; a chart the page calls "Projected" is not confirmed. The pill is green and "confirmed" when set from 90 minutes before puck drop on
-  (`dfFinal`). The warm-up reads go on until the chart is in or the window closes (`linesTimes`, `gdtAt` in the response). A chart
-  set for a later day never replaces the game's (`mergeDf` with the date). The pages show the newest chart only: no season backtest,
-  and older games are as stored. On 2026-12-26 its line order fit the ice time as well as the tweet's or better on all 17 teams it
-  could be read for (pairs of forwards in order: 85.7% against 82.6%; WSH 94% against 50%).
-  **Daily Faceoff's line combinations were the fallback for lines from 2026-11-14** (`lib/nhl-data/dailyfaceoff.js`; Vincent:
+  **The order of the lineup sources** (Vincent, 2026-12-27: "Twitter main priority, then NHL.com, then rotowire, then daily faceoff"):
+  a tweet from the game day or the warm-up always stands, over a preview NHL.com revised after it too (until then the revision won);
+  a tweet from the day before stands while newer than the preview's lines; then NHL.com, Daily Faceoff, PropFinder's depth chart, the
+  roster. RotoWire has lines on its team depth charts (`/hockey/nhl-depth-charts/<team>-depth-chart-<abbr>`) for subscribers only (the
+  left wings are open, checked that day), so it is skipped and still gives the power-play units.
+  **After the game the lines as played correct them** (`dfPlayed`): Daily Faceoff posts "Last Game (date)" the next morning about 10:30
+  AM ET; the `nhl-played` watch (10:50 AM to 3 PM ET, every two hours, `lib/schedule-jobs.js`) settles yesterday again and the stored
+  positions follow. `mergeDf` with the date: a chart set for a later day never replaces the game's. WSH vs CBJ, 2026-12-26: the tweet
+  read Tuch LW3 and Ovechkin's line first; as played, Tuch RW2. That night Daily Faceoff's line order fit the ice time as well as the
+  tweet's or better on all 17 teams it could be read for (pairs of forwards in order 85.7% against 82.6%; one night). For a few hours that
+  day its chart stood first before games too.
+  **Daily Faceoff's line combinations are the fallback for lines since 2026-11-14** (`lib/nhl-data/dailyfaceoff.js`; Vincent:
   "use rotowire as a fallback for the lines" — RotoWire's lineups page carries the goalie, the power-play units and the
   injuries but no lines, its "Confirmed" is the goalie's; Daily Faceoff's team pages carry the lines, when they were set
   and whose report they follow in their `__NEXT_DATA__`, so "sure go ahead" on that instead): `ingestLineups` reads one
@@ -1290,7 +1290,7 @@
   **No rule settles the wingers' sides since 2026-12-27.** `keepWingSides` (2026-11-14, "the same trio keeps its last sides", for
   Svechnikov at LW1) is gone: it made one flipped listing stick. From 2026-11-15 to 12-26 it moved 37 tweeted lines; where the pair's later
   listings settle it, right 3 times, wrong 12 (it ended up holding Svechnikov at LW1). A rule on both wingers' usual sides did better
-  (15 right, 6 wrong on 36 of 3,599 lines) and was not shipped: Daily Faceoff's chart has the sides (next).
+  (15 right, 6 wrong on 36 of 3,599 lines) and was not shipped; a tweet's flipped side stands until the lines as played (next).
   **A name the roster does not hold as written, and a line read short** (Vincent, 2026-11-14, of Edmonton's rink before
   EDM @ TOR: Kapanen LW2, Hyman C2, nobody at RW2, no Nugent-Hopkins, the line on the ice Kapanen - Nugent-Hopkins -
   Hyman): `rosterMatcher` in `gamedaytweets.js` now reads a nickname of initials ("RNH": three or four capitals that are
