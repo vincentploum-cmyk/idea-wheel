@@ -11,7 +11,8 @@ jest.mock('../lib/nhl-store', () => ({
   memoizeByInputs: (load, compute) => async (...args) => compute(...(await load(...args))),
 }));
 
-const { parseLineCombinations, dfUsable, mergeDf, dfSummary, dfUrl, DF_SLUGS, DF_MAX_AGE_DAYS } = require('../lib/nhl-data/dailyfaceoff');
+const { linesTimes } = require('../lib/nhl-data/ingest');
+const { parseLineCombinations, dfConfirmed, dfUsable, mergeDf, dfSummary, dfUrl, DF_SLUGS, DF_MAX_AGE_DAYS } = require('../lib/nhl-data/dailyfaceoff');
 const { snapshotPositions, positionsPath, lineupToRemember } = require('../lib/nhl-data/positions');
 const { PLAYERS_PATH } = require('../lib/nhl-data/rosters');
 const { PF_DEPTH_PATH } = require('../lib/nhl-data/propfinder-api');
@@ -109,6 +110,45 @@ describe('the snapshot: behind the tweets and NHL.com, ahead of PropFinder\'s de
   });
 });
 
+// Vincent, 2026-12-27 ("Why can't we simply not look at the confirmed lineups!"): WSH vs CBJ, the tweet had Tuch at LW3, the chart at RW2.
+describe('first choice once set on the game day', () => {
+  const DATE = '2026-11-14'; const start = '2026-11-15T03:00:00Z';
+  const chart = (at, date = DATE, extra = {}) => ({ players: read.players, meta: { at, date, by: 'Jesse Granger', ...extra } });
+  const tweet = (at) => ({ players: { 'jack eichel': { name: 'Jack Eichel', id: 1, pos: 'LW', line: 3 } }, meta: { handle: 'writer', at, date: DATE } });
+  const team = async (lineups) => {
+    mockStored.clear(); mockStored.set(PLAYERS_PATH, { players: { 1: { id: 1, name: 'Jack Eichel', team: 'VGK', pos: 'C' } } });
+    await snapshotPositions(DATE, [{ id: 7, away: 'NSH', home: 'VGK', state: 'FUT', startTimeUTC: start }], { date: DATE, games: [], ...lineups });
+    return mockStored.get(positionsPath(DATE)).games[7].teams.VGK;
+  };
+  test('ahead of a game-day tweet, and of a warm-up tweet once set from the warm-up on', async () => {
+    const morning = await team({ gdt: { VGK: tweet('2026-11-14T20:00:00Z') }, df: { VGK: chart('2026-11-14T19:00:00Z') } });
+    expect(morning.source).toBe('dailyfaceoff');
+    expect(lineupRead({ source: morning.source, sourceMeta: morning.meta }, start)).toMatchObject({ verdict: 'daily-faceoff', tone: 'warn' });
+    const warm = await team({ gdt: { VGK: tweet('2026-11-15T02:38:00Z') }, df: { VGK: chart('2026-11-15T02:36:00Z') } });
+    expect(warm.players['jack eichel']).toMatchObject({ pos: 'C', line: 1 });
+    expect(lineupRead({ source: warm.source, sourceMeta: warm.meta }, start)).toMatchObject({ verdict: 'settled', tone: 'ok', label: 'Daily Faceoff', note: 'updated 9:36 PM ET · via Jesse Granger · confirmed' });
+  });
+  test('ahead of NHL.com\'s projection', async () => {
+    const t = await team({ games: [{ gameId: 7, away: 'NSH', home: 'VGK', updated: '2026-11-14T22:00:00Z', rows: ['Golden Knights projected lineup', 'Jack Eichel -- Tomas Hertl -- Mitch Marner'] }], df: { VGK: chart('2026-11-14T19:00:00Z') } });
+    expect(t.source).toBe('dailyfaceoff');
+  });
+  test('a warm-up tweet stands over a chart older than the warm-up; a chart cut short is not the lineup', async () => {
+    expect((await team({ gdt: { VGK: tweet('2026-11-15T02:38:00Z') }, df: { VGK: chart('2026-11-14T19:00:00Z') } })).source).toBe('gamedaytweets');
+    expect(dfConfirmed({ ...chart('2026-11-15T02:36:00Z'), players: { a: {} } }, DATE, start)).toBe(false);
+    expect(dfConfirmed(chart('2026-11-14T19:00:00Z', DATE, { by: 'Projected' }), DATE, start)).toBe(false);
+  });
+  test('after the game: "Last Game" is the lines as played; a later day\'s chart never replaces the game\'s', () => {
+    expect(dfConfirmed(chart('2026-11-15T18:00:00Z', DATE, { lastGame: true }), DATE, start, true)).toBe(true);
+    const had = { VGK: chart('2026-11-15T02:36:00Z') };
+    expect(mergeDf(had, { VGK: chart('2026-11-15T17:00:00Z', '2026-11-15') }, DATE)).toEqual(had);
+    expect(mergeDf(had, { VGK: chart('2026-11-15T02:50:00Z') }, DATE).VGK.meta.at).toBe('2026-11-15T02:50:00Z');
+  });
+  test('the warm-up reads go on until the chart is in; the tweet counts where the page was not read', () => {
+    const gdt = { VGK: tweet('2026-11-15T02:38:00Z'), NSH: tweet('2026-11-15T02:30:00Z') };
+    expect(linesTimes(gdt, { VGK: chart('2026-11-14T19:00:00Z'), NSH: { error: '403' } })).toEqual({ VGK: '2026-11-14T19:00:00Z', NSH: '2026-11-15T02:30:00Z' });
+  });
+});
+
 describe('the rink\'s pill', () => {
   const side = { source: 'dailyfaceoff', sourceMeta: { dfAt: '2026-11-14T02:38:15.679Z', dfBy: 'Jesse Granger', dfUrl: 'https://x.com/p', capturedAt: '2026-11-14T20:00:00Z' }, carried: null };
   test('amber "Daily Faceoff", when it was set and whose report, projected; owed a better read', () => {
@@ -116,7 +156,7 @@ describe('the rink\'s pill', () => {
     expect(lineupVerdict({ source: 'dailyfaceoff', meta: {} }, null).verdict).toBe(VERDICT.dailyfaceoff);
     expect(r).toMatchObject({ verdict: 'daily-faceoff', tone: 'warn', label: 'Daily Faceoff', url: 'https://x.com/p' });
     expect(r.note).toBe('updated Nov 13, 9:38 PM ET · via Jesse Granger · projected');
-    expect(r.title).toMatch(/no beat-writer tweet and no NHL\.com projected lineup yet/);
+    expect(r.title).toMatch(/no newer lines yet/);
     expect(OWED.has(VERDICT.dailyfaceoff)).toBe(true);
   });
   test('the guess is still the guess', () => {

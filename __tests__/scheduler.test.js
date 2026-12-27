@@ -27,7 +27,7 @@ const { STATE_PATH, mergeStates } = require('../lib/scheduler');
 const freshScheduler = () => { let m; jest.isolateModules(() => { m = require('../lib/scheduler'); }); return m; };
 
 const job = (id) => jobById(id);
-const isWatch = u => /only=(lineups|accuracy|odds)$/.test(u);
+const isWatch = u => /only=(lineups|accuracy|odds)$/.test(u) || String(u).includes('only=settle');
 const iso = (s) => new Date(s);
 
 describe('the jobs’ clock, in Eastern time', () => {
@@ -255,6 +255,13 @@ describe('the runner', () => {
     expect(watchDue(w,iso('2026-12-20T13:00:00Z').getTime(),iso('2026-12-20T13:10:00Z'))).not.toBeNull();
   });
 
+  test('nhl-played: yesterday settled again late in the morning, once Daily Faceoff has the lines as played', () => {
+    const w = WATCHES.find((x) => x.id === 'nhl-played');
+    expect(watchDue(w, null, iso('2026-12-27T15:40:00Z'))).toBeNull();
+    expect(watchDue(w, null, iso('2026-12-27T15:50:00Z'))).toEqual({ date: '2026-12-27', path: '/api/nhl/data/refresh?date=2026-12-26&only=settle' });
+    expect(watchDue(w, iso('2026-12-27T15:50:00Z').getTime(), iso('2026-12-27T17:00:00Z'))).toBeNull();
+    expect(watchDue(w, null, iso('2026-12-27T20:01:00Z'))).toBeNull();
+  });
   test('the price gaps’ watch: every ten minutes from 9:30 AM ET, on the odds mode alone', () => {
     const w = WATCHES.find((x) => x.id === 'nhl-odds');
     expect(watchDue(w, null, iso('2026-12-26T14:29:00Z'))).toBeNull();

@@ -147,44 +147,6 @@ describe('position snapshot sources', () => {
   });
 });
 
-// Vincent, 2026-12-27: Washington's third line tweeted "Tuch-I.Protas-Leonard" put Tuch at LW3, a right wing for weeks.
-describe('a tweeted line with both wingers opposite their usual sides', () => {
-  const { usualWingSides } = require('../lib/nhl-data/positions');
-  const P = (name, pos, line, extra = {}) => ({ name, pos, line, ...extra });
-  const rep = (side, n) => Array(n).fill(side);
-  const now = { tuch: P('Tuch', 'LW', 3), protas: P('I. Protas', 'C', 3), leonard: P('Leonard', 'RW', 3), aho: P('Aho', 'LW', 1), c: P('C', 'C', 1), d: P('D', 'RW', 1) };
-  test('the two trade sides; other lines and the input are untouched', () => {
-    const r = usualWingSides(now, { tuch: [...rep('LW', 9), ...rep('RW', 10)], leonard: rep('LW', 8), aho: rep('LW', 8), d: rep('RW', 8) });
-    expect(r.kept).toBe(1);
-    expect(r.players.tuch).toMatchObject({ pos: 'RW', line: 3, sideKept: true });
-    expect(r.players.leonard).toMatchObject({ pos: 'LW', line: 3, sideKept: true });
-    expect(r.players.aho).toEqual(now.aho);
-    expect(now.tuch.pos).toBe('LW');
-  });
-  test('left as tweeted: one winger only, a mixed record, too few listings, no history', () => {
-    for (const h of [{ tuch: rep('RW', 12), leonard: rep('RW', 12) }, { tuch: [...rep('LW', 6), ...rep('RW', 6)], leonard: rep('LW', 12) }, { tuch: rep('RW', 12), leonard: rep('LW', 5) }, {}, null]) {
-      expect(usualWingSides(now, h)).toEqual({ players: now, kept: 0 });
-    }
-  });
-  test('the snapshot reads the sides off the past days\' lineups as written; the hover says so', async () => {
-    const DATE = '2026-12-26';
-    mockStored.clear();
-    mockStored.set(PLAYERS_PATH, { players: { 11: { id: 11, name: 'Alex Tuch', team: 'WSH', pos: 'RW' }, 12: { id: 12, name: 'Ilya Protas', team: 'WSH', pos: 'C' }, 13: { id: 13, name: 'Ryan Leonard', team: 'WSH', pos: 'RW' } } });
-    const line = (lw, rw) => ({ players: { [lw.toLowerCase()]: { name: lw, pos: 'LW', line: 3 }, 'ilya protas': { name: 'Ilya Protas', pos: 'C', line: 3 }, [rw.toLowerCase()]: { name: rw, pos: 'RW', line: 3 } } });
-    for (const d of ['15', '17', '19']) mockStored.set(`data/lineups/2026-12-${d}.json`, { games: [{ gameId: 1, rows: ['Capitals projected lineup', 'Ryan Leonard -- Ilya Protas -- Alex Tuch'] }], gdt: { WSH: line('Ryan Leonard', 'Alex Tuch') } });
-    const tweet = { ...line('Alex Tuch', 'Ryan Leonard'), meta: { handle: 'TomGulittiNHL', date: DATE, at: '2026-12-27T00:38:08Z' } };
-    // A projection of the day itself that splits the trio is no evidence either way.
-    mockStored.set(lastLineupPath('WSH'), { date: DATE, gameId: 21, source: 'lineup', players: { 'alex tuch': { name: 'Alex Tuch', id: 11, pos: 'RW', line: 1 }, 'ryan leonard': { name: 'Ryan Leonard', id: 13, pos: 'LW', line: 2 } } });
-    await snapshotPositions(DATE, [{ id: 21, away: 'CBJ', home: 'WSH', state: 'FUT', startTimeUTC: '2026-12-27T01:00:00Z' }], { date: DATE, games: [], gdt: { WSH: tweet } });
-    const wsh = mockStored.get(positionsPath(DATE)).games[21].teams.WSH;
-    expect(wsh.players['alex tuch']).toMatchObject({ pos: 'RW', line: 3 });
-    expect(wsh.players['ryan leonard']).toMatchObject({ pos: 'LW', line: 3 });
-    expect(wsh.meta.sidesKept).toBe(1);
-    const { lineupRead } = require('../lib/nhl-data/lineup-read');
-    expect(lineupRead({ source: wsh.source, sourceMeta: wsh.meta, carried: null }, '2026-12-27T01:00:00Z').title).toMatch(/usually listed on/);
-  });
-});
-
 // Vincent, 2026-11-14: Edmonton's rink before EDM @ TOR — Kapanen LW2, Hyman C2, nobody at RW2, no Nugent-Hopkins.
 describe('Edmonton, 2026-11-14: a nickname, a misspelt name and a line read short', () => {
   const { keepKnownSlots } = require('../lib/nhl-data/positions');

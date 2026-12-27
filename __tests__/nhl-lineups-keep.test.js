@@ -109,16 +109,15 @@ describe('the lineup read keeps what it cannot re-read', () => {
     expect(g.reread.slug).toBe(CLUB_STORY.slug);
   });
 
-  test('Daily Faceoff is asked per team: for the team the stored rows do not name', async () => {
-    // Rows stored before the club story was read as no lineup name no team: both teams are asked.
+  test('Daily Faceoff is asked for every team being read, whatever else names its lines (2026-12-27)', async () => {
     mockFiles.set(PATH, JSON.stringify({ date: DATE, games: [{ gameId: 2026020220, away: 'EDM', home: 'NYI', slug: CLUB_STORY.slug, rows: lineupRows(CLUB_PREVIEW_MD) }], gdt: {} }));
     await ingestLineups(DATE);
     expect(mockDfAsked).toEqual([['EDM', 'NYI']]);
-    // A preview naming the Oilers alone: the Islanders still fall back.
+    // A preview naming the Oilers: still both.
     mockFiles.clear(); mockDfAsked.length = 0;
     mockPreview = { slug: 's', updated: '2026-10-31T12:00:00Z', markdown: '**Oilers projected lineup**\n\nVasily Podkolzin -- Connor McDavid -- Leon Draisaitl' };
     await ingestLineups(DATE);
-    expect(mockDfAsked).toEqual([['NYI']]);
+    expect(mockDfAsked).toEqual([['EDM', 'NYI']]);
   });
 
   test('a page post that lands while a lineup read is fetching survives the read', async () => {
