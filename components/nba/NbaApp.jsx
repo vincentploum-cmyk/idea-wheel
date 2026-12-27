@@ -15,6 +15,7 @@ import NbaBigGames from './NbaBigGames';
 import NbaOutBoosts from './NbaOutBoosts';
 import NbaWithout from './NbaWithout';
 import { labelOf as nbaLabelOf } from '@/lib/nba/markets';
+import { pullPropfinder } from '@/lib/picks/pull-client';
 import { teamLogo as nbaLogo } from '@/lib/nba/teams';
 import { NbaGames, NbaStatList, useNbaShuffles } from './NbaGames';
 
@@ -108,9 +109,7 @@ export default function NbaApp({ email }) {
     const pulled = date;
     setPull({ busy: true, msg: '' });
     try {
-      const res = await fetch(`/api/nba/refresh?only=propfinder&date=${pulled}&force=1`, { method: 'POST', cache: 'no-store' });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`);
+      const j = await pullPropfinder('/api/nba', `date=${pulled}`);
       const p = j.propfinder || {};
       const src = named('PropFinder', pulled);
       setPull({ busy: false, msg: p.ok ? `${src}: ${p.players} players, ${p.withProps} with lines, ${p.defenseTeams} defenses, ${p.depthCharts ?? 0} depth charts.` : `${src}: ${p.skipped || p.error || 'not pulled'}` });

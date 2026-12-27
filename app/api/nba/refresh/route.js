@@ -2,16 +2,32 @@ import { authorize, DATE_RE } from '@/lib/nhl-data/util';
 import { resolveSlate, ensureSchedule, ensureInjuries, ensureLineups, lineupsLive, pullPropfinderSlate, publicRefreshAllowed, relearnCalibration, logExperiments, logClv, ensureNightPositions } from '@/lib/nba/store';
 import { addDays } from '@/lib/nhl-data/util';
 import { scheduledSlotDone } from '@/lib/scheduler';
+import { pullJobs } from '@/lib/picks/pull-job';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 const PUBLIC_MIN_GAP_MS = 15 * 60 * 1000;
+const jobs = pullJobs();
+
+/** The date's PropFinder pull and the logs read off its board: { propfinder, experiments?, clv? }. */
+async function pullNight(slate, { force }) {
+  const out = { propfinder: await pullPropfinderSlate(slate, { force }) };
+  // The experiments' pre-game log (lib/model-flags.js): the new pull's board, read before each game's tip. A failure is
+  // reported here and never fails the pull.
+  if (out.propfinder?.ok && !out.propfinder.skipped) {
+    try { out.experiments = await logExperiments(slate); } catch (err) { console.warn('[nba] experiments log failed:', err.message); out.experiments = { error: err.message }; }
+    // The closing-line log (lib/picks/clv.js): the pull's market reads and best bets, the last before each tip its close.
+    try { out.clv = await logClv(slate); } catch (err) { console.warn('[nba] closing-line log failed:', err.message); out.clv = { error: err.message }; }
+  }
+  return out;
+}
 
 // ?date=YYYY-MM-DD&only=schedule (ESPN: the date's games, scores and the finished games' box scores)
 // | propfinder (the date's players, lines and defenses) | lineups (RotoWire's starting lineups, admin) | (default) both. Called by the admin UI and the
-// scheduled workflow; anonymous calls only refresh the public ESPN data, one per 15 minutes.
+// scheduled workflow; `only=propfinder&background=1` (the page's buttons) answers at once and `only=pull-status` says how
+// that pull stands ({ job }, null when none is known: the server restarted); anonymous calls only refresh the public ESPN data, one per 15 minutes.
 async function handle(request) {
   const url = new URL(request.url);
   const auth = await authorize(request, { allowToken: true });
@@ -23,7 +39,7 @@ async function handle(request) {
   const job = url.searchParams.get('job');
   if (job) { const done = await scheduledSlotDone(job); if (done) return Response.json({ ok: true, skipped: done.running ? `the server's scheduler is running ${job} for ${done.date} since ${done.startedAt}` : `the server's scheduler ran ${job} for ${done.date} at ${done.finishedAt}` }, { headers: { 'Cache-Control': 'no-store' } }); }
   if (!auth.ok) {
-    if (only === 'propfinder') return auth.response;
+    if (only === 'propfinder' || only === 'pull-status') return auth.response;
     const gate = await publicRefreshAllowed(PUBLIC_MIN_GAP_MS);
     if (!gate.ok) return Response.json({ skipped: true, reason: 'throttled', lastRun: gate.lastRun }, { status: 429 });
   }
@@ -51,6 +67,16 @@ async function handle(request) {
     }
     const slate = await resolveSlate({ date });
     const out = { slate };
+    if (only === 'pull-status') {
+      if (!auth.ok) return auth.response;
+      const j = jobs.get(slate.date);
+      return Response.json({ ok: true, job: j && { startedAt: j.startedAt, finishedAt: j.finishedAt, running: j.running, error: j.error, result: j.result } }, { headers: { 'Cache-Control': 'no-store' } });
+    }
+    if (only === 'propfinder' && url.searchParams.get('background') === '1') {
+      const force = url.searchParams.get('force') === '1';
+      const j = jobs.start(slate.date, async () => ({ ok: true, slate, ...await pullNight(slate, { force }) }));
+      return Response.json({ ok: true, started: true, startedAt: j.startedAt, slate }, { headers: { 'Cache-Control': 'no-store' } });
+    }
     // `only=lineups` (admin): RotoWire's starting lineups read now, nothing else (Vincent, 2026-11-13: "a button to pull the
     // rotowire nba lineups", beside Pull PropFinder). RotoWire lists tonight alone, so another date, or a night whose games
     // have all started, reads nothing (`lineupsLive` in lib/nba/store.js).
@@ -81,14 +107,7 @@ async function handle(request) {
       }
     }
     if (auth.ok && only !== 'schedule') {
-      out.propfinder = await pullPropfinderSlate(slate, { force: url.searchParams.get('force') === '1' });
-      // The experiments' pre-game log (lib/model-flags.js): the new pull's board, read before each game's tip. A failure is
-      // reported here and never fails the pull.
-      if (out.propfinder?.ok && !out.propfinder.skipped) {
-        try { out.experiments = await logExperiments(slate); } catch (err) { console.warn('[nba] experiments log failed:', err.message); out.experiments = { error: err.message }; }
-        // The closing-line log (lib/picks/clv.js): the pull's market reads and best bets, the last before each tip its close.
-        try { out.clv = await logClv(slate); } catch (err) { console.warn('[nba] closing-line log failed:', err.message); out.clv = { error: err.message }; }
-      }
+      Object.assign(out, await pullNight(slate, { force: url.searchParams.get('force') === '1' }));
     }
     return Response.json({ ok: true, ...out }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
