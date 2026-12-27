@@ -170,6 +170,11 @@ describe('the NHL builders are kept per store state', () => {
     expect(plays.goals.map((p) => [p.name, p.market, p.prob, p.runProb])).toEqual([['Zach Hyman', '1+ G', 0.26, 0.3], ['Connor McDavid', '1+ G', 0.3, 0.61]]);
     expect(plays.goals[1].board).toEqual({ calibrated: 'board', source: 'model' });
     expect(out.top.shots[0].model.p1g).toBe(0.3);
+    // On the rink but off the run (Brady Tkachuk, 2026-12-26): the board's read is printed and can be a play.
+    const brady = slateWithBoardReads(slate, { ...reads, [modelKey('EDM', 'Scratch Guy')]: { id: 3, lamS: 3.6, lamG: 0.36, p2: 0.85, p3: 0.62, p4: 0.42, p5: 0.25, p1g: 0.3, p2g: 0.05, calibrated: 'board', source: 'model' } });
+    expect(brady.boardReads).toEqual({ skaters: 3 });
+    expect(brady.games[0].sides[0].skaters[2].model).toMatchObject({ sog: 3.6, p3s: 0.62, run: null });
+    expect(brady.games[0].sides[0].plays.shots.map((p) => p.name)).toContain('Scratch Guy');
     // The slate itself is untouched, and comes back as it is without reads.
     expect(mcdavid.model.p1g).toBe(0.61);
     expect(slateWithBoardReads(slate, null)).toBe(slate);

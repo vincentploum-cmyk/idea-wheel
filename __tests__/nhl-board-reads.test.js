@@ -98,7 +98,9 @@ describe('the Model tab’s rows and the rink’s chips print the board’s read
     expect(m).toMatchObject({ sog: 3.4, g: 0.36, p2s: 0.83, p3s: 0.52, p4s: 0.3, p1g: 0.3, gateOpen: true, attack: 54, line: 1, board: { calibrated: 'board', source: 'model' } });
     expect(m.run).toEqual({ sog: 3.4, g: 0.94, p2s: 0.85, p3s: 0.66, p4s: 0.44, p5s: 0.26, p1g: 0.61, p2g: 0.24 });
     expect(withBoardModel(m, reads['EDM|connor mcdavid']).run).toEqual(m.run);
-    expect(withBoardModel(null, reads['EDM|connor mcdavid'])).toBeNull();
+    // A skater the run has no row for carries the board's figures alone; without a shots read he stays without.
+    expect(withBoardModel(null, reads['EDM|connor mcdavid'])).toMatchObject({ sog: 3.4, g: 0.36, p3s: 0.52, p4s: 0.3, p1g: 0.3, board: { source: 'model' }, run: null });
+    expect(withBoardModel(null, { tags: {} })).toBeNull();
     expect(withBoardModel(model, null)).toBe(model);
   });
 });

@@ -1485,6 +1485,16 @@
   shots -0.22; the last blend put 0.03 and 0.11 on the price); 32 stored stats together over the read (3+ 467.2 -> 469.8, goals 407.5 ->
   408.9, both worse); forwards' shots over attempts on top of the aim term (3+ gain 0.55, 95% -0.23 to 1.36); a wider 4+ / 5+ tail for
   first-pair defensemen (4+ gain 0.36, -0.43 to 1.29; the morning flag on them is real in December, not in November): recheck.
+- **A skater on the rink but off the run prints the board's read** (Vincent, 2026-12-27: "Brady was listed correctly on the rink, our
+  model didn't flag him"): `slateWithBoardReads` threw the read away when he had no run row, so his chip fell back to the matchup read
+  and he could not be a play (Brady Tkachuk, 2026-12-26, off the runs from 5:51 PM ET; five skaters on 2026-12-27). `withBoardModel` now
+  builds his figures from the read (`run` null; `sidePlays` reads his missing gate as open).
+- **Matchup reads tested again and left out** (2026-12-27, on top of the shipped read, 17,884 skater-games Oct 10 - Dec 26, each half
+  fitted on the other and walked forward by week): head to head (this season, both seasons, 3+ in every meeting), the opponent's shots and
+  goals over the read by team, position, slot, line and shooter volume (L5 / L10 / season), at the venue, its top-four D missing, its
+  back-to-back. Best z 0.65. The read without its opponent terms was 0.93x / 1.07x at the toughest / softest fifth, 1.02x / 1.00x with them.
+- **Four weeks of shots calls** (Nov 29 - Dec 26, 6,160 graded): 315 at 50%+ for 3+, 57.7% said, 58.1% landed; 21 took none (17.9
+  expected), 15 of them on 2 to 5 attempts. A skater's miss over the first two weeks says nothing about the next two (r 0.02).
 - **The card's shots pick** (Vincent, 2026-12-12: "mark the one in green that is the most likely for shots … as a pick
   to take? Above 60%? What do we see, lands the most?"; `shotPickKey` / `SHOT_PICK_MIN` = 0.6 in `player-odds.js`,
   `.nhlx-pc-odd.is-pick`): the highest shots height whose chance is 60%+ is washed green, none below. Graded on the
