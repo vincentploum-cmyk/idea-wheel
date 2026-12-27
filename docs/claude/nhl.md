@@ -1501,6 +1501,15 @@
   team attempts gained 9.2 walked forward (z 2.5) but cost the top 20 a night (3+ 54.8% -> 53.6%): not shipped.
 - **Four weeks of shots calls** (Nov 29 - Dec 26, 6,160 graded): 315 at 50%+ for 3+, 57.7% said, 58.1% landed; 21 took none (17.9
   expected), 15 of them on 2 to 5 attempts. A skater's miss over the first two weeks says nothing about the next two (r 0.02).
+- **Why Dec 26 was missed, and ice time** (Vincent, 2026-12-27: "Analyze WHY we missed players by looking at pregame data"; "if it is ice time,
+  we should be able to predict it"). Leak-free replay, 14,253 skater-games, walked forward by week. Knowing each skater's *actual* minutes takes the
+  top 8 a night for 3+ shots only from 61.6% to 63%; a minutes forecast (last game, L3, L5, season, line) misses a forward by 1.7 minutes
+  and adds nothing to the shots read. What moved on the night was attempts a minute (Meier 0.36 -> 0.06, Verhaeghe 0.28 -> 0.53). L5 attempts,
+  L3 attempts, L5 shots, L5 chances, attempts a shot: none improves the read (best z 1.0). Goals: L5 goals, chances, high danger, form x matchup,
+  more matchup weight: none (best z 0.7); taking the matchup out worsens both (goals z -3.0, shots z -3.5).
+  **Watch**: defensemen with L5 attempts 1.25x+ their season and 4+ a game shot 1.17x the read from Nov 23 to 29, 0.98x the next week, then 1.32x / 1.35x / 1.25x
+  in the three weeks from Dec 7, but under it before Nov 23; walk-forward +0.7 only, so not shipped. PropFinder's Zone Matchups and Volume Trends
+  are stored and not read by the board; the zone page had Tkachuk 1.5, Perfetti 0, Stamkos 14 of 100 and Eriksson Ek 79, Meier 64 that night.
 - **The card's shots pick** (Vincent, 2026-12-12: "mark the one in green that is the most likely for shots … as a pick
   to take? Above 60%? What do we see, lands the most?"; `shotPickKey` / `SHOT_PICK_MIN` = 0.6 in `player-odds.js`,
   `.nhlx-pc-odd.is-pick`): the highest shots height whose chance is 60%+ is washed green, none below. Graded on the
