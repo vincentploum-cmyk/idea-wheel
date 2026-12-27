@@ -24,7 +24,7 @@ Live (`GET /api/nfl/leans`, logged before kickoff, weeks 14-16): 576 lines, 44.8
 
 ## Every page beside the price
 
-No page improves on the price past chance (about 60 tests; the largest |z| among the untested pages is 0.8).
+No page improves on the price past chance (about 60 tests, so a few near |z| 2 are expected; the never-graded pages reach 1.6 at most).
 
 | Never graded before | Result (Brier gain x 1e-4, z of the weight, weeks better) |
 | --- | --- |
