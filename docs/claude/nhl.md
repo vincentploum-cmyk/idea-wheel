@@ -1465,6 +1465,16 @@
   says 1.83 and 3+ 28.0% against 29.7% landed; a last-five factor on it gained 0.04 per 1,000 at best at 3+ (worse on the first half,
   better on the second), nothing on goals. Defensemen with one ran over the read (361: 1.85 against 1.59) mostly in the second
   half (2.07 / 1.65; first half 1.59 / 1.51): watch, not fitted.
+- **Every dressed skater has a read** (Vincent, 2026-12-27: "I'm asking you to increase the accuracy"): 641 of 13,860 skater-games
+  since Nov 1 had none though the skater had five games. `computePicks` kept only the run's skaters, and the run lost those PropFinder
+  spells otherwise (Joshua Norris, Thomas Novak, Max Shabanov) or lacks. With both board weights at 1 the run is in no shots or goals
+  number, so a lineup skater without a run row takes the study's read, unless the injury report has him Out / IR. Replayed on 614 of them:
+  3+ 92 landed, 89 expected; goals 72 / 73. The Model tab and the scorecard still hold the run's skaters only. A one-sided dash
+  beside a spaced one splits ("B. Tkachuk- Barkov - Reinhart" read as one man, `splitNames`).
+- **Tested the same day and left out** (Nov 1 - Dec 26, walked forward): the book's price blended into the board (goals -0.10 per 1,000,
+  shots -0.22; the last blend put 0.03 and 0.11 on the price); 32 stored stats together over the read (3+ 467.2 -> 469.8, goals 407.5 ->
+  408.9, both worse); forwards' shots over attempts on top of the aim term (3+ gain 0.55, 95% -0.23 to 1.36); a wider 4+ / 5+ tail for
+  first-pair defensemen (4+ gain 0.36, -0.43 to 1.29; the morning flag on them is real in December, not in November): recheck.
 - **The card's shots pick** (Vincent, 2026-12-12: "mark the one in green that is the most likely for shots … as a pick
   to take? Above 60%? What do we see, lands the most?"; `shotPickKey` / `SHOT_PICK_MIN` = 0.6 in `player-odds.js`,
   `.nhlx-pc-odd.is-pick`): the highest shots height whose chance is 60%+ is washed green, none below. Graded on the
