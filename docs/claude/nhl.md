@@ -1276,14 +1276,18 @@
   goalie read. `meta.reportedOut` names who was taken off, the rink says it, and the workbook writes a `—` in the spot so
   the model's parser keeps his line or pair mates. The report is read again with every lineup read (`refreshInjuries`, at
   most every 20 minutes), the 9:17 AM pull being older than the day's scratches. `__tests__/nhl-reported-out.test.js`.
-  **An unchanged line listed the other way round keeps its sides** (`keepWingSides` in `positions.js`, applied in
-  `snapshotPositions` before the last-lineup fill, `meta.sidesKept` and a sentence on the pill's hover; Vincent,
-  2026-11-14: "I now after the game see svechnikov as lw1"): Carolina's first line is "Carrier - Aho - Svechnikov" to two
-  of its writers and "Svechnikov - Aho - Carrier" to the third, so the warm-up tweet (12:38 PM ET for a 1 PM game) moved
-  Svechnikov from RW1 to LW1 on a line that had not changed; Daily Faceoff, on the same tweet, kept him at RW and the NHL
-  lists him there. On the season's tweeted lineups an unchanged trio comes back mirrored 34 times of 988 (3.4%). The
-  rule: the same centre between the same two wingers as the team's last known lineup, sides swapped → the sides on file
-  stand (a new linemate, a new centre or a carried slot is a real change and is left alone).
+  **A tweeted line listed the other way round** (`usualWingSides` in `positions.js`, applied in `snapshotPositions` to tweeted
+  lines only and to a tweet read again at the stamp, `rereadSnapshot`; `meta.sidesKept`, a sentence on the pill's hover; Vincent,
+  2026-12-27, of WSH vs CBJ: "Tuch-I.Protas-Leonard" put Tuch at LW3, a right wing for weeks). Both wingers opposite the side they
+  are usually listed on (`WING_USUAL`: 3 in 4 of the last 12 listings, 6 at least) → they trade sides. The listings are the tweets,
+  NHL.com's and Daily Faceoff's lineups of the 30 days before, as written (`wingHistory`, kept in memory per day, an hour), never a
+  settled side, so a real move is followed. The post-game read captures again with the same rule.
+  It replaced `keepWingSides` (2026-11-14, "the same trio keeps its last sides"), which made one flipped listing stick: it moved 37
+  tweeted lines from 2026-11-15 to 12-26, and where the pair's later listings settle it was right 3 times and wrong 12 (it ended up
+  holding Svechnikov at LW1, the case it was made for), and it missed Tuch because NHL.com's projection of the afternoon, which split
+  the trio, had become the "last lineup". Replayed on the season's 3,599 tweeted lines: the new rule moves 36, 15 right and 6 wrong by
+  later listings, 19 and 7 by NHL.com's lineup of the day. Tried and worse: the last listing (26 / 61), a vote on the pair's own
+  listings (19 / 14), one winger enough (53 / 200 by NHL.com). `__tests__/nhl-snapshot.test.js`.
   **A name the roster does not hold as written, and a line read short** (Vincent, 2026-11-14, of Edmonton's rink before
   EDM @ TOR: Kapanen LW2, Hyman C2, nobody at RW2, no Nugent-Hopkins, the line on the ice Kapanen - Nugent-Hopkins -
   Hyman): `rosterMatcher` in `gamedaytweets.js` now reads a nickname of initials ("RNH": three or four capitals that are
