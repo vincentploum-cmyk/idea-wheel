@@ -52,6 +52,14 @@ rows per side, thirty-two times a night). Now (3 s cold, 0 ms after):
   night's pull is read two at a time, cut to its positions and not cached (`positionsOfNight`, `readJson(…, { keep: false })`),
   a finished slate's pull is not kept by the grading (`gradeSlate`), and `jsonCache` holds at most 300 MB of JSON text
   (`JSON_BUDGET` in `lib/nhl-store.js`) beside its 1000 entries. Read any file of megabytes in a loop with `keep: false`.
+- **A gzipped write clears the cache before and after the upload** (2026-12-27: Vincent's manual NBA pull "not working"): `writeJson`
+  cleared it only before, so a page reading during the upload put the old pull back and the board showed it for up to ten
+  minutes. `__tests__/nhl-store-cache.test.js`.
+- **The page's NBA PropFinder pull runs in the background** (2026-12-27): `POST /api/nba/refresh?only=propfinder&background=1`
+  answers at once, `only=pull-status` says how it stands (`lib/picks/pull-job.js`, one job a night in memory, a second press
+  joins it), and both buttons ask every 4 s (`lib/picks/pull-client.js`): 8 games took 63-68 s and the gateway cuts a request
+  at 100 s. The scheduler's and the workflow's calls still wait for the pull. The NFL's route does not read `background`
+  and answers with the finished pull (89 s on 2026-12-26). `__tests__/nba-background-pull.test.js`.
 - `lib/fetch-json.js` (`fetchJson`): a page's read that tries again for about half a minute when the answer is not JSON or the
   connection drops (a restart), then says so in plain words; the site's own JSON errors come back at once. The NBA player
   card uses it.

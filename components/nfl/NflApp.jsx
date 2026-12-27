@@ -10,7 +10,6 @@ import { useHashTab } from '@/components/site/hash-tab';
 import { weekLabel, shiftWeek } from '@/lib/nfl/week';
 import { NflMatchups, NflList, NflBigGames, NflTightEnds } from './NflBoards';
 import NflSources from './NflSources';
-import NflLeans from './NflLeans';
 import { BoardMispriced } from '@/components/picks/Mispriced';
 import { nflMispricedRows, NFL_MISPRICED_SKIP } from '@/lib/nfl/mispriced';
 import { labelOf as nflLabelOf } from '@/lib/nfl/markets';
@@ -28,10 +27,10 @@ const fmtDay = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { wee
 // Vincent, 2026-11-01: "way too complicated … I just need a simple list of games and per game, players listed with their
 // ladders": the games first, the same lists across the week, the data sources last. The Best plays board (EV, juice, the
 // floors) and the shuffle are off the NFL page; their routes and components stay.
-// The tabs as pills, a sportsbook's games page the form (Vincent, the same day).
+// The tabs as pills, a sportsbook's games page the form (Vincent, the same day). The Lean tab (NflLeans.jsx) is hidden since
+// 2026-12-27: 44.8% of 576 lines landed live. Its rows are still logged and graded (GET /api/nfl/leans).
 const TABS = [
   ['matchups', 'Games'],
-  ['lean', 'Lean'],
   ['mispriced', 'Mispriced'],
   ['tds', 'TDs'],
   ['passing', 'Pass Yards'],
@@ -41,7 +40,7 @@ const TABS = [
   ['big', 'Big games'],
   ['sources', 'Data sources'],
 ];
-const LIST_TABS = [['matchups', null], ['lean', 'lean'], ['mispriced', 'mispriced'], ['tds', 'td'], ['passing', 'passing'], ['receiving', 'receiving'], ['rushing', 'rushing'], ['te', 'te'], ['big', 'big']];
+const LIST_TABS = [['matchups', null], ['mispriced', 'mispriced'], ['tds', 'td'], ['passing', 'passing'], ['receiving', 'receiving'], ['rushing', 'rushing'], ['te', 'te'], ['big', 'big']];
 const TAB_KEYS = TABS.map(([key]) => key);
 // Historical priced-board results describe the old engine, not the new projection source.
 const NFL_MISPRICED_RECORD = [
@@ -173,7 +172,7 @@ export default function NflApp({ email }) {
                 {head()}
                 {injNote()}
                 {err ? <div className="nhlx-alert">{err}</div> : null}
-                {mounted(key) ? (board ? (kind === 'lean' ? <NflLeans board={board} /> : kind === 'mispriced' ? <BoardMispriced board={board} labelOf={nflLabelOf} logoOf={teamLogo} record={NFL_MISPRICED_RECORD} yesLabel="TD scorer" skip={NFL_MISPRICED_SKIP} rowBuilder={nflMispricedRows} gameFilter forecastSources={!!board.projections?.constants?.FORECAST_V2} /> : kind === 'big' ? <NflBigGames board={board} /> : kind === 'te' ? <NflTightEnds board={board} /> : kind ? <NflList board={board} kind={kind} /> : <NflMatchups board={board} />) : !err ? <div className="nhlx-empty">Loading the week…</div> : null) : null}
+                {mounted(key) ? (board ? (kind === 'mispriced' ? <BoardMispriced board={board} labelOf={nflLabelOf} logoOf={teamLogo} record={NFL_MISPRICED_RECORD} yesLabel="TD scorer" skip={NFL_MISPRICED_SKIP} rowBuilder={nflMispricedRows} gameFilter forecastSources={!!board.projections?.constants?.FORECAST_V2} /> : kind === 'big' ? <NflBigGames board={board} /> : kind === 'te' ? <NflTightEnds board={board} /> : kind ? <NflList board={board} kind={kind} /> : <NflMatchups board={board} />) : !err ? <div className="nhlx-empty">Loading the week…</div> : null) : null}
               </section>
             </div>
           </section>

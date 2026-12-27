@@ -245,6 +245,21 @@ describe('run storage caches', () => {
     expect(calls.download).toBe(0);
   });
 
+  test.each([[true], [false]])('a read during an upload never leaves the old file in the cache (gzip %s)', async (gzip) => {
+    const path = `nba/2026-12-27/pull-${gzip}.json`;
+    files.set(path, '{"at":"first"}');
+    const upload = store.upload;
+    let release; const held = new Promise((done) => { release = done; });
+    store.upload = async () => { await held; files.set(path, '{"at":"second"}'); return { data: { path }, error: null }; };
+    try {
+      const writing = nhlStore.writeJson(path, { at: 'second' }, { gzip });
+      expect(await nhlStore.readJson(path)).toEqual({ at: 'first' }); // an open board reads while the upload is under way
+      release();
+      await writing;
+      expect(await nhlStore.readJson(path)).toEqual({ at: 'second' });
+    } finally { store.upload = upload; }
+  });
+
   test('expired entries are swept out of the JSON cache, not kept until a thousand newer ones push them out', async () => {
     files.set('data/old.json', '{"old":true}');
     await nhlStore.readJson('data/old.json');

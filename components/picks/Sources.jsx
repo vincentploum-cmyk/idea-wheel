@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { pullPropfinder } from '@/lib/picks/pull-client';
 
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—');
 
@@ -72,7 +73,7 @@ export default function Sources({ sport, onChange, stamp }) {
     // The answer names its slate when the page has moved on to another.
     const src = () => `${only === 'propfinder' ? 'PropFinder' : 'Schedule'}${cur.current === query ? '' : ` (${label})`}`;
     try {
-      const j = await api(`${base}/refresh?only=${only}&${query}&force=1`, { method: 'POST' });
+      const j = only === 'propfinder' ? await pullPropfinder(base, query) : await api(`${base}/refresh?only=${only}&${query}&force=1`, { method: 'POST' });
       if (only === 'propfinder') {
         const p = j.propfinder || {};
         setMsg(p.ok ? `${src()}: ${p.players} players (${p.withProps} with lines, ${p.withGames} with logs), ${p.defenseTeams} defenses${p.missingTeams?.length ? `, no team row for ${p.missingTeams.join(', ')}` : ''}${p.fieldsSeen?.unread?.length ? ` · unread game fields: ${p.fieldsSeen.unread.join(', ')}` : ''}` : `${src()}: ${p.skipped || p.error || 'not pulled'}`);

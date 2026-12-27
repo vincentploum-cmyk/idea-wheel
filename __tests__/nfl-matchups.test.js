@@ -66,8 +66,9 @@ describe('NFL matchup pages: the factors (hand-set, capped)', () => {
     expect(f('rec_yds', 'WR', 'p-zone', 'LAR')).toBeLessThan(f('rec_yds', 'WR', 'p-zone', 'SEA'));
     expect(f('rush_yds', 'RB', 'p-back', 'SEA')).toBeGreaterThan(1);
     expect(f('rush_yds', 'RB', 'p-back2', 'LAR')).toBeLessThan(1);
-    expect(f('pass_yds', 'QB', null, 'SEA')).toBeGreaterThan(1);
-    expect(f('pass_yds', 'QB', null, 'LAR')).toBeLessThan(1);
+    // Passing reads no page since 2026-12-27; the weight put back moves it again.
+    for (const opp of ['SEA', 'LAR']) expect(matchupFactor(d, { market: 'pass_yds', pos: 'QB', opp })).toBeNull();
+    expect(matchupFactor(d, { market: 'pass_yds', pos: 'QB', opp: 'SEA' }, { ...WEIGHTS, passEpa: 0.6 }).factor).toBeGreaterThan(1);
     expect(f('td', 'RB', null, 'SEA')).toBeGreaterThan(1);
     expect(f('td', 'RB', null, 'LAR')).toBeLessThan(1);
   });
