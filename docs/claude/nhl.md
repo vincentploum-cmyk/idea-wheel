@@ -1501,6 +1501,11 @@
   team attempts gained 9.2 walked forward (z 2.5) but cost the top 20 a night (3+ 54.8% -> 53.6%): not shipped.
 - **Four weeks of shots calls** (Nov 29 - Dec 26, 6,160 graded): 315 at 50%+ for 3+, 57.7% said, 58.1% landed; 21 took none (17.9
   expected), 15 of them on 2 to 5 attempts. A skater's miss over the first two weeks says nothing about the next two (r 0.02).
+- **Which window: L5 or L10** (Vincent, 2026-12-27: "Is last 5 really what we should be looking at or maybe l10?"). 7,786 skater-games, Nov 12 -
+  Dec 26, skater and opponent cell 20+ games in. Longer is better for both. A skater's own average alone, sorting who gets 3+ shots (AUC, late half): L5 0.694,
+  L10 0.713, L15 0.723, L20 0.729, season 0.733, our read 0.742; who scores, on goals: 0.598 / 0.630 / 0.640 / 0.651 / 0.665, our read 0.690
+  (same order in the early half). Attempts beat shots up to L15. What the opponent allows the position, on the shots read without matchup (attempts, walk-forward gain): L5 +4.3,
+  L10 +8.3, L15 +12.0, L20 +12.7, season +13.5; no window of goals allowed helps the goals read. No window added to the shipped read holds.
 - **Why Dec 26 was missed, and ice time** (Vincent, 2026-12-27: "Analyze WHY we missed players by looking at pregame data"; "if it is ice time,
   we should be able to predict it"). Leak-free replay, 14,253 skater-games, walked forward by week. Knowing each skater's *actual* minutes takes the
   top 8 a night for 3+ shots only from 61.6% to 63%; a minutes forecast (last game, L3, L5, season, line) misses a forward by 1.7 minutes
