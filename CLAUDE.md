@@ -85,6 +85,9 @@ under ~150 lines.
   Goal is to improve our accuracy"). Before changing or answering about the NHL model, read the morning's accuracy flags
   (`/api/nhl/data/store?path=data/scorecard/accuracy.json`, the History tab's Accuracy check). Check any flag on a second
   window, then bring the ones that hold to Vincent with a proposed fix, unasked.
+- **Answer Vincent player by player, by name** (Vincent, 2026-12-27: "Don't generalize ... going forward it will be: we said Brady would
+  score and he didn't"): the call, the chance, what he did and why, one skater a line. No group totals ("5 scored, we said 4") in an
+  answer; a study's group figures stay in the notes. He asks for a look at each skater's own games, not a rule for all of them.
 - Keep the model's math untouched when restyling; port logic changes from the local app into
   `components/nhl/model-core.js` (pipeline) and `NhlModel.jsx` (UI). Thirteen changes went the other way and must
   be ported into `App.jsx` (`node tools/port-model-core.mjs`): read "Porting model changes" at the end of
