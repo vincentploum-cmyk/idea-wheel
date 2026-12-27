@@ -1493,6 +1493,12 @@
   fitted on the other and walked forward by week): head to head (this season, both seasons, 3+ in every meeting), the opponent's shots and
   goals over the read by team, position, slot, line and shooter volume (L5 / L10 / season), at the venue, its top-four D missing, its
   back-to-back. Best z 0.65. The read without its opponent terms was 0.93x / 1.07x at the toughest / softest fifth, 1.02x / 1.00x with them.
+- **PropFinder's stored tables tested and left out** (Vincent, 2026-12-27: "Look closer at the propfinder's data"; this season, on the
+  shipped read). His rule (opponent 2+ goals a game to the position over its last 5, the skater 3+ goals in his last 5): 13 of 37
+  forwards scored, 35% against 33% said; without the streak 57 of 218, 26% against 23% (30% to Nov 14, 23% after). PropFinder's own L5
+  table is kept from 2026-12-07; before it, rebuilt from the box scores (r .94). 4,141 pairs of its columns mined on Oct 10 - Nov 14: the
+  best 200 landed x0.995 of the read on 3+ shots and x1.03 on goals after it. Attempts over shots (b 0.22) with a defenseman's recent share of
+  team attempts gained 9.2 walked forward (z 2.5) but cost the top 20 a night (3+ 54.8% -> 53.6%): not shipped.
 - **Four weeks of shots calls** (Nov 29 - Dec 26, 6,160 graded): 315 at 50%+ for 3+, 57.7% said, 58.1% landed; 21 took none (17.9
   expected), 15 of them on 2 to 5 attempts. A skater's miss over the first two weeks says nothing about the next two (r 0.02).
 - **The card's shots pick** (Vincent, 2026-12-12: "mark the one in green that is the most likely for shots … as a pick
