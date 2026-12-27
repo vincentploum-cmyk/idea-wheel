@@ -375,6 +375,12 @@
   receiving, rushing and passing on both halves; at ≥ +0.75 for the side 326 props landed 61% against 56% (+10%), mostly unders
   (74%, 132). **WR vs CB is pulled for the week already played** (`wrCbMatchups` asks `{week}` = the slate's), so it was never
   usable. Nothing changed: proposed a shadow log of the Tendencies lean and the WR vs CB week fixed.
+- **Every PropFinder page tested, and the Lean loses** (Vincent, 2026-12-27: "we need to use all propfinder data";
+  `docs/audits/2026-12-27-nfl-all-propfinder-pages.md`, `tools/audit/nfl_all_pages_rows.py`, `nfl_all_pages_fit.py`): every main
+  line of weeks 10–16, a feature a page: none improves on the price, all at once read worse. The Lean live: 576 lines, 44.8%
+  against 50.1% no-vig; its test was week 11 and PropFinder's hit-rate-sorted lists. **A past week's `/api/nfl/picks` leaks**
+  (its pull was taken after the games): grade on `GET /api/nfl/accuracy`. Nothing changed; proposed: the Lean off, the pages
+  off the passing yards.
 - **The shown plays over-say, and the price beats our chance** (Vincent, 2026-12-13: "run the board selection audit";
   `docs/audits/2026-12-13-nfl-board-selection.md`, `tools/audit/nfl-board-selection.mjs` on the scorecard's weeks 6–14 with
   `rows=1`): every play lands as said (25.0 / 24.7%), the 4,133 plays in the tables said 38.8% and landed 26.7% (stated 60–70%:
