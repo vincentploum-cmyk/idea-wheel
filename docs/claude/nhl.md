@@ -1189,8 +1189,11 @@
   line? My COLUMN: … Otherwise, nothing changes from last game." read as nothing, and the rink named @Benton_Mike's
   practice tweet of the day before). On every page post (`ingestGdtPages`, `settleGdtPages` → `gdtPictures`), the tweets
   newer than a slate team's newest text lines that carry a link and no lines (`imageCandidates`, three a team at most)
-  have their photos found through X's embed endpoint (`cdn.syndication.twimg.com/tweet-result?id=…&token=…`,
-  `tweetPhotos`; the page's status id is the writer's own tweet), read by tesseract (`readImageWords`: the cheat sheets'
+  have their photos found on X's own embed page (since 2026-12-27: the direct lookup, `cdn.syndication.twimg.com`, has answered
+  403 to every tweet; X serves it to its embed page alone, so its codes are not copied). The site answers a page post with
+  `photosWanted`, the runner opens those embeds in Chrome (`tools/x-photos.mjs`) and `tools/gdt-pages.sh` posts the pages again with
+  `photos: { tweetId: [url] }` (`sentPhotos`: pbs.twimg.com only). On the first seven asked: three had no photo, one was of the rink, UTA's and DET's
+  cards read whole, @amandacstein's handwritten note did not (the reader knows print only; `hand-lines.json`). Read by tesseract (`readImageWords`: the cheat sheets'
   `prepareColumn`, auto-inverted, about 2600 px across, `createReader({ psm: '11' })` for sparse tiles; about 3 s a card),
   and laid out against the roster (`parseLineupImage`, pure): surnames matched exactly or within an OCR misread
   (`similarity` ≥ 0.75, 0.7 from seven letters: "KRKKO" Kakko, "SAMOSKEVIGH"), a first name stacked over or before the
@@ -1465,6 +1468,16 @@
   says 1.83 and 3+ 28.0% against 29.7% landed; a last-five factor on it gained 0.04 per 1,000 at best at 3+ (worse on the first half,
   better on the second), nothing on goals. Defensemen with one ran over the read (361: 1.85 against 1.59) mostly in the second
   half (2.07 / 1.65; first half 1.59 / 1.51): watch, not fitted.
+- **Every dressed skater has a read** (Vincent, 2026-12-27: "I'm asking you to increase the accuracy"): 641 of 13,860 skater-games
+  since Nov 1 had none though the skater had five games. `computePicks` kept only the run's skaters, and the run lost those PropFinder
+  spells otherwise (Joshua Norris, Thomas Novak, Max Shabanov) or lacks. With both board weights at 1 the run is in no shots or goals
+  number, so a lineup skater without a run row takes the study's read, unless the injury report has him Out / IR. Replayed on 614 of them:
+  3+ 92 landed, 89 expected; goals 72 / 73. The Model tab and the scorecard still hold the run's skaters only. A one-sided dash
+  beside a spaced one splits ("B. Tkachuk- Barkov - Reinhart" read as one man, `splitNames`).
+- **Tested the same day and left out** (Nov 1 - Dec 26, walked forward): the book's price blended into the board (goals -0.10 per 1,000,
+  shots -0.22; the last blend put 0.03 and 0.11 on the price); 32 stored stats together over the read (3+ 467.2 -> 469.8, goals 407.5 ->
+  408.9, both worse); forwards' shots over attempts on top of the aim term (3+ gain 0.55, 95% -0.23 to 1.36); a wider 4+ / 5+ tail for
+  first-pair defensemen (4+ gain 0.36, -0.43 to 1.29; the morning flag on them is real in December, not in November): recheck.
 - **The card's shots pick** (Vincent, 2026-12-12: "mark the one in green that is the most likely for shots … as a pick
   to take? Above 60%? What do we see, lands the most?"; `shotPickKey` / `SHOT_PICK_MIN` = 0.6 in `player-odds.js`,
   `.nhlx-pc-odd.is-pick`): the highest shots height whose chance is 60%+ is washed green, none below. Graded on the

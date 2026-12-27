@@ -63,6 +63,27 @@ describe('the board reads the λ at the weights the calibration learned', () => 
   });
 });
 
+describe('a dressed skater the run has no row for (2026-12-27)', () => {
+  const board = (w, injury = null) => {
+    const sl = slate(); sl.modelRun = { id: 'run-1', createdAt: '2026-10-31T14:00:00Z' };
+    for (const sd of sl.games[0].sides) for (const p of sd.skaters) p.model = p.id === 101 ? null : { sog: 3.2, g: 0.4, p3s: 0.6, p4s: 0.4, p1g: 0.33 };
+    sl.games[0].sides[0].skaters[0].injury = injury;
+    const fits = { sog: {}, g: {} };
+    const cal = { games: 5000, weights: { w, wG: 1 }, learned: { at: 'x', stats: {} }, reads: { board: fits, study: fits } };
+    return computePicks(DATE, sl, rows, { withSkaters: true, spz, cal }).games[0].all;
+  };
+  test('keeps the study\'s read when the board is the study\'s alone', () => {
+    const all = board(1); const c = all.find((x) => x.id === 101);
+    const plain = computePicks(DATE, slate(), rows, { withSkaters: true, spz }).games[0].all.find((x) => x.id === 101);
+    expect(all).toHaveLength(12);
+    expect(c.lamS).toBeCloseTo(plain.lamS, 2); expect(c.lamG).toBeCloseTo(plain.lamG, 2);
+    expect(board(1, 'DTD').some((x) => x.id === 101)).toBe(true);
+  });
+  test('is left off when reported out, or when the board still leans on the run', () => {
+    for (const all of [board(1, 'Out'), board(1, 'IR'), board(0.5)]) expect(all.some((x) => x.id === 101)).toBe(false);
+  });
+});
+
 describe('the board reads the edge at the book’s lines', () => {
   test('a skater with lines on the slate carries the chance at the book’s mark and for a goal against the prices; the verdict rides on the payload', () => {
     const sl = slate();

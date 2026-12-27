@@ -1,6 +1,6 @@
 /** @jest-environment node */
 // NJD at BUF, 2026-12-26: a handwritten note in a photo, with prose bullets that change an older lineup.
-import { latestTeamLines, parseLineTweet } from '../lib/nhl-data/gamedaytweets';
+import { latestTeamLines, parseLineTweet, splitNames } from '../lib/nhl-data/gamedaytweets';
 import HAND from '../lib/nhl-data/hand-lines.json';
 
 const P = (pos, ...names) => names.map((name, i) => ({ id: pos.charCodeAt(0) * 1000 + i, name, pos }));
@@ -32,4 +32,9 @@ test('the note typed in stands ahead of the prose, slots and pairs in full', () 
 test('every typed entry is keyed by a tweet id and holds full lines', () => {
   for (const [id, e] of Object.entries(HAND)) { expect(id).toMatch(/^\d+$/); expect(e.lines).toHaveLength(7); }
   expect(parseLineTweet(HAND['2136878631087407522'].lines.join('\n'), NJD).forwards).toHaveLength(4);
+});
+
+test('a dash with a space on one side splits beside a spaced one (FLA, 2026-12-26); a hyphenated name stays whole', () => {
+  expect(splitNames('B. Tkachuk- Barkov - Reinhart')).toEqual(['B. Tkachuk', 'Barkov', 'Reinhart']);
+  expect(splitNames('Ekman-Larsson - Stecher')).toEqual(['Ekman-Larsson', 'Stecher']);
 });
