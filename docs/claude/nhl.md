@@ -1501,6 +1501,13 @@
   team attempts gained 9.2 walked forward (z 2.5) but cost the top 20 a night (3+ 54.8% -> 53.6%): not shipped.
 - **Four weeks of shots calls** (Nov 29 - Dec 26, 6,160 graded): 315 at 50%+ for 3+, 57.7% said, 58.1% landed; 21 took none (17.9
   expected), 15 of them on 2 to 5 attempts. A skater's miss over the first two weeks says nothing about the next two (r 0.02).
+- **Who to pick tonight** (Vincent, 2026-12-27: "How do I know who to pick now? Our website is not telling me shit"; "you are looking at price
+  where I ask you look at matchup and form"): the first thing on Best bets (`TonightPicks` in `PicksPanel.jsx`, `tonight` on the picks payload from
+  `lib/nhl-data/tonight-picks-pure.js`): the slate's five likeliest to score and five likeliest for 3+ shots, each with his last ten, the opponent's
+  last-ten rank at his position (chances allowed for goals, shots for shots, from the stored box scores) and his own games against opponents within
+  four places of it. No price, no odds, no flags. **The order is the board's chance alone, on purpose**: over 64 nights (Oct 19 - Dec 26) keeping only
+  names in form (5+ of 10) landed 62.0% for 3+ against 64.4% for as many off the top of the board, and form + matchup on goals 41.9% against 45.1%;
+  both are already in the number. Tests: `nhl-tonight-picks.test.jsx`.
 - **Which window: L5 or L10** (Vincent, 2026-12-27: "Is last 5 really what we should be looking at or maybe l10?"). 7,786 skater-games, Nov 12 -
   Dec 26, skater and opponent cell 20+ games in. Longer is better for both. A skater's own average alone, sorting who gets 3+ shots (AUC, late half): L5 0.694,
   L10 0.713, L15 0.723, L20 0.729, season 0.733, our read 0.742; who scores, on goals: 0.598 / 0.630 / 0.640 / 0.651 / 0.665, our read 0.690
