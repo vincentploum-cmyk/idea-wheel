@@ -247,7 +247,7 @@ function TonightTable({ rows, kind }) {
             {W.heights.map(([f, head]) => <th key={f} className={`is-num is-${f}`} title={CALL_TIPS[f]}>{head}</th>)}
             <th className="is-num is-form" title={`His last ten games: how many had ${S.min}+ ${W.unit}`}>Last 10</th>
             <th className="is-num" title={`Where the opponent ranks in ${W.allowed} allowed to his position over its last ten games, 1st = the most`}>Matchup</th>
-            <th className="is-num is-similar" title="His own games this season against opponents ranked within four places of tonight's">Similar</th>
+            <th className="is-num is-similar" title="His own games this season against the nine ranks nearest to tonight's opponent">Similar</th>
             {final ? <th className="is-num" title="What he did">Got</th> : null}
           </tr>
         </thead>

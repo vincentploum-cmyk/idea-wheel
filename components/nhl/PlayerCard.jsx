@@ -74,8 +74,18 @@ export function graphGames(p, span, venue) {
   return p.games.slice(-Number(span.slice(1)));
 }
 
+const nth = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
+const similarWhat = (market) => (market === 'shots' ? 'shots' : 'scoring chances');
+/** "4th to 12th": the ranks that count as similar. */
+export const similarRange = (s) => `${nth(s.band[0])} to ${nth(s.band[1])}`;
+
+/** The set of similar-defense games a market reads: shots allowed for shots, chances allowed for goals, points and assists. */
+export const similarFor = (p, market) => p?.similar?.[market === 'shots' ? 'shots' : ['goals', 'points', 'assists'].includes(market) ? 'goals' : ''] || null;
+/** The card's profile over those games alone: the graph, the average, the tiles and the splits table read it. */
+export const overSimilar = (p, sim) => (sim ? { ...p, stats: sim.stats, hits: sim.hits, periodHits: sim.periodHits, games: sim.games, h2hGames: sim.h2hGames } : p);
+
 function Card({ req, onClose }) {
-  const [p, setP] = useState(null);
+  const [full, setP] = useState(null);
   const [err, setErr] = useState('');
   const [market, setMarket] = useState('shots');
   // The line picked per market (PropFinder keeps one per tab).
@@ -84,6 +94,11 @@ function Card({ req, onClose }) {
   // (his form first; H2H is one tile away when he was opened from a slate).
   const [pickedSpan, setSpan] = useState('l5');
   const [showTotal, setShowTotal] = useState(false);
+  // "Similar defense": the card over his games this season against defenses like tonight's.
+  const [similarOn, setSimilarOn] = useState(false);
+  const sim = similarFor(full, market);
+  const similar = similarOn && sim?.games.length ? sim : null;
+  const p = useMemo(() => overSimilar(full, similar), [full, similar]);
   // The periods ticked on the Shots tab ('' = the whole game): the graph, the line, the average and the split tiles read
   // his shots in those periods. The line is its own: a period's shots sit far under a game's.
   const [periodSet, setPeriodSet] = useState('');
@@ -104,6 +119,7 @@ function Card({ req, onClose }) {
     if (req.opp) q.set('opp', req.opp);
     if (req.venue) q.set('venue', req.venue);
     if (req.date) q.set('date', req.date);
+    if (req.pos && req.line) q.set('pos', req.pos);
     fetch(`/api/nhl/data/player?${q}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))))
       .then((j) => { if (live) setP(j); })
@@ -171,7 +187,7 @@ function Card({ req, onClose }) {
               </div>
               <div className="nhlx-pc-stat">
                 <small>Avg TOI</small>
-                <b className="is-accent">{p.stats.season?.gp ? num(p.stats.season.toi, 1) : '—'}</b>
+                <b className="is-accent">{full.stats.season?.gp ? num(full.stats.season.toi, 1) : '—'}</b>
               </div>
               <div className="nhlx-pc-stat" title={expTitle}>
                 <small>Exp TOI</small>
@@ -205,19 +221,25 @@ function Card({ req, onClose }) {
                   </label>
                 </div>
 
-                {def[3] === 'sog' && (
+                {(def[3] === 'sog' || sim) && (
                   <div className="nhlx-pc-chips nhlx-pc-checks" role="group" aria-label="What the graph shows">
-                    {['1', '2', '3'].map((d) => (
+                    {sim ? (
+                      <label className={`nhlx-pc-check is-similar${sim.games.length ? '' : ' is-off'}`} title={`His games this season against teams that ranked ${similarRange(sim)} in ${similarWhat(market)} allowed to his position at the time, the nine nearest to ${sim.opp}`}>
+                        <input type="checkbox" checked={!!similar} disabled={!sim.games.length} onChange={(e) => { setSimilarOn(e.target.checked); setSpan(e.target.checked ? 'season' : 'l5'); }} /> Similar defense ({sim.games.length})
+                      </label>
+                    ) : null}
+                    {def[3] === 'sog' && ['1', '2', '3'].map((d) => (
                       <label key={d} className="nhlx-pc-check" title={`His shots on goal in period ${d}; tick more than one to add them up`}>
                         <input type="checkbox" aria-label={`Shots in period ${d}`} checked={periodSet.includes(d)} onChange={() => { setPeriodSet(togglePeriod(periodSet, d)); setShowTotal(false); }} /> P{d}
                       </label>
                     ))}
                     {/* The attempts are the whole game's, so the box and the periods' take turns. */}
-                    <label className="nhlx-pc-check">
+                    {def[3] === 'sog' && <label className="nhlx-pc-check">
                       <input type="checkbox" checked={showTotal} onChange={(e) => { setShowTotal(e.target.checked); setPeriodSet(''); }} /> Total shots
-                    </label>
+                    </label>}
                   </div>
                 )}
+                {similar ? <p className="nhlx-auto-meta nhlx-pc-note">{similar.opp} allows the {nth(similar.rank)} most {similarWhat(market)} to {similar.pos} over its last {similar.window}. These are his games this season against teams ranked {similarRange(similar)}.</p> : null}
 
                 {games.length ? (
                   <Histogram games={games} statKey={statKey} line={line} avgValue={graphAvg} showTotal={showTotal} unit={unit} showSlot />

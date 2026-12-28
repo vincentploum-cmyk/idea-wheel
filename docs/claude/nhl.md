@@ -1542,6 +1542,12 @@
   70%), Lean 3+ 118 of 202, Strong goal 22 of 35, Lean goal 127 of 295, Ceiling 21 of 61. Partly the games the read was tuned on, so expect a little less. Against the stored prices
   (Dec 2 - 26, the only nights with the ladders): Strong 3+ hit 74% where the price needed 73%; Strong or Lean goal 47% against 45% (131 picks); 4+ at 41%+ hit 31% against 53%, so 4+ has no word.
   The card's green shots tile is a Strong 3+ only, never a Lean (`shotPickKey`; Vincent, 2026-12-28: "Lean should not be marked green"). Tests: `nhl-tonight-picks.test.jsx`, `nhl-card-shot-pick.test.jsx`.
+- **Similar defense on the player card** (Vincent, 2026-12-28: "add a checkbox with 'similar defense' on the player's cards so that I know how
+  players performed against similar defenses this season"): `similarDefense` (`lib/nhl-data/similar-defense.js`, `similar` on the player payload). Ticked, the graph, the
+  average, the split tiles, the tab percentages and the splits table read those games alone (`overSimilar`), opened on the season tile. Similar = this season's games before the date against a team
+  that ranked, on that night over its last ten, among the nine ranks nearest to tonight's opponent (`similarBand`: four either side, moved inward at the ends) in what it allowed the
+  position he played: shots allowed on the Shots tab, scoring chances on Goals, Points and Assists; no box on blocks and hits. The same games as "Similar" in Who to pick tonight
+  (`similarGames`), whose band was cut short at the ends until then (31st read 27 to 32 only). A team's first seven games have no rank, so October is thin. Tests: `nhl-similar-defense.test.jsx`.
 - **Every data point of his method on top of the read** (Vincent, 2026-12-28: "based on my methodology, can we find ways to increase the accuracy"):
   64 points, 11,652 skater-games, Nov 8 - Dec 26: the opponent's shots, attempts, unblocked, chances, high-danger and goals to the position (L5 / L10 / L15) and to the exact
   slot (L10 / L15 / season), at that rink, similar players, head to head, his form and ice time, his 3+ rate, linemates, the starter's save %, team form, power plays both ways, first unit.

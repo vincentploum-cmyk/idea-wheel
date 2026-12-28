@@ -16,6 +16,7 @@ import { rotowirePath } from '@/lib/nhl-data/rotowire';
 import { loadShotpropz } from '@/lib/nhl-data/shotpropz';
 import { ppUnitOf } from '@/lib/nhl-data/pp-units';
 import { specialTeamsRead } from '@/lib/nhl-data/special-teams';
+import { similarDefense } from '@/lib/nhl-data/similar-defense';
 import { expectedToiRead, gamesBefore, openMinutes, pastUnits } from '@/lib/nhl-data/expected-toi';
 
 export const runtime = 'nodejs';
@@ -65,6 +66,9 @@ export async function GET(request) {
     unit: ppUnitOf(rotowire?.teams?.[team], name), ppKnown: !!rotowire?.teams?.[team]?.pp1?.length, units: pastUnits(lastReads, name),
     ppFor: oppAbbr && team ? specialTeamsRead(shotpropz, team, oppAbbr)?.ppFor || null : null,
   });
+  // His games against defenses like tonight's, at the position the card shows (the opener's slot when it sends one).
+  const slotPos = url.searchParams.get('pos');
+  const similar = similarDefense(rows, mine, { opp: oppAbbr, venue: ['H', 'A'].includes(venue) ? venue : null, date, pos: ['C', 'LW', 'RW', 'D'].includes(slotPos) ? slotPos : tonight?.pos || p?.pos || profile.last?.pos || null });
   const propfinder = skaterFor(pf.skaters, { name, team });
   return Response.json({
     id,
@@ -78,6 +82,7 @@ export async function GET(request) {
     expToi,
     odds: odds ? { ...odds, date, pricedAt: props?.at || null } : null,
     ...profile,
+    similar,
     defense,
     // PropFinder's own season rates for the same player (null until an export names them).
     propfinder,
