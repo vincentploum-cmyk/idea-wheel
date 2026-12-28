@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { studyWeight, studyWeightGoals, blendRates, shotRate, curWeight, project, TEAM_SHOTS_FIT, GOALS_FIT, LEAGUE_PP_SOG, fromModel, blendProjection, formOf, isSoftThird, FORM, poissonAtLeast, shotsAtLeast, fairOdds, shotsAllowed, positionAllowed, isBackToBack, pickGame, notesFor, seasonYearOf, SHOTS_FLOOR, LEAGUE_POS, withActuals, hitOf } from '../lib/nhl-data/picks';
-import { ppUnitOf, PP_UNIT_SHOTS, roleTerm, onPowerPlayUnit, SHOT_ROLE_FIT, SLOT_TOI, SHOT_RATE_MIX, blockTerm, SHOT_BLOCK_FIT, usualLine, promotedGoalsBump, GOALS_PROMOTED, NEW_MATES, lineBook, linematesOf, matesShare, newMatesBump, SHOT_LANE, isShotLane, D_SHOOTER, GOALS_SPIKE, goalsSpikeCut } from '../lib/nhl-data/picks-pure';
+import { dRecentMatchup, D_RECENT, ppUnitOf, PP_UNIT_SHOTS, roleTerm, onPowerPlayUnit, SHOT_ROLE_FIT, SLOT_TOI, SHOT_RATE_MIX, blockTerm, SHOT_BLOCK_FIT, usualLine, promotedGoalsBump, GOALS_PROMOTED, NEW_MATES, lineBook, linematesOf, matesShare, newMatesBump, SHOT_LANE, isShotLane, D_SHOOTER, GOALS_SPIKE, goalsSpikeCut } from '../lib/nhl-data/picks-pure';
 
 const game = (sog, icf = sog * 1.8, g = 0.3, iscf = 1.5, toi = 17) => ({ sog, icf, g, iscf, toi });
 
@@ -651,6 +651,17 @@ describe('the shots read: role (SHOT_ROLE_FIT, 2026-12-14)', () => {
     expect(roleTerm(rates(0), 'C', 2)).toBe(0);
     expect(roleTerm(rates(16, { held: true }), 'C', 4)).toBe(0);
     expect(roleTerm(null, 'C', 2)).toBe(0);
+  });
+  test('a defenseman reads higher against a team soft on defensemen over its last 15; a forward does not', () => {
+    const rows = Array.from({ length: 15 }, (_, i) => [['STL', 12], ['OTT', 6]].map(([opp, sog]) => ({ opp, gameId: i * 2 + (opp === 'STL' ? 1 : 2), date: `2026-11-${10 + i}`, pos: 'D', sog, iscf: 1, g: 0 }))).flat();
+    const t = shotsAllowed(rows).teams;
+    expect([t.STL.dSog15, t.OTT.dSog15]).toEqual([1.333, 0.667]);
+    expect(shotsAllowed(rows.slice(0, 20)).teams.STL.dSog15).toBeUndefined();   // ten games: none yet
+    expect(dRecentMatchup({ dSog15: 1.333 }, 'D')).toBeCloseTo(1.333 ** D_RECENT.pow, 6);
+    expect([dRecentMatchup({ dSog15: 1.333 }, 'C'), dRecentMatchup(null, 'D'), dRecentMatchup({ dSog15: null }, 'D')]).toEqual([1, 1, 1]);
+    const r = blendRates(Array.from({ length: 20 }, () => game(2, 4, 0.1, 1, 20)), []);
+    const at = (dSog15) => project(r, { home: true, pos: 'D', line: 2, oppTeam: { dSog15 } });
+    expect(at(1.333).p3).toBeGreaterThan(at(0.667).p3); expect(at(1.333).lamG).toBe(at(0.667).lamG);
   });
   test('on a posted power-play unit he reads higher, off both lower; nothing until both are posted, and goals untouched', () => {
     const units = { pp1: ['A One'], pp2: ['B Two'] };

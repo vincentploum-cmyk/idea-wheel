@@ -1501,6 +1501,14 @@
   team attempts gained 9.2 walked forward (z 2.5) but cost the top 20 a night (3+ 54.8% -> 53.6%): not shipped.
 - **Four weeks of shots calls** (Nov 29 - Dec 26, 6,160 graded): 315 at 50%+ for 3+, 57.7% said, 58.1% landed; 21 took none (17.9
   expected), 15 of them on 2 to 5 attempts. A skater's miss over the first two weeks says nothing about the next two (r 0.02).
+- **The last-15 matchup for defensemen** (Vincent, 2026-12-28: "Look at the l5, l10 and l15 matchup for each of them and you will see why they scored/ had shots ... our
+  model is way too conservative"): `D_RECENT`, `dRecentMatchup`; `dSog15` from `shotsAllowed`. The shots an opponent gave up to defensemen over its last 15, over the league's, at ^0.2 on the
+  finished read. Replayed with the site's code, Nov 6 - Dec 26: +2.40 / +2.15 (NB loss, the halves; z 2.1); D raised 3%+ read 1.36 -> 1.43, took 1.54 (493); cut 3%+ 1.23 -> 1.17,
+  took 1.15 (504); top 3 D a night for 3+ 52.2% -> 55.8%, top 5 overall 64.3% -> 63.0%, top 10 60.4% both. St. Louis (D took 1.34x the read) is most of it; without it the slope is +0.18 (z 1.7).
+  A flat raise for D against a team top 8 in L5, L10 and L15 (1.11x, 1.04x without St. Louis) was left for that. **What did not show**: forwards' shots on any window (slopes -0.03 to +0.01);
+  goals on any window (L5 0.00, L10 -0.08, L15 -0.08 over the read, which has the matchup). Soft on goals in all three and a line 1-2 forward 1.08x (613, se 0.07), or 4+ goals in his
+  last ten 1.09x (286, se 0.10): the right way in both halves, inside the noise, a raise gained z 0.6-0.8; check again with more games.
+  The read is not too narrow overall: spread slope shots +0.016 (z 0.9), goals +0.003 (z 0.1); 2+ goals said 1.9%, 1.8% did.
 - **On the power play** (Vincent, 2026-12-27: "No just increased the expected time of a player and if he is on a pp, then his % of getting shots is
   higher. It's a simple as that"): two changes, both on RotoWire's posted units, nothing until both of a team's are up (`ppUnitOf`). (1) `PP_UNIT_SHOTS`, last in
   `project` (after `D_SHOOTER`'s floor): on either unit x1.01, off both x0.96, shots only (11,652 graded skater-games, Nov 8 - Dec 26: forwards on PP1 took 1.016x the read, off both 0.957x,
