@@ -1501,6 +1501,13 @@
   team attempts gained 9.2 walked forward (z 2.5) but cost the top 20 a night (3+ 54.8% -> 53.6%): not shipped.
 - **Four weeks of shots calls** (Nov 29 - Dec 26, 6,160 graded): 315 at 50%+ for 3+, 57.7% said, 58.1% landed; 21 took none (17.9
   expected), 15 of them on 2 to 5 attempts. A skater's miss over the first two weeks says nothing about the next two (r 0.02).
+- **Power plays tonight, checked on this season** (Vincent, 2026-12-27: "We should be able to tell how many power plays a certain team can get based
+  on the avg ... given / instigated"): 902 team-games from each team's 11th, Nov 3 - Dec 26, power plays off the NHL's right-rail page (not stored by the site).
+  `specialTeamsRead`'s forecast sorts games the right way (lowest fifth said 2.82, got 2.48; highest 3.34, 3.07) but weakly: r 0.16, off by 1.2 a game,
+  as is the league average (1.15); it runs a little high (the league is at 2.96). **The two referees' own games add as much again** (their games' total power plays over the league's, shrunk by 20):
+  r 0.16 -> 0.22, z 3.1, both halves. A power-play shooter (0.45+ PP shots a game) took 1.30x his read in games with 6+ power plays and 0.89x with 0-1, but
+  neither forecast picks his nights (z 0.0). Dec 26: FLA had 12 at TBL (said 3.0), and 6 of Brady Tkachuk's 7 shots came on them.
+  The refs are on the right-rail page on the day; empty the evening before. Not built.
 - **Who to pick tonight** (Vincent, 2026-12-27: "How do I know who to pick now? Our website is not telling me shit"; "you are looking at price
   where I ask you look at matchup and form"): the first thing on Best bets (`TonightPicks` in `PicksPanel.jsx`, `tonight` on the picks payload from
   `lib/nhl-data/tonight-picks-pure.js`): the slate's five likeliest to score and five likeliest for 3+ shots, each with his last ten, the opponent's
