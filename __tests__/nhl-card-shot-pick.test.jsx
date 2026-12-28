@@ -15,7 +15,7 @@ test('the highest shots height at 60% or more; none when no height gets there; g
 
 test('the card washes that tile alone', () => {
   const html = renderToStaticMarkup(<TonightOdds odds={odds({ p1g: 0.2, p2g: 0.02, p3: 0.66, p4: 0.41, p5: 0.2 })} market="shots" line={2.5} onPick={() => {}} />);
-  expect(picked(html)).toMatch(/^3\+ SOG966%/);
+  expect(picked(html)).toMatch(/^3\+ SOGStrong66%/);
   expect(html.match(/is-pick/g)).toHaveLength(1);
   expect(html).toContain('the shots pick');
   const josi = renderToStaticMarkup(<TonightOdds odds={odds({ p1g: 0.2, p2g: 0.02, p3: 0.49, p4: 0.28, p5: 0.13 })} market="shots" line={2.5} onPick={() => {}} />);

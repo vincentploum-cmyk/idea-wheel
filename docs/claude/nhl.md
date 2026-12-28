@@ -1535,12 +1535,13 @@
   four places of it. No price, no odds, no flags. **The order is the board's chance alone, on purpose**: over 64 nights (Oct 19 - Dec 26) keeping only
   names in form (5+ of 10) landed 62.0% for 3+ against 64.4% for as many off the top of the board, and form + matchup on goals 41.9% against 45.1%;
   both are already in the number. Tests: `nhl-tonight-picks.test.jsx`.
-- **Scores out of ten** (Vincent, 2026-12-28: "should we work with scores from 0/10 for 3 shots 4 shots 5 shots and goals instead of %"):
-  `scoreOf` in `lib/nhl-data/tonight-score.js`, the chance over about the best one of the season at that height (`SCORE_TOP`), printed big with the %
-  under it in "Who to pick tonight" (3+ / 4+ / 5+ and a goal; "Similar" is hidden on phones) and on the player card's Tonight strip; the goalie card keeps the %.
-  Display only: the order and the picks do not move. Each height has its own scale. What each score landed, Nov 6 - Dec 26, 12,157 skater-games
-  (3+ / 4+ / 5+ / goal): 9 -> 69 / 46 / 29 / 44%; 8 -> 59 / 40 / 39 / 43; 7 -> 52 / 36 / 24 / 31; 5 -> 37 / 30 / 24 / 24; 3 -> 23 / 16 / 10 / 15.
-  5+ is thin at the top (14 games at 9). Tests: `nhl-tonight-picks.test.jsx`, `nhl-card-shot-pick.test.jsx`.
+- **Strong, Lean, Ceiling** (Vincent, 2026-12-28: "should we use strong/lean/ceiling instead", after a day of scores out of ten that never went live):
+  `callOf` in `lib/nhl-data/tonight-call.js`, a word off the board's chance with the % under it, in "Who to pick tonight" (3+ / 4+ / 5+ and a goal; 4+ and
+  "Similar" hidden on phones, "Last 10" too once final; after the games only the 3+ / goal cell and a Ceiling are graded) and on the player card's Tonight strip. Strong / Lean: 3+ shots at 64% / 57%, a goal at 48% / 38%; Ceiling: 5+ shots at 29%, a tag of its
+  own beside either; nobody else gets a word. Display only: the order and the picks do not move. Backtest Nov 6 - Dec 26, 12,157 skater-games: Strong 3+ 82 of 117 (both halves
+  70%), Lean 3+ 118 of 202, Strong goal 22 of 35, Lean goal 127 of 295, Ceiling 21 of 61. Partly the games the read was tuned on, so expect a little less. Against the stored prices
+  (Dec 2 - 26, the only nights with the ladders): Strong 3+ hit 74% where the price needed 73%; Strong or Lean goal 47% against 45% (131 picks); 4+ at 41%+ hit 31% against 53%, so 4+ has no word.
+  The card's green shots tile keeps its own 60% rule (`shotPickKey`). Tests: `nhl-tonight-picks.test.jsx`, `nhl-card-shot-pick.test.jsx`.
 - **Every data point of his method on top of the read** (Vincent, 2026-12-28: "based on my methodology, can we find ways to increase the accuracy"):
   64 points, 11,652 skater-games, Nov 8 - Dec 26: the opponent's shots, attempts, unblocked, chances, high-danger and goals to the position (L5 / L10 / L15) and to the exact
   slot (L10 / L15 / season), at that rink, similar players, head to head, his form and ice time, his 3+ rate, linemates, the starter's save %, team form, power plays both ways, first unit.

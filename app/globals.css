@@ -873,13 +873,14 @@ body.nhlx-modal-open { overflow: hidden; }
 
 /* Tonight: 1+ G / 2+ G / 3+ / 4+ / 5+ SOG, the board's chance over the minimum odds it is worth. */
 .nhlx-pc-odds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
-.nhlx-pc-odd { all: unset; cursor: pointer; box-sizing: border-box; display: grid; justify-items: center; gap: 1px; padding: 7px 2px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-soft); text-align: center; min-width: 0; }
+.nhlx-pc-odd { all: unset; cursor: pointer; box-sizing: border-box; display: grid; justify-items: center; align-content: space-between; gap: 1px; padding: 7px 2px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-soft); text-align: center; min-width: 0; }
 .nhlx-pc-odd:hover, .nhlx-pc-odd.is-active { border-color: var(--line-strong); }
 .nhlx-pc-odd.is-active { border-color: var(--primary); }
 .nhlx-pc-odd:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .nhlx-pc-odd small { font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); white-space: nowrap; }
 .nhlx-pc-odd b { font-family: var(--font-display); font-size: 18px; line-height: 1.15; color: var(--heading); font-variant-numeric: tabular-nums; }
 .nhlx-pc-odd span { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nhlx-pc-odd b.is-call { font-size: 15px; line-height: 1.38; }
 .nhlx-pc-odd-p { font-size: 13px; color: var(--muted); }
 .nhlx-pc-odd-min { font-size: 14px; font-weight: 700; color: var(--primary); }
 .nhlx-pc-odd.is-pick { background: var(--ok-bg); border-color: var(--ok-line); }
@@ -1420,7 +1421,8 @@ td .nhlx-rk-slot.nhlx-rk-pt { font-size: 11px; padding: 0 5px; vertical-align: 0
 .nhlx-pk-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; margin-top: 12px; align-items: start; }
 .nhlx-pk-grid.has-saves { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) minmax(0, 3fr); }
 .nhlx-pk-tonight .nhlx-pk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.nhlx-pk-score b { font-family: var(--font-display); font-size: 20px; line-height: 1.15; }
+@media (min-width: 641px) { .nhlx-pk-tonight .nhlx-pk-table th.is-num, .nhlx-pk-tonight .nhlx-pk-table td.is-num { padding-left: 8px; padding-right: 10px; } }
+.nhlx-pk-call b { font-family: var(--font-display); font-size: 17px; line-height: 1.25; }
 .nhlx-pk-table-wrap { padding-bottom: 6px; }
 .nhlx-pk-table td { white-space: nowrap; vertical-align: middle; }
 .nhlx-pk-table th.is-num, .nhlx-pk-table td.is-num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -1455,7 +1457,7 @@ td .nhlx-rk-slot.nhlx-rk-pt { font-size: 11px; padding: 0 5px; vertical-align: 0
 @media (max-width: 1100px) { .nhlx-pk-grid.has-saves { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } .nhlx-pk-grid.has-saves > :last-child { grid-column: 1 / -1; } }
 @media (max-width: 900px) { .nhlx-pk-grid, .nhlx-pk-tonight .nhlx-pk-grid, .nhlx-pk-grid.has-saves { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .nhlx-pk-table .is-wide { display: none; } .nhlx-pk-table td { white-space: normal; } .nhlx-pk-table th, .nhlx-pk-table td { padding-left: 8px; padding-right: 8px; } }
-@media (max-width: 640px) { .nhlx-pk-tonight .is-similar { display: none; } .nhlx-pk-tonight .nhlx-pk-table .nhlx-db-player > :first-child:not(:last-child) { display: none; } .nhlx-pk-tonight .nhlx-pk-table th, .nhlx-pk-tonight .nhlx-pk-table td { padding-left: 5px; padding-right: 7px; } }
+@media (max-width: 640px) { .nhlx-pk-tonight .is-similar, .nhlx-pk-tonight .is-p4, .nhlx-pk-tonight .is-final .is-form { display: none; } .nhlx-pk-tonight .nhlx-pk-call b { font-size: 14px; } .nhlx-pk-tonight .nhlx-pk-table td:first-child, .nhlx-pk-tonight .nhlx-db-player b { white-space: normal; } .nhlx-pk-tonight .nhlx-pk-table .nhlx-db-player > :first-child:not(:last-child) { display: none; } .nhlx-pk-tonight .nhlx-pk-table th, .nhlx-pk-tonight .nhlx-pk-table td { padding-left: 5px; padding-right: 7px; } }
 
 .nhlx-pc-slot { font-size: 13.5px; color: var(--muted); white-space: nowrap; }
 

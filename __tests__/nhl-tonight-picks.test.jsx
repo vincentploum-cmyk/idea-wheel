@@ -1,7 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { allowedRanks, caseFor, tonightPicks } from '../lib/nhl-data/tonight-picks-pure';
-import { scoreOf } from '../lib/nhl-data/tonight-score';
+import { callOf } from '../lib/nhl-data/tonight-call';
 import { TonightPicks } from '../components/nhl/PicksPanel';
 
 const day = (n) => `2026-11-${String(n).padStart(2, '0')}`;
@@ -40,12 +40,14 @@ describe('who to pick tonight', () => {
     expect(t.shots[0].case.form).toBeNull();
   });
 
-  test('the score is the chance over the best of the season at that height, ten at most, in the chance’s order', () => {
-    expect([scoreOf(0.73, 'p3'), scoreOf(0.35, 'p3'), scoreOf(0.46, 'p1g'), scoreOf(0.9, 'p4'), scoreOf(0, 'p5'), scoreOf(null, 'p3'), scoreOf(0.5, 'zz')]).toEqual([10, 5, 9, 10, 0, null, null]);
+  test('the word is read off the chance: Strong and Lean on 3+ and a goal, Ceiling on 5+, none below or at 4+', () => {
+    expect([0.64, 0.63, 0.57, 0.56].map((p) => callOf(p, 'p3'))).toEqual(['Strong', 'Lean', 'Lean', null]);
+    expect([0.48, 0.47, 0.38, 0.37].map((p) => callOf(p, 'p1g'))).toEqual(['Strong', 'Lean', 'Lean', null]);
+    expect([callOf(0.29, 'p5'), callOf(0.28, 'p5'), callOf(0.9, 'p4'), callOf(null, 'p3')]).toEqual(['Ceiling', null, null, null]);
     const [x] = tonightPicks([{ ...c, p4: 0.4 }], { date: day(23) }).shots;
     expect(x.p5).toBeGreaterThan(0); expect(x.p5).toBeLessThanOrEqual(0.4);
-    const html = renderToStaticMarkup(<TonightPicks tonight={{ goals: [], shots: [x] }} />);
-    expect(html).toContain('<b>8</b><small>60%</small>'); expect(html).toContain('<b>7</b><small>40%</small>');
+    const html = renderToStaticMarkup(<TonightPicks tonight={{ goals: [], shots: [{ ...x, p5: 0.3 }] }} />);
+    expect(html).toContain('<b>Lean</b><small>60%</small>'); expect(html).toContain('<span>40%</span>'); expect(html).toContain('<b>Ceiling</b><small>30%</small>');
   });
 
   test('renders both lists, no price, and grades a final', () => {
