@@ -3,7 +3,7 @@
 // The pieces the player card and the goalie card share: the hit-rate badge, the Tonight strip, the split tiles and
 // the per-game bar graph.
 import { useLayoutEffect, useRef, useState } from 'react';
-import { shotPickKey, SHOT_PICK_MIN } from '@/lib/nhl-data/player-odds';
+import { shotPickKey } from '@/lib/nhl-data/player-odds';
 
 export const num = (v, d = 1) => (v == null ? '—' : Number(v).toFixed(d));
 export const pct = (rate) => (rate == null ? '—' : `${Math.round(rate * 100)}%`);
@@ -23,7 +23,7 @@ export function Pct({ rate }) {
  * least price that chance is worth taking at (`odds` in the player payload, lib/nhl-data/player-odds.js). The book's
  * price is not printed (Vincent, 2026-12-07: "I will see the book price myself"). A cell opens its market at its line.
  * A cell with a call (Strong / Lean / Ceiling, `callOf`, 2026-12-28) leads with the word and prints the chance under it; the rest keep the chance.
- * The highest shots height at 60% or more is washed green, the shots pick to take (`shotPickKey`, 2026-12-12).
+ * A Strong 3+ shots is washed green, the shots pick to take; a Lean never is (`shotPickKey`, 2026-12-28).
  */
 export function TonightOdds({ odds, market, line, onPick }) {
   if (!odds?.rows?.length) return null;
@@ -37,7 +37,7 @@ export function TonightOdds({ odds, market, line, onPick }) {
           className={`nhlx-pc-odd${market === r.market && line === r.line ? ' is-active' : ''}${r.key === pick ? ' is-pick' : ''}`}
           aria-pressed={market === r.market && line === r.line}
           onClick={() => onPick(r.market, r.line)}
-          title={`${r.label}: ${r.call ? `${r.call}, ` : ''}${r.p == null ? 'no model read for this date' : `${pct(r.p)} on the board${odds.calibrated ? ' (calibrated)' : ''}, worth taking at ${r.fair || '—'} or better`}${r.key === pick ? ` · the shots pick: the highest shots height at ${Math.round(SHOT_PICK_MIN * 100)}% or more (that rule landed 63% this season)` : ''}`}
+          title={`${r.label}: ${r.call ? `${r.call}, ` : ''}${r.p == null ? 'no model read for this date' : `${pct(r.p)} on the board${odds.calibrated ? ' (calibrated)' : ''}, worth taking at ${r.fair || '—'} or better`}${r.key === pick ? ' · the shots pick: Strong landed 7 in 10 this season' : ''}`}
         >
           <small>{r.label}</small>
           <b className={r.call ? 'is-call' : undefined}>{r.call || pct(r.p)}</b>

@@ -1541,7 +1541,7 @@
   own beside either; nobody else gets a word. Display only: the order and the picks do not move. Backtest Nov 6 - Dec 26, 12,157 skater-games: Strong 3+ 82 of 117 (both halves
   70%), Lean 3+ 118 of 202, Strong goal 22 of 35, Lean goal 127 of 295, Ceiling 21 of 61. Partly the games the read was tuned on, so expect a little less. Against the stored prices
   (Dec 2 - 26, the only nights with the ladders): Strong 3+ hit 74% where the price needed 73%; Strong or Lean goal 47% against 45% (131 picks); 4+ at 41%+ hit 31% against 53%, so 4+ has no word.
-  The card's green shots tile keeps its own 60% rule (`shotPickKey`). Tests: `nhl-tonight-picks.test.jsx`, `nhl-card-shot-pick.test.jsx`.
+  The card's green shots tile is a Strong 3+ only, never a Lean (`shotPickKey`; Vincent, 2026-12-28: "Lean should not be marked green"). Tests: `nhl-tonight-picks.test.jsx`, `nhl-card-shot-pick.test.jsx`.
 - **Every data point of his method on top of the read** (Vincent, 2026-12-28: "based on my methodology, can we find ways to increase the accuracy"):
   64 points, 11,652 skater-games, Nov 8 - Dec 26: the opponent's shots, attempts, unblocked, chances, high-danger and goals to the position (L5 / L10 / L15) and to the exact
   slot (L10 / L15 / season), at that rink, similar players, head to head, his form and ice time, his 3+ rate, linemates, the starter's save %, team form, power plays both ways, first unit.
@@ -1566,7 +1566,7 @@
   in the three weeks from Dec 7, but under it before Nov 23; walk-forward +0.7 only, so not shipped. PropFinder's Zone Matchups and Volume Trends
   are stored and not read by the board; the zone page had Tkachuk 1.5, Perfetti 0, Stamkos 14 of 100 and Eriksson Ek 79, Meier 64 that night.
 - **The card's shots pick** (Vincent, 2026-12-12: "mark the one in green that is the most likely for shots … as a pick
-  to take? Above 60%? What do we see, lands the most?"; `shotPickKey` / `SHOT_PICK_MIN` = 0.6 in `player-odds.js`,
+  to take? Above 60%? What do we see, lands the most?"; `shotPickKey` in `player-odds.js`, at 60% until 2026-12-28, a Strong 3+ (64%) since,
   `.nhlx-pc-odd.is-pick`): the highest shots height whose chance is 60%+ is washed green, none below. Graded on the
   board's reads Oct 10 – Dec 11 (`/api/nhl/data/reads?date=` per date against the stored rows, 14,278 skater-nights; a
   past date is read with today's calibration, so slightly kind): the printed chance lands as stated (3+ at 40-50% hit
