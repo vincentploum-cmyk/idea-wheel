@@ -1,7 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { opposingGoalie, goalieRanks, namedStarter, GOALIE_MIN_STARTS } from '@/lib/nhl-data/goalie-alert';
+import { opposingGoalie, starterTonight, goalieRanks, namedStarter, GOALIE_MIN_STARTS } from '@/lib/nhl-data/goalie-alert';
 import { goalieBook } from '@/lib/nhl-data/goalies-pure';
 import { GoalieAlert } from '@/components/nhl/Rink';
 
@@ -40,6 +40,12 @@ describe('the goalie in the other net', () => {
     expect(html).toContain('<i class="nhlx-rk-verdict is-soft">weak goalie</i>');
     expect(html).toContain('Starter Ason');
     expect(html).toContain('confirmed');
+  });
+  test('the panel and the saves read take the goalie the rink names; one without a line on record leaves it to the team', () => {
+    const rw = (name) => ({ teams: { T00: { goalie: { name, status: 'Expected' } } } }); const at = (r) => starterTonight({ book, rw: r, team: 'T00', date: '2026-11-14' });
+    expect(at(rw('Backup Benchley'))).toMatchObject({ goalie: { id: 900 }, reason: 'expected on RotoWire', other: { id: 100 } });
+    expect(at(rw('Backup Benchley')).goalie.id).toBe(opposingGoalie({ book, rw: rw('Backup Benchley'), opp: 'T00', date: '2026-11-14' }).id);
+    expect(at(rw('Starter Ason')).goalie.id).toBe(100); expect(at(null).goalie.id).toBe(100); expect(at(rw('Call Upson'))).toBeNull();
   });
   test('the backup named for the usual starter is said so; a goalie not on record is named without a verdict', () => {
     const b = opposingGoalie({ book, rw: { teams: { T00: { goalie: { name: 'Backup Benchley', status: 'Expected' } } } }, opp: 'T00', date: '2026-11-14' });

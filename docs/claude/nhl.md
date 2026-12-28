@@ -1509,6 +1509,11 @@
   goals on any window (L5 0.00, L10 -0.08, L15 -0.08 over the read, which has the matchup). Soft on goals in all three and a line 1-2 forward 1.08x (613, se 0.07), or 4+ goals in his
   last ten 1.09x (286, se 0.10): the right way in both halves, inside the noise, a raise gained z 0.6-0.8; check again with more games.
   The read is not too narrow overall: spread slope shots +0.016 (z 0.9), goals +0.003 (z 0.1); 2+ goals said 1.9%, 1.8% did.
+- **The panel's goalie is the rink's** (2026-12-28: the Sharks panel read Askarov .888 while the rink had Nedeljkovic expected): `side.goalie`, behind the
+  profile's Goaltending line and the saves rows, is `starterTonight` (`goalie-alert.js`), RotoWire's named goalie first and `likelyStarter` without one.
+- **Penalties go both ways** (Vincent, 2026-12-28: "it goes both ways.. so home penalties also"): 766 team-games from Nov 1. The opponent's rate of giving at tonight's venue
+  plus the team's rate of drawing at its own correlates 0.15 with the power plays it gets (giving alone 0.08, drawing alone 0.14, our forecast 0.14); both at 3.2+ got 3.37 with
+  the opponent at home and 3.07 on the road, both under 2.8 got 2.42 and 2.45. The forecast already reads both teams; the venue adds nothing sure, so it is unchanged.
 - **On the power play** (Vincent, 2026-12-27: "No just increased the expected time of a player and if he is on a pp, then his % of getting shots is
   higher. It's a simple as that"): two changes, both on RotoWire's posted units, nothing until both of a team's are up (`ppUnitOf`). (1) `PP_UNIT_SHOTS`, last in
   `project` (after `D_SHOOTER`'s floor): on either unit x1.01, off both x0.96, shots only (11,652 graded skater-games, Nov 8 - Dec 26: forwards on PP1 took 1.016x the read, off both 0.957x,
