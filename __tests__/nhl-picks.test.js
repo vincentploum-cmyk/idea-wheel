@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { studyWeight, studyWeightGoals, blendRates, shotRate, curWeight, project, TEAM_SHOTS_FIT, GOALS_FIT, LEAGUE_PP_SOG, fromModel, blendProjection, formOf, isSoftThird, FORM, poissonAtLeast, shotsAtLeast, fairOdds, shotsAllowed, positionAllowed, isBackToBack, pickGame, notesFor, seasonYearOf, SHOTS_FLOOR, LEAGUE_POS, withActuals, hitOf } from '../lib/nhl-data/picks';
-import { roleTerm, onPowerPlayUnit, SHOT_ROLE_FIT, SLOT_TOI, SHOT_RATE_MIX, blockTerm, SHOT_BLOCK_FIT, usualLine, promotedGoalsBump, GOALS_PROMOTED, NEW_MATES, lineBook, linematesOf, matesShare, newMatesBump, SHOT_LANE, isShotLane, D_SHOOTER, GOALS_SPIKE, goalsSpikeCut } from '../lib/nhl-data/picks-pure';
+import { ppUnitOf, PP_UNIT_SHOTS, roleTerm, onPowerPlayUnit, SHOT_ROLE_FIT, SLOT_TOI, SHOT_RATE_MIX, blockTerm, SHOT_BLOCK_FIT, usualLine, promotedGoalsBump, GOALS_PROMOTED, NEW_MATES, lineBook, linematesOf, matesShare, newMatesBump, SHOT_LANE, isShotLane, D_SHOOTER, GOALS_SPIKE, goalsSpikeCut } from '../lib/nhl-data/picks-pure';
 
 const game = (sog, icf = sog * 1.8, g = 0.3, iscf = 1.5, toi = 17) => ({ sog, icf, g, iscf, toi });
 
@@ -651,6 +651,16 @@ describe('the shots read: role (SHOT_ROLE_FIT, 2026-12-14)', () => {
     expect(roleTerm(rates(0), 'C', 2)).toBe(0);
     expect(roleTerm(rates(16, { held: true }), 'C', 4)).toBe(0);
     expect(roleTerm(null, 'C', 2)).toBe(0);
+  });
+  test('on a posted power-play unit he reads higher, off both lower; nothing until both are posted, and goals untouched', () => {
+    const units = { pp1: ['A One'], pp2: ['B Two'] };
+    expect([ppUnitOf(units, 'A One'), ppUnitOf(units, 'B Two'), ppUnitOf(units, 'C Three')]).toEqual([1, 2, 0]);
+    expect(ppUnitOf({ pp1: ['A One'], pp2: [] }, 'C Three')).toBeNull(); expect(ppUnitOf(null, 'A One')).toBeNull();
+    const r = blendRates(Array.from({ length: 20 }, () => game(3, 6, 0.4, 3, 18)), []);
+    const at = (ppUnit) => project(r, { home: true, pos: 'C', line: 2, ppUnit });
+    expect(at(1).lamS).toBeGreaterThan(at(null).lamS); expect(at(2).lamS).toBe(at(1).lamS); expect(at(0).lamS).toBeLessThan(at(null).lamS);
+    expect(at(0).lamS / at(null).lamS).toBeCloseTo(PP_UNIT_SHOTS.off, 2);
+    expect(at(0).lamG).toBe(at(1).lamG);
   });
   test('a defenseman on the first power-play unit reads x1.10; a forward on it does not', () => {
     expect(roleTerm(rates(SLOT_TOI.D[1]), 'D', 2, true)).toBeCloseTo(SHOT_ROLE_FIT.pp1D, 6);

@@ -1501,6 +1501,13 @@
   team attempts gained 9.2 walked forward (z 2.5) but cost the top 20 a night (3+ 54.8% -> 53.6%): not shipped.
 - **Four weeks of shots calls** (Nov 29 - Dec 26, 6,160 graded): 315 at 50%+ for 3+, 57.7% said, 58.1% landed; 21 took none (17.9
   expected), 15 of them on 2 to 5 attempts. A skater's miss over the first two weeks says nothing about the next two (r 0.02).
+- **On the power play** (Vincent, 2026-12-27: "No just increased the expected time of a player and if he is on a pp, then his % of getting shots is
+  higher. It's a simple as that"): two changes, both on RotoWire's posted units, nothing until both of a team's are up (`ppUnitOf`). (1) `PP_UNIT_SHOTS`, last in
+  `project` (after `D_SHOOTER`'s floor): on either unit x1.01, off both x0.96, shots only (11,652 graded skater-games, Nov 8 - Dec 26: forwards on PP1 took 1.016x the read, off both 0.957x,
+  D off both 0.959x, the off-unit cut in both halves). (2) `splitSpecialTeams` hands the forecast's extra power-play shots and goals out by the unit (`PP_UNIT_WEIGHTS`), not the line.
+  Together +3.75 / +1.93 (NB loss, the halves; z 1.8); top 5 a night for 3+ 63.2% -> 63.6%, top 10 60.2% -> 59.8%. **Bigger does not hold**: his own power-play shots x the
+  forecast (z -1.0, doubled -1.7), a refit unit factor walked forward (z -2.0), expected minutes on top of the read's own minutes terms (^0.25 z 0.0, ^0.5 z -0.7). Minutes were already in: his season's against his line's
+  and his last five's against his season's. The run stamps `pregamePPUnit` so the scorecard replays it.
 - **Power plays tonight, checked on this season** (Vincent, 2026-12-27: "We should be able to tell how many power plays a certain team can get based
   on the avg ... given / instigated"): 902 team-games from each team's 11th, Oct 19 - Dec 26, power plays off the NHL's right-rail page (not stored by the site).
   `specialTeamsRead`'s forecast sorts games the right way (lowest fifth said 2.82, got 2.48; highest 3.34, 3.07) but weakly: r 0.16, off by 1.2 a game,

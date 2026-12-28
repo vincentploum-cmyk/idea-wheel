@@ -48,7 +48,7 @@ export async function POST(request) {
   }
   // The first power-play units as known now, as the server's own runs carry them. A failed read leaves them unknown, never the run unsaved.
   if (Array.isArray(results) && DATE_RE.test(summary?.slateDate || '') && summary.slateDate >= todayET()) {
-    try { stampPregamePP1(results.filter((r) => r?.name), firstUnits(await readJson(rotowirePath(summary.slateDate)))); }
+    try { const page = await readJson(rotowirePath(summary.slateDate)); stampPregamePP1(results.filter((r) => r?.name), firstUnits(page), page); }
     catch (err) { console.error('[nhl] power-play units not stamped on the run:', err); }
   }
   try {

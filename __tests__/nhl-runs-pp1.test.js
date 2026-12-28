@@ -23,6 +23,10 @@ beforeEach(() => { mockPage = { teams: { CBJ: { pp1: [{ name: 'Zach Werenski' }]
 test('the unit is on every row, null for a team without one', async () => {
   expect((await save('2999-01-01')).map((r) => r.pregamePP1)).toEqual([true, true, false, null]);
 });
+test('with both units posted the row says which one', async () => {
+  mockPage.teams.MIN.pp2 = [{ name: 'Second Unit' }];
+  expect((await save('2999-01-01')).map((r) => r.pregamePPUnit)).toEqual([null, 1, 0, null]);
+});
 test('a past slate is left unstamped, and a failed read still saves the run', async () => {
   expect((await save('2026-01-01'))[0].pregamePP1).toBeUndefined();
   mockPage = new Error('store down');

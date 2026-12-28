@@ -109,6 +109,11 @@ describe('special teams: the read', () => {
     expect(splitSpecialTeams(skaters, null).size).toBe(0);
     expect(splitSpecialTeams([], { factor: { shots: 1, goals: 1 }, shift: { shots: 1, goals: 0 } }).size).toBe(0);
   });
+  test('the posted unit sets the share before the line: a third-liner on the first unit gains more than a first-liner off both', () => {
+    const split = splitSpecialTeams([{ id: 1, pos: 'LW', line: 3, lamS: 2, lamG: 0.2, unit: 1 }, { id: 2, pos: 'C', line: 1, lamS: 2, lamG: 0.2, unit: 0 }, { id: 3, pos: 'D', line: 1, lamS: 2, lamG: 0.1, unit: 2 }], { factor: { shots: 1, goals: 1 }, shift: { shots: 0.6, goals: 0 } });
+    expect(split.get(1).dS).toBeGreaterThan(0); expect(split.get(2).dS).toBeLessThan(0);
+    expect([...split.values()].reduce((t, d) => t + d.dS, 0)).toBeCloseTo(0, 2);
+  });
   test('withSpecialTeams moves λ and the tails, keeps the figures before it; nothing without a change', () => {
     const proj = { lamS: 3.0, lamG: 0.4, p2: 0.8, p3: 0.58, p4: 0.35, p1g: 0.33 };
     const out = withSpecialTeams(proj, { dS: 0.2, dG: 0.03, w: 1, share: 0.2 }, poissonAtLeast);
