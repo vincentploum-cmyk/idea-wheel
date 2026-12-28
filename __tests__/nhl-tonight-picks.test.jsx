@@ -1,6 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { allowedRanks, caseFor, tonightPicks } from '../lib/nhl-data/tonight-picks-pure';
+import { scoreOf } from '../lib/nhl-data/tonight-score';
 import { TonightPicks } from '../components/nhl/PicksPanel';
 
 const day = (n) => `2026-11-${String(n).padStart(2, '0')}`;
@@ -37,6 +38,14 @@ describe('who to pick tonight', () => {
     expect(t.shots.map((x) => x.p3)).toEqual([0.7, 0.65, 0.6, 0.5, 0.4]);
     expect(t.goals).toHaveLength(5);
     expect(t.shots[0].case.form).toBeNull();
+  });
+
+  test('the score is the chance over the best of the season at that height, ten at most, in the chance’s order', () => {
+    expect([scoreOf(0.73, 'p3'), scoreOf(0.35, 'p3'), scoreOf(0.46, 'p1g'), scoreOf(0.9, 'p4'), scoreOf(0, 'p5'), scoreOf(null, 'p3'), scoreOf(0.5, 'zz')]).toEqual([10, 5, 9, 10, 0, null, null]);
+    const [x] = tonightPicks([{ ...c, p4: 0.4 }], { date: day(23) }).shots;
+    expect(x.p5).toBeGreaterThan(0); expect(x.p5).toBeLessThanOrEqual(0.4);
+    const html = renderToStaticMarkup(<TonightPicks tonight={{ goals: [], shots: [x] }} />);
+    expect(html).toContain('<b>8</b><small>60%</small>'); expect(html).toContain('<b>7</b><small>40%</small>');
   });
 
   test('renders both lists, no price, and grades a final', () => {

@@ -22,6 +22,7 @@ export function Pct({ rate }) {
  * Tonight's five heights (1+ / 2+ goals, 3+ / 4+ / 5+ shots): the chance Best bets prints for him and under it the
  * least price that chance is worth taking at (`odds` in the player payload, lib/nhl-data/player-odds.js). The book's
  * price is not printed (Vincent, 2026-12-07: "I will see the book price myself"). A cell opens its market at its line.
+ * A skater's cell leads with the score out of ten and prints the chance under it (`scoreOf`, 2026-12-28); a goalie's keeps the chance.
  * The highest shots height at 60% or more is washed green, the shots pick to take (`shotPickKey`, 2026-12-12).
  */
 export function TonightOdds({ odds, market, line, onPick }) {
@@ -36,10 +37,11 @@ export function TonightOdds({ odds, market, line, onPick }) {
           className={`nhlx-pc-odd${market === r.market && line === r.line ? ' is-active' : ''}${r.key === pick ? ' is-pick' : ''}`}
           aria-pressed={market === r.market && line === r.line}
           onClick={() => onPick(r.market, r.line)}
-          title={`${r.label}: ${r.p == null ? 'no model read for this date' : `${pct(r.p)} on the board${odds.calibrated ? ' (calibrated)' : ''}, worth taking at ${r.fair || '—'} or better`}${r.key === pick ? ` · the shots pick: the highest shots height at ${Math.round(SHOT_PICK_MIN * 100)}% or more (that rule landed 63% this season)` : ''}`}
+          title={`${r.label}: ${r.score != null ? `${r.score} out of 10, ` : ''}${r.p == null ? 'no model read for this date' : `${pct(r.p)} on the board${odds.calibrated ? ' (calibrated)' : ''}, worth taking at ${r.fair || '—'} or better`}${r.key === pick ? ` · the shots pick: the highest shots height at ${Math.round(SHOT_PICK_MIN * 100)}% or more (that rule landed 63% this season)` : ''}`}
         >
           <small>{r.label}</small>
-          <b>{pct(r.p)}</b>
+          <b>{r.score != null ? r.score : pct(r.p)}</b>
+          {r.score != null ? <span className="nhlx-pc-odd-p">{pct(r.p)}</span> : null}
           <span className="nhlx-pc-odd-min">{r.fair || '—'}</span>
         </button>
       ))}

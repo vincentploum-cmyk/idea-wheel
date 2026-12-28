@@ -10,6 +10,7 @@ import { fmtOdds } from '@/lib/nfl/odds';
 import { shotsPriceRead, bookShort } from '@/lib/nhl-data/board-reads';
 import { SAVES_MARKS, SAVES_LEAD, SAVES_FLOOR, savesHit } from '@/lib/nhl-data/goalies-pure';
 import { Flags, WatchTag } from './flags';
+import { scoreOf } from '@/lib/nhl-data/tonight-score';
 import { TONIGHT_STATS } from '@/lib/nhl-data/tonight-picks-pure';
 
 const fmtTime = (iso) => (iso ? new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '');
@@ -225,8 +226,8 @@ function ShotsTable({ g, reliable = null }) {
  */
 const nth = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 const TONIGHT_WORDS = {
-  goals: { title: 'To score', head: '1+ G', allowed: 'scoring chances', unit: 'G' },
-  shots: { title: '3+ shots', head: '3+', allowed: 'shots', unit: 'SOG' },
+  goals: { title: 'To score', heights: [['p1g', '1+ G', 1]], allowed: 'scoring chances', unit: 'G' },
+  shots: { title: 'Shots', heights: [['p3', '3+', 3], ['p4', '4+', 4], ['p5', '5+', 5]], allowed: 'shots', unit: 'SOG' },
 };
 function TonightTable({ rows, kind }) {
   const W = TONIGHT_WORDS[kind]; const S = TONIGHT_STATS[kind];
@@ -237,10 +238,10 @@ function TonightTable({ rows, kind }) {
         <thead>
           <tr>
             <th>{W.title}</th>
-            <th className="is-num" title="The board's chance: form and the matchup are already in it">{W.head}</th>
+            {W.heights.map(([f, head]) => <th key={f} className="is-num" title={`${head}: his score out of 10, the chance under it. 10 is about the best chance anyone gets all season; form and the matchup are already in it`}>{head}</th>)}
             <th className="is-num" title={`His last ten games: how many had ${S.min}+ ${W.unit}`}>Last 10</th>
             <th className="is-num" title={`Where the opponent ranks in ${W.allowed} allowed to his position over its last ten games, 1st = the most`}>Matchup</th>
-            <th className="is-num" title="His own games this season against opponents ranked within four places of tonight's">Similar</th>
+            <th className="is-num is-similar" title="His own games this season against opponents ranked within four places of tonight's">Similar</th>
             {final ? <th className="is-num" title="What he did">Got</th> : null}
           </tr>
         </thead>
@@ -250,10 +251,10 @@ function TonightTable({ rows, kind }) {
             return (
               <tr key={`${c.gameId}-${c.id}`} className={rowGrade(c, S.stat, S.min)}>
                 <Player c={c} stat={S.stat} plain />
-                <td className="is-num is-lead"><b>{pct(c[S.p])}</b></td>
+                {W.heights.map(([f, head, min], i) => <td key={f} className={`is-num nhlx-pk-score${i ? '' : ' is-lead'}${c.actual ? (hitOf(c, S.stat, min) ? ' is-hit' : ' is-miss') : ''}`} title={`${head}: ${scoreOf(c[f], f) ?? '—'} out of 10, a ${pct(c[f])} chance`}><b>{scoreOf(c[f], f) ?? '—'}</b><small>{pct(c[f])}</small></td>)}
                 <td className="is-num" title={k.form ? `${W.unit}, oldest first: ${k.form.last.join(', ')}` : undefined}>{k.form ? <><b>{k.form.hits}</b><small>of {k.form.games}</small></> : '—'}</td>
                 <td className="is-num" title={k.matchup ? `${c.opp} allows the ${k.matchup.rank === 1 ? '' : `${nth(k.matchup.rank)} `}most ${W.allowed} to ${c.pos} over its last ${k.matchup.games}: ${k.matchup.value} a game, of ${k.matchup.teams} teams` : undefined}>{k.matchup ? <><b>{nth(k.matchup.rank)}</b><small>to {c.pos}</small></> : '—'}</td>
-                <td className="is-num" title={k.similar ? k.similar.last.map((g) => `${g.date.slice(5)} ${g.opp} ${g.v}`).join(' · ') : undefined}>{k.similar ? <><b>{k.similar.hits}</b><small>of {k.similar.games}</small></> : '—'}</td>
+                <td className="is-num is-similar" title={k.similar ? k.similar.last.map((g) => `${g.date.slice(5)} ${g.opp} ${g.v}`).join(' · ') : undefined}>{k.similar ? <><b>{k.similar.hits}</b><small>of {k.similar.games}</small></> : '—'}</td>
                 {final ? (c.actual === undefined ? <td /> : <Got c={c} stat={S.stat} unit={W.unit} />) : null}
               </tr>
             );
@@ -267,7 +268,7 @@ export function TonightPicks({ tonight }) {
   if (!tonight?.goals?.length && !tonight?.shots?.length) return null;
   return (
     <article className="nhlx-mu-game is-first nhlx-pk-tonight">
-      <div className="nhlx-mu-game-head"><b>Who to pick tonight</b><small>Best chance first, form and matchup beside it</small></div>
+      <div className="nhlx-mu-game-head"><b>Who to pick tonight</b><small>Scores out of 10, best first. The chance is under each one.</small></div>
       <div className="nhlx-pk-grid">
         {tonight.goals?.length ? <TonightTable rows={tonight.goals} kind="goals" /> : null}
         {tonight.shots?.length ? <TonightTable rows={tonight.shots} kind="shots" /> : null}

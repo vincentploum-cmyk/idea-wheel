@@ -1535,6 +1535,21 @@
   four places of it. No price, no odds, no flags. **The order is the board's chance alone, on purpose**: over 64 nights (Oct 19 - Dec 26) keeping only
   names in form (5+ of 10) landed 62.0% for 3+ against 64.4% for as many off the top of the board, and form + matchup on goals 41.9% against 45.1%;
   both are already in the number. Tests: `nhl-tonight-picks.test.jsx`.
+- **Scores out of ten** (Vincent, 2026-12-28: "should we work with scores from 0/10 for 3 shots 4 shots 5 shots and goals instead of %"):
+  `scoreOf` in `lib/nhl-data/tonight-score.js`, the chance over about the best one of the season at that height (`SCORE_TOP`), printed big with the %
+  under it in "Who to pick tonight" (3+ / 4+ / 5+ and a goal; "Similar" is hidden on phones) and on the player card's Tonight strip; the goalie card keeps the %.
+  Display only: the order and the picks do not move. Each height has its own scale. What each score landed, Nov 6 - Dec 26, 12,157 skater-games
+  (3+ / 4+ / 5+ / goal): 9 -> 69 / 46 / 29 / 44%; 8 -> 59 / 40 / 39 / 43; 7 -> 52 / 36 / 24 / 31; 5 -> 37 / 30 / 24 / 24; 3 -> 23 / 16 / 10 / 15.
+  5+ is thin at the top (14 games at 9). Tests: `nhl-tonight-picks.test.jsx`, `nhl-card-shot-pick.test.jsx`.
+- **Every data point of his method on top of the read** (Vincent, 2026-12-28: "based on my methodology, can we find ways to increase the accuracy"):
+  64 points, 11,652 skater-games, Nov 8 - Dec 26: the opponent's shots, attempts, unblocked, chances, high-danger and goals to the position (L5 / L10 / L15) and to the exact
+  slot (L10 / L15 / season), at that rink, similar players, head to head, his form and ice time, his 3+ rate, linemates, the starter's save %, team form, power plays both ways, first unit.
+  One by one none clears what 64 tries give by luck (best other-half gain +2.6 on shots, z 1.1; +3.3 on goals, z 1.3). Fitted together week by week they make the read worse:
+  all 64 -66.7 on shots and -14.9 on goals; his steps alone -9.7 and -6.8. **Nothing shipped.** The top 3-5 a night moved a few points either way (his steps: shots top 5 60.0 -> 63.9%,
+  top 20 52.4 -> 51.5%), the size of noise at 5 a night. Nearest to a lead: a goal-scorer whose linemates set up more, facing a weaker starter, with more high-danger tries (top 3 46.3 -> 52.8%, top 10 40.8 -> 38.6%).
+- **What "this team allows a lot of shots" is worth** (Vincent, 2026-12-28). Box scores, 13,676 skater-games from Oct 26, teams ranked on the season to date: the 8 that allow the most
+  (30.0 a game), the middle 16 (27.4), the 8 that allow the fewest (24.7). Shots against his own average: x1.08 / x1.00 / x0.94. A skater averaging 2.5+: 3+ shots 54.9 / 50.8 / 49.4%,
+  a goal 37.5 / 31.5 / 30.2%. A forward at 2+: 47.2 / 43.9 / 39.4%. By position or over the last 15 the gap is no wider. Already in the read: no team window (L5 / L10 / L15 / season) adds to it (z under 0.5 on shots).
 - **Which window: L5 or L10** (Vincent, 2026-12-27: "Is last 5 really what we should be looking at or maybe l10?"). 7,786 skater-games, Nov 12 -
   Dec 26, skater and opponent cell 20+ games in. Longer is better for both. A skater's own average alone, sorting who gets 3+ shots (AUC, late half): L5 0.694,
   L10 0.713, L15 0.723, L20 0.729, season 0.733, our read 0.742; who scores, on goals: 0.598 / 0.630 / 0.640 / 0.651 / 0.665, our read 0.690
