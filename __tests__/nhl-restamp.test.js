@@ -38,6 +38,13 @@ describe('restampPositions', () => {
     expect(await restampPositions(date)).toMatchObject({ applied: 2, changed: 0 });
     expect(mockStored.get(gamesPath(date))).toBe(before);
 
+    // The season rows fell behind the games (another writer put the old ones back): the next re-stamp repairs them, once.
+    const good = mockStored.get(rowsPath(game.season));
+    mockStored.set(rowsPath(game.season), { ...good, rows: good.rows.map((r) => r.map((v, i) => (ROW_FIELDS[i] === 'line' ? null : v))) });
+    expect(await restampPositions(date)).toMatchObject({ changed: 0, rowsRepaired: true });
+    expect(mockStored.get(rowsPath(game.season)).rows).toEqual(good.rows);
+    expect((await restampPositions(date)).rowsRepaired).toBeUndefined();
+
     // Warm-ups, read after the game: Cuylle moved up to LW2, Hughes's lines arrived.
     mockStored.set(positionsPath(date), { date, games: { 11: { away: 'NYR', home: 'NJD', teams: {
       NYR: { source: 'gamedaytweets', players: { 'will cuylle': { name: 'Will Cuylle', pos: 'LW', line: 2 }, 'adam fox': { name: 'Adam Fox', pos: 'D', line: 1 } } },

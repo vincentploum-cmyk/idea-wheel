@@ -106,7 +106,8 @@
   grading a pre-game read takes it through `listedLine` (`usualLine`, expected minutes, the line-move tags, the patterns'
   own-line figure, `prevSlotsFromRows`, the scorecard and accuracy groups), so no projection reads after-the-game ice time.
   On this season's rows to 12-28 it renumbers a line in 747 of 1,250 team-games, the first line in 401. The label was not why
-  the board was low on his 7 shots (2.83 expected). The model's
+  the board was low on his 7 shots (2.83 expected). Season rows have one writer at a time
+  (`writeSeasonRows`), and a re-stamp rewrites rows that fell behind their games (`rowsRepaired`). The model's
   box-score workbook keeps the box score's forward / defense split (`buildBoxScores`); the position tables and the profiles
   read the slot played. Every skater row carries his power-play shots on goal
   (`ppSog`, the last row column since 2026-11-12: `ppShotsOf` / `stampPpShots` in `game.js` off each play's situationCode, the
