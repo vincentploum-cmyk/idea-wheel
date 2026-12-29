@@ -9,7 +9,6 @@ import { GoalieCard } from './GoalieCard';
 import { Pct, TonightOdds, RateTile, Histogram, num, mdy } from './card-parts';
 import { PERIOD_LINES, periodLabel, togglePeriod, withPeriodShots } from '@/lib/nhl-data/period-shots-pure';
 import { expectedToiAt, expectedToiText } from '@/lib/nhl-data/expected-toi-pure';
-import { centerRoleText, centerRoleTitle } from '@/lib/nhl-data/center-role';
 
 // Any table can open a player's profile: const open = usePlayerCard(); open({ id, opp, venue, pos, line, date }).
 // The card's badge and the opponent's defense panel follow the night's lineup slot (RW, 1):
@@ -113,8 +112,6 @@ function Card({ req, onClose }) {
   // Tonight's projected minutes: his recent games, the line he is posted on, his power-play unit, the teammates missing.
   const exp = scratched ? null : expectedToiAt(p?.expToi, tonight?.pos, tonight?.line);
   const expTitle = expectedToiText(p?.expToi, exp);
-  // Listed lower, playing the first center's minutes (only at the spot he is listed at tonight).
-  const role = tonight?.pos === 'C' && !scratched && tonight.line === p?.centerRole?.listed ? centerRoleText(p.centerRole) : null;
 
   useEffect(() => {
     let live = true;
@@ -174,7 +171,7 @@ function Card({ req, onClose }) {
                 <h3>{p.name}</h3>
                 <PosBadge pos={tonight?.pos || p.pos} />
                 {p.number != null ? <span className="nhlx-pc-num">#{p.number}</span> : null}
-                {tonight ? <span className="nhlx-pc-slot" title={`Lineup position for ${tonight.date || 'tonight'}${tonight.source ? ` (${tonight.source === 'gamedaytweets' ? 'beat writers' : tonight.source === 'lineup' ? 'NHL.com' : tonight.source})` : ''}${p.pos && p.pos !== tonight.pos ? `; listed as ${p.pos} on the roster` : ''}${role ? `; ${centerRoleTitle(p.centerRole)}` : ''}`}>{scratched ? `${tonight.pos} · not in the lineup` : `${tonight.pos}${tonight.line || ''} tonight${role ? ` · ${role}` : ''}`}{p.pos && p.pos !== tonight.pos ? ` · ${p.pos} on the roster` : ''}</span> : null}
+                {tonight ? <span className="nhlx-pc-slot" title={`Lineup position for ${tonight.date || 'tonight'}${tonight.source ? ` (${tonight.source === 'gamedaytweets' ? 'beat writers' : tonight.source === 'lineup' ? 'NHL.com' : tonight.source})` : ''}${p.pos && p.pos !== tonight.pos ? `; listed as ${p.pos} on the roster` : ''}`}>{scratched ? `${tonight.pos} · not in the lineup` : `${tonight.pos}${tonight.line || ''} tonight`}{p.pos && p.pos !== tonight.pos ? ` · ${p.pos} on the roster` : ''}</span> : null}
               </div>
               <div className="nhlx-pc-stat" title="How often he reached 3+ and 4+ shots over his last five games">
                 <small>Shot form</small>

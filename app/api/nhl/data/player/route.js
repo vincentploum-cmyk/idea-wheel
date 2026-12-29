@@ -17,7 +17,6 @@ import { loadShotpropz } from '@/lib/nhl-data/shotpropz';
 import { ppUnitOf } from '@/lib/nhl-data/pp-units';
 import { specialTeamsRead } from '@/lib/nhl-data/special-teams';
 import { similarDefense } from '@/lib/nhl-data/similar-defense';
-import { centerRoles } from '@/lib/nhl-data/center-role';
 import { expectedToiRead, gamesBefore, openMinutes, pastUnits } from '@/lib/nhl-data/expected-toi';
 
 export const runtime = 'nodejs';
@@ -67,9 +66,6 @@ export async function GET(request) {
     unit: ppUnitOf(rotowire?.teams?.[team], name), ppKnown: !!rotowire?.teams?.[team]?.pp1?.length, units: pastUnits(lastReads, name),
     ppFor: oppAbbr && team ? specialTeamsRead(shotpropz, team, oppAbbr)?.ppFor || null : null,
   });
-  // Tonight's listed centers by recent minutes (center-role.js): "C2 tonight · playing as C1".
-  const centers = Object.values(side?.players || {}).filter((x) => x.pos === 'C' && x.line && x.inLineup !== false);
-  const centerRole = centerRoles(centers, rows, date).get(id) || null;
   // His games against defenses like tonight's, at the position the card shows (the opener's slot when it sends one).
   const slotPos = url.searchParams.get('pos');
   const similar = similarDefense(rows, mine, { opp: oppAbbr, venue: ['H', 'A'].includes(venue) ? venue : null, date, pos: ['C', 'LW', 'RW', 'D'].includes(slotPos) ? slotPos : tonight?.pos || p?.pos || profile.last?.pos || null });
@@ -84,7 +80,6 @@ export async function GET(request) {
     opp: oppAbbr, venue,
     tonight,
     expToi,
-    centerRole,
     odds: odds ? { ...odds, date, pricedAt: props?.at || null } : null,
     ...profile,
     similar,

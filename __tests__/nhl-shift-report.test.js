@@ -1,7 +1,6 @@
 import { describe, expect, test, jest } from '@jest/globals';
-import { parseShiftReport, evenStrength, linesFromPairs } from '../lib/nhl-data/shift-report';
+import { parseShiftReport, evenStrength, unitsFromPairs } from '../lib/nhl-data/shift-report';
 import { linesAsPlayed } from '../lib/nhl-data/slot-fit';
-import { centerRoles, centerRoleText } from '../lib/nhl-data/center-role';
 import dal from './fixtures/nhl-shifts-dal-mtl.json';
 
 const mockStored = new Map(); let mockPages = {};
@@ -49,7 +48,7 @@ describe('the league\'s shift reports', () => {
   });
   test('lines keep the most shared ice time, a short line last to fill', () => {
     const pairs = { '1|5': 300, '1|9': 300, '5|9': 300, '2|3': 200, '2|4': 200, '3|4': 200, '6|7': 90, '1|2': 50 };
-    expect(linesFromPairs([1, 2, 3, 4, 5, 6, 7, 9], pairs).map((l) => l.join())).toEqual(expect.arrayContaining(['1,5,9', '2,3,4', '6,7']));
+    expect(unitsFromPairs([1, 2, 3, 4, 5, 6, 7, 9], pairs, 3).map((l) => l.join())).toEqual(expect.arrayContaining(['1,5,9', '2,3,4', '6,7']));
   });
 });
 
@@ -59,7 +58,9 @@ describe('the lines as played, Dallas in Montreal, 2026-12-27', () => {
   test('Johnston is the C1 with Benn and Hryckowian, Hintz the C2', () => {
     const m = linesAsPlayed(fit(), dal.skaters, dal.ev);
     expect(['Wyatt Johnston', 'Jamie Benn', 'Justin Hryckowian', 'Roope Hintz', 'Arttu Hyry', 'Sam Steel', 'Colin Blackwell'].map((n) => of(m, n))).toEqual(['C1<2', 'RW1<2', 'LW1<2', 'C2<1', 'RW2<1', 'C3<3', 'RW4<4']);
+    // The pairs: Harley and Lundkvist, Myers and Bichsel, and Capobianco, the seventh, on none.
     expect(of(m, 'Esa Lindell')).toBe('D1<1');
+    expect([of(m, 'Thomas Harley'), of(m, 'Nils Lundkvist'), of(m, 'Tyler Myers'), of(m, 'Kyle Capobianco')]).toEqual(['D2<2', 'D2<2', 'D3<3', 'Dnull<null']);
   });
   test('a mate the read had on another line goes with the men he skated with', () => {
     const wrong = fit();
@@ -83,19 +84,5 @@ describe('a stored game gets its reports once', () => {
     expect(await stampShifts('2026-12-01')).toMatchObject({ stamped: 1, missing: 0 });
     expect(mockStored.get(gamesPath('2026-12-01')).games[0].ev.secs[10]).toBe(60);
     expect(await stampShifts('2026-12-01')).toMatchObject({ stamped: 0, missing: 0 });
-  });
-});
-
-describe('the listed C2 who plays as the C1', () => {
-  const games = (id, toi, n = 5) => Array.from({ length: n }, (_, i) => ({ playerId: id, date: `2026-12-1${i}`, toi }));
-  const listed = [{ id: 1, line: 1 }, { id: 2, line: 2 }];
-  test('by minutes over his last five, never off tonight\'s own game', () => {
-    const roles = centerRoles(listed, [...games(1, 17), ...games(2, 21), { playerId: 1, date: '2026-12-20', toi: 50 }], '2026-12-20');
-    expect(roles.get(2)).toEqual({ listed: 2, playing: 1, min: 21, games: 5 });
-    expect(centerRoleText(roles.get(2))).toBe('playing as C1');
-    expect(centerRoleText(roles.get(1))).toBeNull();
-  });
-  test('says nothing until every center has three games on record', () => {
-    expect(centerRoles(listed, [...games(1, 17, 2), ...games(2, 21)], '2026-12-20').size).toBe(0);
   });
 });
