@@ -375,6 +375,12 @@ export default function MatchupsPanel() {
     setJump(null);
   }, [jump]);
 
+  const rinksOf = (g) => (
+    <div className="nhlx-rink-pair">
+      {g.rinkSides.map((s) => <Rink key={s.team} side={s} teamCount={slate.teamCount} posFilter={pos} minGp={minGp} log={g.log} modelRun={slate.modelRun} startTimeUTC={g.startTimeUTC || null} metric={metric} onMetric={pickMetric} windowKey={rule.tab ? pfKeyOf(g, s) : null} pfKey={pfKeyOf(g, s)} onPfKey={(k) => setPfKeys((m) => ({ ...m, [`${g.id}|${s.team}`]: k }))} />)}
+    </div>
+  );
+
   const pretty = date ? new Date(`${date}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }) : '';
 
   return (
@@ -429,6 +435,8 @@ export default function MatchupsPanel() {
                     : <>{fmtTime(g.startTimeUTC)}{g.projected?.exp ? <span title={g.projected.title || undefined}> · projected {g.away} {g.projected.exp[g.away]?.toFixed(1)} – {g.projected.exp[g.home]?.toFixed(1)} {g.home}</span> : null}</>}
                 </small>
               </div>
+              {/* Filtered: the matching defense's PropFinder table and the rink come first (Vincent, 2026-12-29), the profile after. */}
+              {found.active ? rinksOf(g) : null}
               {g.profile ? <MatchupProfile profile={g.profile} projected={g.projected} final={g.log?.score || null} /> : null}
               {(g.total || (g.verdicts && Object.values(g.verdicts).some(Boolean))) && (
               <GameNumbers folded={!!g.profile}>
@@ -468,9 +476,7 @@ export default function MatchupsPanel() {
               )}
               </GameNumbers>
               )}
-              <div className="nhlx-rink-pair">
-                {g.rinkSides.map((s) => <Rink key={s.team} side={s} teamCount={slate.teamCount} posFilter={pos} minGp={minGp} log={g.log} modelRun={slate.modelRun} startTimeUTC={g.startTimeUTC || null} metric={metric} onMetric={pickMetric} windowKey={rule.tab ? pfKeyOf(g, s) : null} pfKey={pfKeyOf(g, s)} onPfKey={(k) => setPfKeys((m) => ({ ...m, [`${g.id}|${s.team}`]: k }))} />)}
-              </div>
+              {found.active ? null : rinksOf(g)}
               {g.log && <PositionLog game={g} />}
               <details className="nhlx-db-details nhlx-mu-details">
                 <summary>Defense tables and all skaters</summary>

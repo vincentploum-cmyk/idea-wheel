@@ -17,11 +17,12 @@ const games = [
 ];
 const rule = (r) => ({ ...NEW_RULE, tab: 'l5', stat: 'g', ...r });
 
-test('his example: only the rinks facing a defense over 2.0, the most first; 2.00 itself is not over', () => {
+test('his example: only the rinks facing a defense over 2.0, the most first; 2.00 itself counts', () => {
   const r = filterMatchups(games, rule({ value: '2.0' }));
-  expect(r.games.map((g) => [g.id, g.sides.map((s) => s.opp).join()])).toEqual([[1, 'ANA'], [2, 'CBJ']]);
+  expect(r.games.map((g) => [g.id, g.sides.map((s) => s.opp).join()])).toEqual([[1, 'ANA'], [2, 'MTL,CBJ']]);
   expect(r.games[0].allSides).toHaveLength(2);
-  expect(r.hits.map((h) => h.opp)).toEqual(['CBJ', 'ANA']);
+  expect(r.hits.map((h) => h.opp)).toEqual(['CBJ', 'ANA', 'MTL']);
+  expect(filterMatchups(games, rule({ value: '1', dir: 'under' })).hits.map((h) => h.opp)).toEqual(['TOR', 'OTT']);
   expect(r.missing).toEqual(['DAL']);
 });
 test('under reads the other way', () => {
@@ -41,7 +42,7 @@ test('the windows and stats come off the tables, last season left out', () => {
 test('the bar lists the matches with figure and rank', () => {
   const r = rule({ value: '2.0' });
   const html = renderToStaticMarkup(<MatchupFilter rule={r} onRule={() => {}} tabs={filterTabs(games)} stats={filterStats(games)} result={filterMatchups(games, r)} onJump={() => {}} />);
-  expect(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).toContain('2 defenses match No figure for DAL. CBJ 2.40 #3 vs MTL ANA 2.20 #3 vs TOR');
+  expect(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).toContain('3 defenses match No figure for DAL. CBJ 2.40 #3 vs MTL ANA 2.20 #3 vs TOR MTL 2.00 #3 vs CBJ');
 });
 
 test('untouched, or without a window or a stat, it filters nothing', () => {

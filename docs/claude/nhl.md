@@ -237,9 +237,11 @@
   that slot) · tonight Smith", under Shots and Goals alike; not drawn when the head falls back to the softest slot;
   **the filter at the top of Matchups** (Vincent, 2026-12-29: "I need filters at the top of the matchup tab. For example l5
   and over 2.0 goals allowed per game to centers"; `defense-filter.js`, `MatchupFilter.jsx`): window, stat, position,
-  over / under and a number, read off the opponent's PropFinder table as printed (a team's total to the position, not per
-  skater), one filter only ("I don't need the and allows"); strictly over, an empty number filters nothing. A game stays while a defense in
-  it matches, with only the rink facing that defense; the matches (or the closest three)
+  at least / at most and a number, read off the opponent's PropFinder table as printed (a team's total to the position, not per
+  skater), one filter only ("I don't need the and allows"); at least / at most, the number itself included as
+  printed (1.6 finds 1.60; it was strictly over for an hour), an empty number filters nothing. A game stays while a defense in
+  it matches, with only the rink facing that defense, its PropFinder table and the ice straight under the game's head ("I should see the
+  PropFinder tables of the teams that match along with the rinks below that"), the profile after them; the matches (or the closest three)
   are listed first. **While the
   filter has a window, everything the rink says of the opponent stands on it** ("If I select goals last 5, all the rinks,
   PropFinder tables etc should be aligned", "Only when I use the filters"; `alignSide`): the table's tab, the ice, the

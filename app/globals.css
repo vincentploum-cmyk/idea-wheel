@@ -700,6 +700,8 @@ p { margin: 0; }
 @media (max-width: 575px) {
   .nhlx-mf-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .nhlx-mf-row > * { grid-column: span 3; }
+  /* Under 16px an iPhone zooms the page into a tapped field and leaves it shifted. */
+  .nhlx-mf-row .nhlx-input-sm { font-size: 16px; }
   .nhlx-mf-row > .nhlx-mf-word:first-child { grid-column: 1 / -1; }
   .nhlx-mf-row > .nhlx-mf-word:first-child::after { content: ' a game'; }
   .nhlx-mf-row select.nhlx-input-sm { width: 100%; min-width: 0; }

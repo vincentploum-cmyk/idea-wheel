@@ -10,7 +10,7 @@ const Pick = ({ label, value, options, onChange }) => (
 );
 
 /**
- * The filter at the top of the Matchups tab, one sentence ("Opponent allows · L5 · Goals · to centers · over · 2.0 a game")
+ * The filter at the top of the Matchups tab, one sentence ("Opponent allows · L5 · Goals · to centers · at least · 2.0 a game")
  * off the opponent's PropFinder table; the defenses that match follow, a press going to the game; with none, the closest
  * three. One filter only (Vincent, 2026-12-29: "I don't need the and allows").
  */
@@ -27,7 +27,7 @@ export function MatchupFilter({ rule, onRule, tabs, stats, result, onJump }) {
         <Pick label="Window" value={rule.tab} options={[['', 'Window'], ...tabs]} onChange={(tab) => set({ tab })} />
         <Pick label="Stat allowed" value={rule.stat} options={[['', 'Stat'], ...stats]} onChange={(stat) => set({ stat })} />
         <Pick label="To position" value={rule.pos} options={FILTER_POS.map(([k, l]) => [k, `to ${l}`])} onChange={(pos) => set({ pos })} />
-        <Pick label="Over or under" value={rule.dir} options={[['over', 'over'], ['under', 'under']]} onChange={(dir) => set({ dir })} />
+        <Pick label="At least or at most" value={rule.dir} options={[['over', 'at least'], ['under', 'at most']]} onChange={(dir) => set({ dir })} />
         <input className="nhlx-input nhlx-input-sm nhlx-mf-num" type="text" inputMode="decimal" placeholder="2.0" value={rule.value} onChange={(e) => set({ value: e.target.value })} aria-label="Number a game" />
         <span className="nhlx-mf-word">a game</span>
       </div>
