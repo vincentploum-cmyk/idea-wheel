@@ -1,5 +1,6 @@
 import { authorize, DATE_RE } from '@/lib/nhl-data/util';
 import { resolveSlate, boardFor } from '@/lib/nba/store';
+import { taggedJson } from '@/lib/site/tagged-json';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,7 +16,7 @@ export async function GET(request) {
   try {
     const slate = await resolveSlate({ date });
     const board = await boardFor(slate, { refresh: url.searchParams.get('refresh') !== '0' });
-    return Response.json(board, { headers: { 'Cache-Control': 'private, no-store' } });
+    return taggedJson(request, board);
   } catch (err) {
     console.error('[nba] board failed:', err);
     return Response.json({ error: 'board_failed', detail: err.message }, { status: 500 });

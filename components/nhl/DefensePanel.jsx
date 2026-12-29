@@ -1,6 +1,8 @@
 'use client';
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { boardLoader } from '@/lib/site/saved-board';
+import SavedNote from '@/components/site/SavedNote';
 import { TeamLogo, Headshot } from './media';
 import { usePlayerCard } from './PlayerCard';
 import { PfTable, SortTh, Sel, UnderlineTabs, rankTone } from './pf-ui';
@@ -471,6 +473,8 @@ export default function DefensePanel() {
   const [date, setDate] = useState(() => todayET());
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
+  const [savedAt, setSavedAt] = useState(null);   // the board shown is this browser's saved copy, from then
+  const [read] = useState(() => boardLoader('nhl-defense'));
   const [metric, setMetric] = useState('sog');
   const [span, setSpan] = useState('season');
   const [venue, setVenue] = useState('ALL');
@@ -485,12 +489,12 @@ export default function DefensePanel() {
 
   useEffect(() => {
     let live = true;
-    fetch(`/api/nhl/data/defense?date=${date}`, { cache: 'no-store' })
-      .then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText); return j; })
-      .then((j) => { if (live) { setData(j); setErr(''); } })
+    const show = (j, at) => { if (live) { setData(j); setSavedAt(at); setErr(''); } };
+    read(`/api/nhl/data/defense?date=${date}`, { first: date === todayET(), onSaved: show })
+      .then((j) => show(j, null))
       .catch((e) => { if (live) setErr(`Couldn’t load the defense tables: ${e.message}`); });
     return () => { live = false; };
-  }, [date, attempt]);
+  }, [date, attempt, read]);
 
   useEffect(() => {
     let live = true;
@@ -520,6 +524,7 @@ export default function DefensePanel() {
 
   return (
     <div>
+      {savedAt ? <p className="nhlx-auto-meta"><SavedNote at={savedAt} failed={!!err} /></p> : null}
       {err ? <div className="nhlx-alert">⚠ {err}{data.asOf && data.asOf !== date ? ` The tables below are still ${data.asOf}’s.` : ''} {retry}</div> : null}
       <div className="nhlx-df-controls">
         <UnderlineTabs items={METRICS} value={metric} onChange={setMetric} label="Shots or goals" />

@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { boardLoader } from '@/lib/site/saved-board';
+import SavedNote from '@/components/site/SavedNote';
 import Link from 'next/link';
 import SiteHeader from '@/components/nhl/SiteHeader';
 import SignOutButton from '@/components/nhl/SignOutButton';
@@ -65,6 +67,7 @@ const PANELS = [
 export default function Start({ email }) {
   const [status, setStatus] = useState(null);
   const [err, setErr] = useState('');
+  const [savedAt, setSavedAt] = useState(null);   // the panels shown are this browser's saved copy, from then
 
   // Links saved before the start screen existed (ideareels.io/#teams/BUF, /#matchups) open the NHL app.
   useEffect(() => {
@@ -73,8 +76,9 @@ export default function Start({ email }) {
   }, []);
 
   useEffect(() => {
-    fetch('/api/site/status', { cache: 'no-store' })
-      .then(async (res) => { const j = await res.json(); if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`); setStatus(j); })
+    const show = (j, at) => { setStatus(j); setSavedAt(at); };
+    boardLoader('start')('/api/site/status', { first: true, onSaved: show })
+      .then((j) => show(j, null))
       .catch((e) => setErr(e.message));
   }, []);
 
@@ -86,7 +90,7 @@ export default function Start({ email }) {
       <main className="ir-start">
         <section className="ir-start-hero">
           <div className="nhlx-wrap">
-            <span className="nhlx-eyebrow">{day || 'Today'}</span>
+            <span className="nhlx-eyebrow"><SavedNote at={savedAt} failed={!!err} />{day || 'Today'}</span>
             <h1>Pick a <span>sport</span></h1>
             <p>Three boards, one standard: the best plays in every game, each with its chance and its price, graded against the box score.</p>
           </div>

@@ -38,7 +38,7 @@ async function mount({ hash = '', picksDelay = () => 1, picksFail = () => false,
     const q = new URLSearchParams(qs || '');
     const week = q.get('week') || '';
     const n = (nth[path] = (nth[path] || 0) + 1);
-    const json = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
+    const json = (body, status = 200) => ({ ok: status < 400, status, headers: new Headers(), json: async () => body });
     if (path === '/api/nfl/picks') {
       await sleep(picksDelay(week, n));
       return picksFail(week, n) ? json({ error: 'board_failed', detail: 'the store did not answer' }, 500) : json(boardOf(Number(week) || 12, games(n)));

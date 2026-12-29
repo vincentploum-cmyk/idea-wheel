@@ -301,3 +301,18 @@ describe('run storage caches', () => {
     expect(calls.download).toBe(1);
   });
 });
+
+describe('the NHL builders’ revision', () => {
+  test('another sport’s write and the scheduler’s record leave it; an NHL file, an NHL price log and a run’s file move it', async () => {
+    const at = nhlStore.nhlRevision(); const all = nhlStore.dataRevision();
+    for (const p of ['nba/2026-12-29/lineups.json', 'nfl/2026/17/injuries.json', 'clv/nba/2026-12-29.json', 'meta/scheduler.json']) await nhlStore.writeJson(p, {});
+    expect(nhlStore.nhlRevision()).toBe(at);
+    expect(nhlStore.dataRevision()).toBeGreaterThan(all);
+    let last = at;
+    for (const p of ['data/lineups/2026-12-29.json', 'data/meta/last-refresh.json', 'clv/nhl/2026-12-29.json', 'runs/x/results.json']) {
+      nhlStore.invalidate(p);
+      expect(nhlStore.nhlRevision()).toBeGreaterThan(last);
+      last = nhlStore.nhlRevision();
+    }
+  });
+});

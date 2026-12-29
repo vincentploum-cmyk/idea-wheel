@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { boardLoader } from '@/lib/site/saved-board';
+import SavedNote from '@/components/site/SavedNote';
 import { Headshot, TeamLogo, rankClass } from './media';
 import { usePlayerCard, FormChip } from './PlayerCard';
 import { SlateDateContext } from './player-card-context';
@@ -241,6 +243,8 @@ export default function MatchupsPanel() {
   const [date, setDate] = useState('');
   const [slate, setSlate] = useState(null);
   const [err, setErr] = useState('');
+  const [savedAt, setSavedAt] = useState(null);   // the board shown is this browser's saved copy, from then
+  const [read] = useState(() => boardLoader('nhl-slate'));
   const [busy, setBusy] = useState(false);
   const [pos, setPos] = useState('');
   const [minGp, setMinGp] = useState(5);
@@ -259,16 +263,12 @@ export default function MatchupsPanel() {
   const seq = useRef(0);
   const load = useCallback((d) => {
     const n = ++seq.current;
-    return fetch(`/api/nhl/data/slate${d ? `?date=${d}` : ''}`, { cache: 'no-store' })
-      .then(async (res) => {
-        const j = await res.json();
-        if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`);
-        return j;
-      })
-      .then((j) => { if (n !== seq.current) return; setSlate(j); setDate(j.date); setErr(''); setGameId(''); })
+    const show = (j, at) => { if (n !== seq.current) return; setSlate(j); setSavedAt(at); setDate(j.date); setErr(''); setGameId(''); };
+    return read(`/api/nhl/data/slate${d ? `?date=${d}` : ''}`, { first: !d, onSaved: show })
+      .then((j) => show(j, null))
       .catch((e) => { if (n === seq.current) setErr(`Couldn’t load the slate: ${e.message}`); })
       .finally(() => { if (n === seq.current) setBusy(false); });
-  }, []);
+  }, [read]);
   useEffect(() => { load(''); }, [load]);
   // Picking another date from the controls (a refresh's message belongs to the date it was pressed on).
   const pickDate = (d) => { setBusy(true); setErr(''); setLineMsg(''); load(d); };
@@ -302,7 +302,7 @@ export default function MatchupsPanel() {
         const fresh = await fetch(`/api/nhl/data/slate?date=${date}`, { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
         if (left()) return;
         if (fresh && slateMark(fresh) !== markBefore) {
-          setSlate(fresh);
+          setSlate(fresh); setSavedAt(null);
           const run = fresh.modelRun?.createdAt && fresh.modelRun.createdAt !== slate?.modelRun?.createdAt ? ` · model run saved ${etTime(fresh.modelRun.createdAt)} ET (${fresh.modelRun.players} players)` : '';
           const gdt = deliveredAt(fresh);
           setLineMsg(`Lines updated at ${etTime(new Date().toISOString())} ET${gdt ? ` · beat writers' pages delivered ${etTime(gdt)} ET` : ''}${run}. Each rink says when its source last changed.`);
@@ -359,7 +359,7 @@ export default function MatchupsPanel() {
       <div className="nhlx-today-head">
         <div>
           <div className="nhlx-today-date">{pretty || 'Loading…'}</div>
-          <div className="nhlx-auto-sub">
+          <div className="nhlx-auto-sub"><SavedNote at={savedAt} failed={!!err} />
             {slate ? `${slate.games.length} game${slate.games.length === 1 ? '' : 's'} · defense tables from ${slate.gamesStored} stored games · positions from the latest lineup read (re-read after the game)${deliveredAt(slate) ? ` · beat writers' pages delivered ${etTime(deliveredAt(slate))} ET` : ' · no GameDayTweets delivery yet today'}` : ''}
           </div>
         </div>

@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { boardLoader } from '@/lib/site/saved-board';
+import SavedNote from '@/components/site/SavedNote';
 import SiteHeader from '@/components/nhl/SiteHeader';
 import SignOutButton from '@/components/nhl/SignOutButton';
 import ThemeToggle from '@/components/nhl/ThemeToggle';
@@ -58,6 +60,8 @@ export default function NbaApp({ email }) {
   const [date, setDate] = useState('');
   const [board, setBoard] = useState(null);
   const [err, setErr] = useState('');
+  const [savedAt, setSavedAt] = useState(null);   // the board shown is this browser's saved copy, from then
+  const [read] = useState(() => boardLoader('nba'));
   const [busy, setBusy] = useState(false);
   const [pull, setPull] = useState({ busy: false, msg: '' });
   const [gameId, setGameId] = useState('');   // the game picked in the head's dropdown ('' = every game; Vincent, 2026-10-31)
@@ -71,12 +75,12 @@ export default function NbaApp({ email }) {
   const load = useCallback((d) => {
     const mine = ++seq.current;
     on.current.asked = d || '';
-    return fetch(`/api/nba/picks${d ? `?date=${d}` : ''}`, { cache: 'no-store' })
-      .then(async (res) => { const j = await res.json(); if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`); return j; })
-      .then((j) => { if (mine !== seq.current) return; on.current.shown = j.date; setBoard(j); setDate(j.date); setGameId((cur) => (cur && (j.games || []).some((g) => g.id === cur) ? cur : '')); })
+    const show = (j, at) => { if (mine !== seq.current) return; on.current.shown = j.date; setSavedAt(at); setBoard(j); setDate(j.date); setGameId((cur) => (cur && (j.games || []).some((g) => g.id === cur) ? cur : '')); };
+    return read(`/api/nba/picks${d ? `?date=${d}` : ''}`, { first: !d, onSaved: show })
+      .then((j) => show(j, null))
       .catch((e) => { if (mine === seq.current) setErr(`Couldn’t load the slate: ${e.message}`); })
       .finally(() => { if (mine === seq.current) { on.current.asked = null; setBusy(false); } });
-  }, []);
+  }, [read]);
   const still = useCallback((d) => (on.current.asked ?? on.current.shown) === d, []);
   useEffect(() => { load(''); }, [load]);
   // An injury override set on a card (POST /api/nba/injuries): the board reads the pull through it, so reload the day.
@@ -157,6 +161,7 @@ export default function NbaApp({ email }) {
       <div>
         <div className="nhlx-today-date">{pretty || 'Loading…'}</div>
         <div className="nhlx-auto-sub">
+          <SavedNote at={savedAt} failed={!!err} />
           {board ? [`${games.length} game${games.length === 1 ? '' : 's'}`, finals ? `${finals} final` : null, src?.sheets?.length ? `${src.sheets.length} cheat sheet${src.sheets.length === 1 ? '' : 's'}` : null, src?.propfinder ? `PropFinder ${fmtDay(src.propfinder.at)} ${fmtTime(src.propfinder.at)}` : 'PropFinder not pulled'].filter(Boolean).join(' · ') : ''}
         </div>
       </div>

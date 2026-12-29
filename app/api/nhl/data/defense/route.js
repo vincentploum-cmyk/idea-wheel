@@ -1,5 +1,5 @@
 import { authorize, DATE_RE, todayET, addDays } from '@/lib/nhl-data/util';
-import { readJson, dataRevision } from '@/lib/nhl-store';
+import { readJson, nhlRevision } from '@/lib/nhl-store';
 import { asyncMemo } from '@/lib/memo';
 import { loadRows } from '@/lib/nhl-data/build';
 import { positionsPath } from '@/lib/nhl-data/positions';
@@ -8,6 +8,7 @@ import { seasonYearOf } from '@/lib/nhl-data/picks-pure';
 import { gamesFor, buildSlate } from '@/lib/nhl-data/slate';
 import { loadMoneyPuck } from '@/lib/nhl-data/moneypuck';
 import { hotGoalsGoingIn, seasonLinesGoingIn, skaterStreaks } from '@/lib/nhl-data/streaks';
+import { taggedJson } from '@/lib/site/tagged-json';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,12 +24,12 @@ export async function GET(request) {
   const url = new URL(request.url);
   const asOf = url.searchParams.get('date') || todayET();
   if (!DATE_RE.test(asOf)) return Response.json({ error: 'bad date' }, { status: 400 });
-  return Response.json(await buildDefense(asOf), { headers: { 'Cache-Control': 'no-store' } });
+  return taggedJson(request, await buildDefense(asOf));
 }
 
 // The payload is kept per store state (lib/memo.js): the Defense tab and the Teams tab both open on
 // it, and the tables, the slate and the streaks are the same until a game or lineup is stored.
-const memo = asyncMemo({ ttl: 15 * 60 * 1000, max: 4, revision: dataRevision });
+const memo = asyncMemo({ ttl: 15 * 60 * 1000, max: 4, revision: nhlRevision });
 const inputs = (asOf) => () => Promise.all([loadRows(addDays(asOf, 1)), buildSlate(asOf).catch(() => null), readJson(positionsPath(asOf)), loadMoneyPuck().catch(() => null)]);
 const buildDefense = (asOf) => memo(asOf, inputs(asOf), () => computeDefense(asOf));
 

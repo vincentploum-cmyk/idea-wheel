@@ -5,6 +5,7 @@ import { fetchSchedule, isFinal } from '@/lib/nhl-data/api';
 import { resolveWeek, boardFor as nflBoard } from '@/lib/nfl/store';
 import { weekLabel } from '@/lib/nfl/week';
 import { resolveSlate as nbaSlate, boardFor as nbaBoard } from '@/lib/nba/store';
+import { taggedJson } from '@/lib/site/tagged-json';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -54,5 +55,5 @@ export async function GET(request) {
       } catch (err) { return { error: err.message }; }
     })(),
   ]);
-  return Response.json({ date: today, nfl, nba, nhl }, { headers: { 'Cache-Control': 'private, no-store' } });
+  return taggedJson(request, { date: today, nfl, nba, nhl });
 }

@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { boardLoader } from '@/lib/site/saved-board';
+import SavedNote from '@/components/site/SavedNote';
 import { Headshot, TeamLogo, rankClass } from './media';
 import { usePlayerCard } from './PlayerCard';
 import { SlateDateContext } from './player-card-context';
@@ -81,6 +83,8 @@ export default function FirstGoalPanel() {
   const [date, setDate] = useState('');
   const [board, setBoard] = useState(null);
   const [err, setErr] = useState('');
+  const [savedAt, setSavedAt] = useState(null);   // the board shown is this browser's saved copy, from then
+  const [read] = useState(() => boardLoader('nhl-firstgoal'));
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState('slate');
   const [group, setGroup] = useState('');
@@ -94,12 +98,12 @@ export default function FirstGoalPanel() {
   const seq = useRef(0);
   const load = useCallback((d) => {
     const n = ++seq.current;
-    return fetch(`/api/nhl/data/firstgoal${d ? `?date=${d}` : ''}`, { cache: 'no-store' })
-      .then(async (res) => { const j = await res.json(); if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`); return j; })
-      .then((j) => { if (n !== seq.current) return; setBoard(j); setDate(j.date); setErr(''); })
+    const show = (j, at) => { if (n !== seq.current) return; setBoard(j); setSavedAt(at); setDate(j.date); setErr(''); };
+    return read(`/api/nhl/data/firstgoal${d ? `?date=${d}` : ''}`, { first: !d, onSaved: show })
+      .then((j) => show(j, null))
       .catch((e) => { if (n === seq.current) setErr(`Couldn’t load the first-goal board: ${e.message}`); })
       .finally(() => { if (n === seq.current) setBusy(false); });
-  }, []);
+  }, [read]);
   useEffect(() => { load(''); }, [load]);
   // The season's record of this list (lib/nhl-data/firstgoal-results.js), read when its view is opened.
   useEffect(() => {
@@ -122,7 +126,7 @@ export default function FirstGoalPanel() {
       <div className="nhlx-today-head">
         <div>
           <div className="nhlx-today-date">{pretty || 'Loading…'}</div>
-          <div className="nhlx-auto-sub">
+          <div className="nhlx-auto-sub"><SavedNote at={savedAt} failed={!!err} />
             {board ? `${board.games.length} game${board.games.length === 1 ? '' : 's'} · ${board.count} skaters dressed · ${board.recorded} first goals on record · ${board.modelRun ? `model run ${new Date(board.modelRun.createdAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}` : 'no model run yet: 1+ goal odds from the matchup read'}` : ''}
           </div>
         </div>

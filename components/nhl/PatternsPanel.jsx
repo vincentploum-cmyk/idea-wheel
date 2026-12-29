@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { boardLoader } from '@/lib/site/saved-board';
+import SavedNote from '@/components/site/SavedNote';
 import { Headshot, TeamLogo } from './media';
 import { usePlayerCard } from './PlayerCard';
 import { MARKS, describe } from '@/lib/nhl-data/patterns-pure';
@@ -216,12 +218,16 @@ export default function PatternsPanel() {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(true);
   const [err, setErr] = useState('');
+  const [savedAt, setSavedAt] = useState(null);   // the board shown is this browser's saved copy, from then
+  const [read] = useState(() => boardLoader('nhl-patterns'));
   const [onlyPicks, setOnlyPicks] = useState(true);
-  const load = useCallback((d) => fetch(`/api/nhl/data/patterns${d ? `?date=${d}` : ''}`, { cache: 'no-store' })
-    .then(async (res) => { const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`); return j; })
-    .then((j) => { setData(j); setDate(j.date); setErr(''); })
-    .catch((e) => setErr(`Patterns: ${e.message}`))
-    .finally(() => setBusy(false)), []);
+  const load = useCallback((d) => {
+    const show = (j, at) => { setData(j); setSavedAt(at); setDate(j.date); setErr(''); };
+    return read(`/api/nhl/data/patterns${d ? `?date=${d}` : ''}`, { first: !d, onSaved: show })
+      .then((j) => show(j, null))
+      .catch((e) => setErr(`Patterns: ${e.message}`))
+      .finally(() => setBusy(false));
+  }, [read]);
   useEffect(() => { load(''); }, [load]);
   const pick = (d) => { setBusy(true); setErr(''); load(d); };
   const shift = (n) => { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); pick(d.toISOString().slice(0, 10)); };
@@ -235,7 +241,7 @@ export default function PatternsPanel() {
       <div className="nhlx-today-head">
         <div>
           <div className="nhlx-today-date">{pretty || 'Loading…'}</div>
-          <div className="nhlx-auto-sub">{data ? `${data.games.length} game${data.games.length === 1 ? '' : 's'} · ${skaters} skaters in the lineups` : ''}</div>
+          <div className="nhlx-auto-sub"><SavedNote at={savedAt} failed={!!err} />{data ? `${data.games.length} game${data.games.length === 1 ? '' : 's'} · ${skaters} skaters in the lineups` : ''}</div>
         </div>
         <div className="nhlx-auto-actions">
           <button type="button" className="nhlx-btn nhlx-btn-ghost nhlx-btn-sm nhlx-btn-icon" disabled={busy || !date} onClick={() => shift(-1)} aria-label="Previous day">‹</button>

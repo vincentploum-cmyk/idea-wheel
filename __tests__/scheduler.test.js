@@ -311,5 +311,18 @@ describe('the runner', () => {
     const b = { jobs: { x: { startedAt: '2026-10-30T04:41:00Z', finishedAt: '2026-10-30T04:43:00Z', ok: true }, y: { startedAt: '2026-10-29T05:00:00Z', ok: false } } };
     expect(mergeStates(a, b).jobs).toEqual({ x: b.jobs.x, y: a.jobs.y });
   });
-});
 
+  test('a look says whether it ran anything, and the warming reads each page’s route once with the token, one failure not stopping the rest', async () => {
+    const seen = [];
+    global.fetch = jest.fn(async (url, init) => { seen.push([url, init.method || 'GET', init.headers.Authorization]); if (seen.length === 1) throw new Error('down'); return { ok: true, status: 200, text: async () => '{}', body: { cancel: async () => {} } }; });
+    const { tick, warm, WARM_PATHS } = freshScheduler();
+    await warm({ base: 'http://x', token: 'tok', log: quiet });
+    expect(seen).toEqual(WARM_PATHS.map((p) => [`http://x${p}`, 'GET', 'Bearer tok']));
+    await warm({ base: 'http://x', token: null, log: quiet });
+    expect(seen).toHaveLength(WARM_PATHS.length);
+    mockFiles.clear();
+    const at = { base: 'http://x', token: 'tok', log: quiet, now: () => iso('2026-10-30T04:42:00Z') };
+    expect(await tick(at)).toBe(true);
+    expect(await tick(at)).toBe(false);
+  }, 15000);
+});

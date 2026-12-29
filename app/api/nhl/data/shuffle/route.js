@@ -1,6 +1,7 @@
 import { authorize, DATE_RE, todayET } from '@/lib/nhl-data/util';
 import { buildShuffle } from '@/lib/nhl-data/picks';
 import { loadBestRead } from '@/lib/nhl-data/best-read';
+import { taggedJson } from '@/lib/site/tagged-json';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,7 +18,7 @@ export async function GET(request) {
   if (!DATE_RE.test(date)) return Response.json({ error: 'bad date' }, { status: 400 });
   try {
     const [shuffle, bestRead] = await Promise.all([buildShuffle(date), loadBestRead().catch(() => null)]);
-    return Response.json({ ...shuffle, bestRead }, { headers: { 'Cache-Control': 'no-store' } });
+    return taggedJson(request, { ...shuffle, bestRead });
   } catch (err) {
     console.error('[nhl-data] shuffle failed:', err);
     return Response.json({ error: 'shuffle_failed', detail: err.message }, { status: 500 });

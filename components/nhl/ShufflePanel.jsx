@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { boardLoader } from '@/lib/site/saved-board';
+import SavedNote from '@/components/site/SavedNote';
 import { Headshot } from './media';
 import { usePlayerCard } from './PlayerCard';
 import { Flags } from './flags';
@@ -91,6 +93,8 @@ export default function ShufflePanel() {
   const [card, setCard] = useState(null);   // { predictors } from the History tab's scorecard, { failed } when it could not be read, null until read
   const [busy, setBusy] = useState(true);
   const [err, setErr] = useState('');
+  const [savedAt, setSavedAt] = useState(null);   // the board shown is this browser's saved copy, from then
+  const [read] = useState(() => boardLoader('nhl-shuffle'));
 
   // Today's slate (ET) first; the picker then names the date. The fetch sets state only in its
   // callbacks, so the first load can run from the effect.
@@ -99,12 +103,12 @@ export default function ShufflePanel() {
   const seq = useRef(0);
   const load = useCallback((d) => {
     const n = ++seq.current;
-    return fetch(`/api/nhl/data/shuffle${d ? `?date=${d}` : ''}`, { cache: 'no-store' })
-      .then(async (res) => { const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`); return j; })
-      .then((j) => { if (n !== seq.current) return; setData(j); setDate(j.date); setErr(''); })
+    const show = (j, at) => { if (n !== seq.current) return; setData(j); setSavedAt(at); setDate(j.date); setErr(''); };
+    return read(`/api/nhl/data/shuffle${d ? `?date=${d}` : ''}`, { first: !d, onSaved: show })
+      .then((j) => show(j, null))
       .catch((e) => { if (n === seq.current) setErr(`Shuffle: ${e.message}`); })
       .finally(() => { if (n === seq.current) setBusy(false); });
-  }, []);
+  }, [read]);
   useEffect(() => { load(''); }, [load]);
   const pick = (d) => { setBusy(true); setErr(''); load(d); };
   const shift = (n) => { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); pick(d.toISOString().slice(0, 10)); };
@@ -182,7 +186,7 @@ export default function ShufflePanel() {
       <div className="nhlx-today-head">
         <div>
           <div className="nhlx-today-date">{pretty || 'Loading…'}</div>
-          <div className="nhlx-auto-sub">
+          <div className="nhlx-auto-sub"><SavedNote at={savedAt} failed={!!err} />
             {data ? `${data.games.length} game${data.games.length === 1 ? '' : 's'} · ${rows.length} skaters · ${data.source === 'model' ? `model run saved ${data.modelRun?.createdAt ? fmtTime(data.modelRun.createdAt) : ''}${blended ? ` · blended with the study at ${blended}` : ''}` : 'no model run yet: the study’s read'}` : ''}
           </div>
         </div>

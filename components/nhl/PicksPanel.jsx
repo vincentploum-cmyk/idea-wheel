@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { boardLoader } from '@/lib/site/saved-board';
+import SavedNote from '@/components/site/SavedNote';
 import { shareText, verdictText } from '@/lib/nhl-data/board-weights-pure';
 import { Headshot, TeamLogo } from './media';
 import { usePlayerCard } from './PlayerCard';
@@ -439,6 +441,8 @@ export default function PicksPanel() {
   const [date, setDate] = useState('');
   const [board, setBoard] = useState(null);
   const [err, setErr] = useState('');
+  const [savedAt, setSavedAt] = useState(null);   // the board shown is this browser's saved copy, from then
+  const [read] = useState(() => boardLoader('nhl-picks'));
   const [busy, setBusy] = useState(false);
 
   // Every load takes a number and only the newest one writes (as MatchupsPanel): the date field stays live while a
@@ -447,12 +451,12 @@ export default function PicksPanel() {
   const seq = useRef(0);
   const load = useCallback((d) => {
     const n = ++seq.current;
-    return fetch(`/api/nhl/data/picks${d ? `?date=${d}` : ''}`, { cache: 'no-store' })
-      .then(async (res) => { const j = await res.json(); if (!res.ok) throw new Error(j.detail || j.error || `${res.status}`); return j; })
-      .then((j) => { if (n !== seq.current) return; setBoard(j); setDate(j.date); setErr(''); })
+    const show = (j, at) => { if (n !== seq.current) return; setBoard(j); setSavedAt(at); setDate(j.date); setErr(''); };
+    return read(`/api/nhl/data/picks${d ? `?date=${d}` : ''}`, { first: !d, onSaved: show })
+      .then((j) => show(j, null))
       .catch((e) => { if (n === seq.current) setErr(`Couldn’t load tonight’s picks: ${e.message}`); })
       .finally(() => { if (n === seq.current) setBusy(false); });
-  }, []);
+  }, [read]);
   useEffect(() => { load(''); }, [load]);
   const pickDate = (d) => { setBusy(true); setErr(''); load(d); };
   const shift = (n) => { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); pickDate(d.toISOString().slice(0, 10)); };
@@ -464,7 +468,7 @@ export default function PicksPanel() {
       <div className="nhlx-today-head">
         <div>
           <div className="nhlx-today-date">{pretty || 'Loading…'}</div>
-          <div className="nhlx-auto-sub">
+          <div className="nhlx-auto-sub"><SavedNote at={savedAt} failed={!!err} />
             {board ? <>{board.games.length} game{board.games.length === 1 ? '' : 's'} · {board.source === 'model' ? `model run saved ${board.modelRun?.createdAt ? fmtTime(board.modelRun.createdAt) : ''}` : 'no model run yet: own rates'}{board.source === 'model' && board.boardWeights ? <> · <BoardRead bw={board.boardWeights} /></> : null}{board.calibration ? ` · chances calibrated on ${board.calibration.games} graded skater-games${board.calibration.to ? ` through ${board.calibration.to}` : ''} (hover one for the figure as stated)` : ''}{board.book ? ` · the book’s lines on ${board.book.withSog} shooters and ${board.book.withGoal} scorers${board.book.at ? `, prices at ${fmtTime(board.book.at)}` : ''}` : ''}{board.reliable ? <> · <span title={`The edge audit (the History tab’s scorecard): the lowest chance from which 25 priced plays or more landed at least the break-even their prices asked, ${board.reliable.n.sog} priced shots plays and ${board.reliable.n.g} goal plays graded${board.reliable.to ? ` through ${board.reliable.to}` : ''}.`}>reliable from · shots {board.reliable.sog ? pct(board.reliable.sog.step) : 'not yet'} · goals {board.reliable.g ? pct(board.reliable.g.step) : 'not yet'}</span></> : null}</> : ''}
           </div>
         </div>

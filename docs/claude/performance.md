@@ -29,7 +29,7 @@ rows per side, thirty-two times a night). Now (3 s cold, 0 ms after):
   `shotsAllowed`, `positionAllowed`: the slate, the picks and the first-goal board read the same
   split); `slate.js`'s `h2hByOpponent`; `firstgoal.js`'s `firstGoalRecord`; `defense-grade.js`'s
   `gradeDefenseReads` (the whole replay, when no `trace`).
-- Per store state (`asyncMemo` with `revision: dataRevision`, 15 min): `buildSlate(date)` (inputs:
+- Per store state (`asyncMemo` with `revision: nhlRevision`, 15 min; `dataRevision` until 2026-12-29, below): `buildSlate(date)` (inputs:
   the rows, the positions snapshot, the lineups and games files, `latestModelRun`), `buildPicks`
   (board and `withSkaters`, inputs: the slate and the rows; `buildShuffle` reshapes it),
   `buildFirstGoalBoard`, and the Defense tab's payload in `app/api/nhl/data/defense/route.js`.
@@ -72,3 +72,16 @@ rows per side, thirty-two times a night). Now (3 s cold, 0 ms after):
   the game states). `gradeRange`'s memo drops expired and old-revision ranges on every write and holds at most four. Run
   manifests have their own cache in `lib/nhl-store.js` (`manifestCache`), so a season's scorecard reading them by the
   hundred keeps the data files in the JSON cache. (Review fixes, 2026-11-30.)
+- **Opening the site twice does not load it twice** (2026-12-29, Vincent: "Why does the website keep loading again and again when I
+  open it?"). Every open downloaded the whole board (NBA 21 MB of JSON, 2 MB on the wire; NFL 33 MB, 2.5 MB; NHL slate 3.6 MB) and the
+  start screen took 14-19 s after a deploy. Now:
+  - `lib/site/saved-board.js` (`boardLoader(name)`) keeps the last board of the day in the browser's Cache Storage, one a page (start,
+    NBA, NFL, the NHL Matchups / Best bets / Defense / First goal / Shuffle / Patterns). An open draws it at once, says so ("Saved copy
+    from 5:12 PM, checking for changes…", `components/site/SavedNote.jsx`) and asks the server whether it changed. Drawn only on the
+    Eastern day it was saved and by the same build (`NEXT_PUBLIC_COMMIT_SHA`); signing out or a 401 / 403 drops them all.
+  - `lib/site/tagged-json.js` (`taggedJson(request, payload)`) tags a board's answer with a hash of its content and answers an empty 304
+    to a page that holds it already. A board route's payload must therefore carry no "now" (a `builtAt` would change it every time).
+  - `nhlRevision()` (`lib/nhl-store.js`) is `dataRevision()` without the NBA, NFL and scheduler files (`NOT_NHL`): an NBA lineup read used
+    to throw the NHL slate, picks and defense tables away. An NHL builder that starts reading one of those must go back to `dataRevision`.
+  - `warm()` (`lib/scheduler.js`) reads the opening routes 5 s after the server starts and after every job or watch.
+  - `__tests__/saved-board.test.js`, `nhl-store-cache.test.js`, `scheduler.test.js`.

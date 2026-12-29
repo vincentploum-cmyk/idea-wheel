@@ -67,3 +67,5 @@
   (per market said / hit / Brier, the board's plays with their result, the NHL best bets and predicted scores); the
   JSON is an artifact for 14 days. A session reads the result from the run's log, no sign-in needed. `workflow_dispatch`
   takes `date`. Read-only: a one-day range stores no calibration. All three scorecard routes take the token since.
+- The clock also builds the boards before anyone opens them (`warm`, `WARM_PATHS`; 2026-12-29): 5 s after the start and after each look that
+  ran a job or a watch, one GET at a time with the token, never beside a job (docs/claude/performance.md).

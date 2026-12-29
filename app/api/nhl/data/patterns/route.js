@@ -1,5 +1,6 @@
 import { authorize, DATE_RE, todayET } from '@/lib/nhl-data/util';
 import { buildPatterns } from '@/lib/nhl-data/patterns';
+import { taggedJson } from '@/lib/site/tagged-json';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,7 +15,7 @@ export async function GET(request) {
   const date = url.searchParams.get('date') || todayET();
   if (!DATE_RE.test(date)) return Response.json({ error: 'bad date' }, { status: 400 });
   try {
-    return Response.json(await buildPatterns(date), { headers: { 'Cache-Control': 'no-store' } });
+    return taggedJson(request, await buildPatterns(date));
   } catch (err) {
     console.error('[nhl-data] patterns failed:', err);
     return Response.json({ error: 'patterns_failed', detail: err.message }, { status: 500 });
