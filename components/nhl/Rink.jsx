@@ -11,6 +11,7 @@ import { defaultDefenseTab, defenseBandFromTab, defenseTabText, shotsEnvRank, sh
 import { lineupRead, removedText } from '@/lib/nhl-data/lineup-read';
 import { surnameMatcher } from '@/lib/nhl-data/model-key';
 import { bookShort } from '@/lib/nhl-data/board-reads';
+import { centerRoleText, centerRoleTitle } from '@/lib/nhl-data/center-role';
 
 // Tactical board: one team's whole lineup on a full vertical rink (85 × 200 ft,
 // attacking goal at the top). Forward lines stack in the attacking half with
@@ -266,13 +267,14 @@ function SlotBadge({ p, lines, metric = 'sog' }) {
   const slot = p.line ? `${p.pos}${p.line}` : null;
   if (!slot) return null;
   const c = lines?.cells?.[slot] || null;
+  const role = centerRoleText(p.centerRole);
   const unit = metric === 'g' ? 'goals' : 'shots';
   const title = c
     ? `${p.opp} gives up ${num(c.value, metric === 'g' ? 2 : 1)} ${unit} a game to the ${slot}, #${c.rank} of ${c.of}${lines?.league?.[slot] != null ? ` (the league ${num(lines.league[slot], metric === 'g' ? 2 : 1)})` : ''}, ${c.n} skater-games this season at both venues; rank 1 = the most allowed`
     : `${slot} tonight · no ${slot} on record against ${p.opp} this season yet`;
   // Untinted since 2026-11-12 (Vincent: a red RW1 beside a soft-spot flame read as a contradiction): the slot's own table
   // predicted nothing over a skater's rate (docs/audits/2026-10-31-nhl-lines.md), so it is a label with the figure on the hover.
-  return <i className="nhlx-rk-slot" title={`${title} · descriptive: the by-line table has not predicted shots beyond his own rate`}>{slot}</i>;
+  return <i className="nhlx-rk-slot" title={`${title} · descriptive: the by-line table has not predicted shots beyond his own rate${role ? ` · ${centerRoleTitle(p.centerRole)}` : ''}`}>{slot}{role ? <>{NB}· as{NB}C1</> : null}</i>;
 }
 
 /**

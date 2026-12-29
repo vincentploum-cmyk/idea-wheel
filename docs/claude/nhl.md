@@ -106,7 +106,16 @@
   grading a pre-game read takes it through `listedLine` (`usualLine`, expected minutes, the line-move tags, the patterns'
   own-line figure, `prevSlotsFromRows`, the scorecard and accuracy groups), so no projection reads after-the-game ice time.
   On this season's rows to 12-28 it renumbers a line in 747 of 1,250 team-games, the first line in 401. The label was not why
-  the board was low on his 7 shots (2.83 expected). Season rows have one writer at a time
+  the board was low on his 7 shots (2.83 expected). **The lines come off the league's shift
+  reports** (`shift-report.js`, `linesAsPlayed` in `slot-fit.js`; Vincent, 2026-12-29: "We need a more reliable source for
+  lineups. Find it on the internet"): NHL.com's `scores/htmlreports/<season>/TV|TH<game>.HTM`, read at ingest onto the game
+  record (`ev`: five-on-five seconds and pairs) and by `only=shifts` for a stored date; all 1,250 pages of the season read (the
+  JSON shift feed was empty for 73 of 140 December games). The men who shared the most five-on-five time make the lines;
+  the center with the most ice time is the C1, the other lines follow by average ice time; without the reports, `numberAsPlayed`. Listed linemates against them, Dec 8 - 28:
+  game-day tweets 95% right, NHL.com 83%, Daily Faceoff before the game 77%, PropFinder's depth chart 70% (its four stored
+  days, tweets 94%); every source's C1 led its centers in five-on-five time only 55-62% of nights. A listed lower center with
+  the most minutes over his last five reads "as C1" on the rink chip and "playing as C1" on his card (`center-role.js`), and
+  moves no number. Season rows have one writer at a time
   (`writeSeasonRows`), and a re-stamp rewrites rows that fell behind their games (`rowsRepaired`). The model's
   box-score workbook keeps the box score's forward / defense split (`buildBoxScores`); the position tables and the profiles
   read the slot played. Every skater row carries his power-play shots on goal
