@@ -13,7 +13,7 @@ import { oppClass } from './MoneyPuck';
 import { Rink } from './Rink';
 import { MatchupProfile } from './MatchupProfile';
 import { MatchupFilter } from './MatchupFilter';
-import { NEW_RULE, filterMatchups, filterStats, filterTabs } from '@/lib/nhl-data/defense-filter';
+import { NEW_RULE, alignSide, filterMatchups, filterStats, filterTabs } from '@/lib/nhl-data/defense-filter';
 import { defenseCardFromTabs } from '@/lib/nhl-data/propfinder-csv';
 
 const POS = ['LW', 'C', 'RW', 'D'];
@@ -258,13 +258,14 @@ export default function MatchupsPanel() {
   const [pfKeys, setPfKeys] = useState({});
   // Shots opens every table on its last 10 games, Goals on its last 15 (defaultDefenseTab): a switch drops the tabs pressed before.
   const pickMetric = (k) => { setMetric(k); setPfKeys({}); };
-  // The filter on what the opponents allow (defense-filter.js): a game stays while a defense in it matches it, with
-  // only the rink facing that defense. The rinks left open on the filter's window, and on Shots or Goals when that is its stat.
+  // The filter on what the opponents allow (defense-filter.js): a game stays while a defense in it matches it, with only
+  // the rink facing that defense. Only while it is in use (Vincent, 2026-12-29) does every rink, its head, its table and
+  // the cards under it stand on its window, and on Shots or Goals when that is its stat; Clear puts the page's own back.
   const [rule, setRule] = useState(NEW_RULE);
   const pickRule = (next) => {
     setRule(next);
     if (next.tab !== rule.tab) setPfKeys({});
-    if (next.stat !== rule.stat && ['sog', 'g'].includes(next.stat)) pickMetric(next.stat);
+    if (next.stat !== rule.stat && ['sog', 'g', ''].includes(next.stat)) pickMetric(next.stat || 'sog');
   };
 
   // Every slate load and every "Refresh lines" takes a number; only the newest one writes. The date field stays
@@ -354,17 +355,18 @@ export default function MatchupsPanel() {
   const found = useMemo(() => filterMatchups(slate?.games, rule), [slate, rule]);
   const tabs = useMemo(() => filterTabs(slate?.games), [slate]);
   const stats = useMemo(() => filterStats(slate?.games), [slate]);
+  // The tab a rink is on: the one pressed on it, else the filter's window while it has one, else the metric's own.
+  const pfKeyOf = useCallback((g, s) => pfKeys[`${g.id}|${s.team}`] ?? (rule.tab || null), [pfKeys, rule.tab]);
   const filtered = useMemo(() => {
+    const aligned = (g) => (rule.tab ? g.sides.map((s) => alignSide(s, pfKeyOf(g, s))) : g.sides);
     if (!slate) return [];
-    return found.games.filter((g) => !gameId || String(g.id) === gameId).map((g) => ({
+    return found.games.filter((g) => !gameId || String(g.id) === gameId).map((g) => [g, aligned(g)]).map(([g, sides]) => ({
       ...g,
       // The rinks show every skater and dim the rest; the tables filter.
-      rinkSides: g.sides,
-      sides: g.sides.map((s) => ({ ...s, skaters: s.skaters.filter((p) => (!pos || p.pos === pos) && (p.gp || 0) >= minGp) })),
+      rinkSides: sides,
+      sides: sides.map((s) => ({ ...s, skaters: s.skaters.filter((p) => (!pos || p.pos === pos) && (p.gp || 0) >= minGp) })),
     }));
-  }, [slate, found, pos, minGp, gameId]);
-  // The tab a rink is on: the one pressed on it, else the filter's window while it is on, else the metric's own.
-  const pfKeyOf = (g, s) => pfKeys[`${g.id}|${s.team}`] ?? (found.active ? rule.tab : null);
+  }, [slate, found, pos, minGp, gameId, rule.tab, pfKeyOf]);
   const [jump, setJump] = useState(null);
   const jumpTo = (h) => { setGameId(''); setJump(h.gameId); };
   useEffect(() => {
@@ -467,7 +469,7 @@ export default function MatchupsPanel() {
               </GameNumbers>
               )}
               <div className="nhlx-rink-pair">
-                {g.rinkSides.map((s) => <Rink key={s.team} side={s} teamCount={slate.teamCount} posFilter={pos} minGp={minGp} log={g.log} modelRun={slate.modelRun} startTimeUTC={g.startTimeUTC || null} metric={metric} onMetric={pickMetric} pfKey={pfKeyOf(g, s)} onPfKey={(k) => setPfKeys((m) => ({ ...m, [`${g.id}|${s.team}`]: k }))} />)}
+                {g.rinkSides.map((s) => <Rink key={s.team} side={s} teamCount={slate.teamCount} posFilter={pos} minGp={minGp} log={g.log} modelRun={slate.modelRun} startTimeUTC={g.startTimeUTC || null} metric={metric} onMetric={pickMetric} windowKey={rule.tab ? pfKeyOf(g, s) : null} pfKey={pfKeyOf(g, s)} onPfKey={(k) => setPfKeys((m) => ({ ...m, [`${g.id}|${s.team}`]: k }))} />)}
               </div>
               {g.log && <PositionLog game={g} />}
               <details className="nhlx-db-details nhlx-mu-details">

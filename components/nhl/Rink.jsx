@@ -262,14 +262,14 @@ function BestPlays({ side, metric, actualFor }) {
 }
 
 /** The chip's slot badge (LW1, C2, D2 …) tinted by what tonight's opponent gives up to that slot: the Defense tab's by-line read. */
-function SlotBadge({ p, lines, metric = 'sog' }) {
+function SlotBadge({ p, lines, metric = 'sog', span = null }) {
   const slot = p.line ? `${p.pos}${p.line}` : null;
   if (!slot) return null;
   const c = lines?.cells?.[slot] || null;
   const unit = metric === 'g' ? 'goals' : 'shots';
   const title = c
-    ? `${p.opp} gives up ${num(c.value, metric === 'g' ? 2 : 1)} ${unit} a game to the ${slot}, #${c.rank} of ${c.of}${lines?.league?.[slot] != null ? ` (the league ${num(lines.league[slot], metric === 'g' ? 2 : 1)})` : ''}, ${c.n} skater-games this season at both venues; rank 1 = the most allowed`
-    : `${slot} tonight · no ${slot} on record against ${p.opp} this season yet`;
+    ? `${p.opp} gives up ${num(c.value, metric === 'g' ? 2 : 1)} ${unit} a game to the ${slot}, #${c.rank} of ${c.of}${lines?.league?.[slot] != null ? ` (the league ${num(lines.league[slot], metric === 'g' ? 2 : 1)})` : ''}, ${c.n} skater-games ${span ? `in ${span}` : 'this season at both venues'}; rank 1 = the most allowed`
+    : `${slot} tonight · no ${slot} on record against ${p.opp} ${span ? `in ${span}` : 'this season yet'}`;
   // Untinted since 2026-11-12 (Vincent: a red RW1 beside a soft-spot flame read as a contradiction): the slot's own table
   // predicted nothing over a skater's rate (docs/audits/2026-10-31-nhl-lines.md), so it is a label with the figure on the hover.
   return <i className="nhlx-rk-slot" title={`${title} · descriptive: the by-line table has not predicted shots beyond his own rate`}>{slot}</i>;
@@ -307,7 +307,7 @@ export function PeriodBadges({ periods }) {
   );
 }
 
-function Chip({ p, x, y, minGp, actual, played, metric = 'sog', picked = false, lines = null }) {
+function Chip({ p, x, y, minGp, actual, played, metric = 'sog', picked = false, lines = null, span = null }) {
   const open = usePlayerCard();
   const thin = (p.gp || 0) < minGp;
   const m = p.model;
@@ -341,7 +341,7 @@ function Chip({ p, x, y, minGp, actual, played, metric = 'sog', picked = false, 
         <i className="nhlx-rk-num">{p.number ?? p.pos}</i>
       </span>
       <span className="nhlx-rk-meta">
-        <b className="nhlx-rk-name">{h2hMark ? <span className="nhlx-rk-h2h" title={h2hTitle}>h2h</span> : null}<Flags c={p} stat={metric} className="nhlx-rk-flags" soft={false} form /><WatchTag tags={p.tags} stat={metric} /><TopSpotBadge c={p} stat={metric} /><SlotBadge p={p} lines={lines} metric={metric} /><PpBadge pp={p.pp} metric={metric} /><PointBadge m={m} /><PeriodBadges periods={p.periods} /><span className="nhlx-rk-nm">{shortName(p.name)}</span></b>
+        <b className="nhlx-rk-name">{h2hMark ? <span className="nhlx-rk-h2h" title={h2hTitle}>h2h</span> : null}<Flags c={p} stat={metric} className="nhlx-rk-flags" soft={false} form /><WatchTag tags={p.tags} stat={metric} /><TopSpotBadge c={p} stat={metric} /><SlotBadge p={p} lines={lines} metric={metric} span={span} /><PpBadge pp={p.pp} metric={metric} /><PointBadge m={m} /><PeriodBadges periods={p.periods} /><span className="nhlx-rk-nm">{shortName(p.name)}</span></b>
         {played ? (actual
           ? <span className={`nhlx-rk-stat is-actual${(m?.sog ?? p.projSog) != null && actual.sog >= (m?.sog ?? p.projSog) ? ' is-over' : ''}`}><em>{actual.sog}</em>{NB}SOG{NB}· <em>{actual.g}</em>{NB}G{actual.a ? <>{NB}· <em>{actual.a}</em>{NB}A</> : null}{m?.sog != null ? <i>m{NB}{num(m.sog)}</i> : p.projSog != null ? <i>p{NB}{num(p.projSog)}</i> : null}</span>
           : <span className="nhlx-rk-stat">did not play</span>)
@@ -452,19 +452,20 @@ function SoftestLine({ side, metric = 'sog' }) {
   const unit = metric === 'g' ? 'goals' : 'shots';
   const dp = metric === 'g' ? 2 : 1;
   const facingAt = (slot) => side.skaters.find((p) => p.inLineup && `${p.pos}${p.line || ''}` === slot) || null;
-  const verdictTone = rank ? zoneTone(rank, a.of) : 'none';
-  const span = a?.window ? `its last ${a.window} games` : `its ${a?.gp} games this season`;
-  const verdictTitle = rank ? `${side.opp} allows ${num(a[metric], dp)} ${unit} a game over ${span}, #${rank} of ${a.of} (1 = the most allowed; the league ${num(a.league?.[metric], dp)}, every team over the same window). Green = the top third, red = the bottom third. The last 15 games since 2026-11-25: the team read that predicted best this season.` : '';
+  // Off the PropFinder table (the filter's window, `alignSide`): its own thirds, so the head and the table agree.
+  const verdictTone = rank ? (a.table ? rankThird(rank, a.of) : zoneTone(rank, a.of)) : 'none';
+  const span = a?.span || (a?.window ? `its last ${a.window} games` : `its ${a?.gp} games this season`);
+  const verdictTitle = rank ? `${side.opp} allows ${num(a[metric], dp)} ${unit} a game over ${span}, #${rank} of ${a.of} (1 = the most allowed${a.league ? `; the league ${num(a.league[metric], dp)}` : ''}, every team over the same window). Green = the top third, red = the bottom third. ${a.table ? 'PropFinder’s table below, on the filter’s window.' : 'The last 15 games since 2026-11-25: the team read that predicted best this season.'}` : '';
   const slotTitle = (c, which) => {
     const league = lines?.league?.[c.slot];
-    return `${side.opp} gives up ${num(c.value, dp)} ${unit} a game to the skater at ${c.slot}, ${which}, over ${c.n} skater-games this season at both venues; #${c.rank} of ${c.of} teams at that slot${league != null ? ` (the league gives ${num(league, dp)})` : ''}. A cell this early is a dozen skater-games and moves with every night, so it says where the ${unit} went, not where they will go; the chips' slot badges carry every slot's rank.`;
+    return `${side.opp} gives up ${num(c.value, dp)} ${unit} a game to the skater at ${c.slot}, ${which}, over ${c.n} skater-games ${side.linesSpan ? `in ${side.linesSpan}` : 'this season at both venues'}; #${c.rank} of ${c.of} teams at that slot${league != null ? ` (the league gives ${num(league, dp)})` : ''}. A cell this early is a dozen skater-games and moves with every night, so it says where the ${unit} went, not where they will go; the chips' slot badges carry every slot's rank.`;
   };
   const facingButton = (p) => p ? <> · tonight <button type="button" className={`nhlx-rk-facing${p.id ? '' : ' is-static'}`} onClick={() => p.id && open({ id: p.id, opp: p.opp, venue: p.venue, pos: p.pos, line: p.line })}>{shortName(p.name)}</button></> : null;
   return (
     <small className="nhlx-rk-line">
       {rank ? (
         <span title={verdictTitle}>
-          {side.opp} <i className={`nhlx-rk-verdict is-${verdictTone}`}>{ALLOWS_WORDS[verdictTone]} {unit}</i> · {num(a[metric], dp)} a game{a.window ? ` over its last ${a.window}` : ''} · <b>#{rank}</b> of {a.of}
+          {side.opp} <i className={`nhlx-rk-verdict is-${verdictTone}`}>{ALLOWS_WORDS[verdictTone]} {unit}</i> · {num(a[metric], dp)} a game{a.span ? ` over ${a.span.replace(/^the last/, 'its last').replace(/ games$/, '')}` : a.window ? ` over its last ${a.window}` : ''} · <b>#{rank}</b> of {a.of}
         </span>
       ) : null}
       {most ? (
@@ -514,7 +515,7 @@ export function RinkGoalie({ g, opp, team, onOpen }) {
   );
 }
 
-export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, modelRun = null, metric = 'sog', onMetric = null, pfKey: controlledKey = undefined, onPfKey = null, startTimeUTC = null }) {
+export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, modelRun = null, metric = 'sog', onMetric = null, pfKey: controlledKey = undefined, onPfKey = null, windowKey = null, startTimeUTC = null }) {
   // The lines' source as a pill: the slate's read, else read here from the side's source and the game's start.
   const lineup = side.lineup || lineupRead(side, startTimeUTC);
   // Kept for the card's title (hover): where the chip numbers and the lines come from.
@@ -544,7 +545,10 @@ export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, m
   const defaultView = side.venue === 'A' ? 'home' : 'away';
   const hasWin = (k) => ZONES.some((z) => side.defense?.[z]?.windows?.[k]);
   const [view, setView] = useState(null);
-  const v = view || (metric === 'g' && hasWin('l15') ? 'l15' : hasWin('l10') ? 'l10' : defaultView);
+  // The filter's window (`windowKey`) comes before the metric's; a new one drops the window pressed here.
+  const [seenWindow, setSeenWindow] = useState(windowKey);
+  if (seenWindow !== windowKey) { setSeenWindow(windowKey); setView(null); }
+  const v = view || (windowKey && hasWin(windowKey) ? windowKey : null) || (metric === 'g' && hasWin('l15') ? 'l15' : hasWin('l10') ? 'l10' : defaultView);
   // What tints the ice: the PropFinder table above (its selected tab, which the rink then owns;
   // the metric's tab by default, L10 under Shots and L15 under Goals, `defaultDefenseTab`) when the opponent has one, else our
   // stored games (the window toggle). On the opponents with 10+ games this season's table was the best tint
@@ -617,7 +621,7 @@ export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, m
         {F_Y.map((y, i) => <div key={`l${i}`} className="nhlx-rk-tag" style={{ top: `${pct(y - 8.3)}%` }}>Line {i + 1}</div>)}
         {D_Y.map((y, i) => <div key={`d${i}`} className="nhlx-rk-tag" style={{ top: `${pct(y - 8.3)}%` }}>Pair {i + 1}</div>)}
         <RinkGoalie g={side.oppGoalie} opp={side.opp} team={side.team} onOpen={openGoalie} />
-        {placed.map(({ p, x, y }) => <Chip key={`${p.team}-${p.name}`} p={p} x={x} y={y} minGp={minGp} played={!!actual} actual={actualFor(p)} metric={metric} picked={isPicked(p)} lines={side.lines?.[metric] || null} />)}
+        {placed.map(({ p, x, y }) => <Chip key={`${p.team}-${p.name}`} p={p} x={x} y={y} minGp={minGp} played={!!actual} actual={actualFor(p)} metric={metric} picked={isPicked(p)} lines={side.lines?.[metric] || null} span={side.linesSpan || null} />)}
       </div>
       {extras.length > 0 && (
         <p className="nhlx-rk-extras nhlx-auto-meta">

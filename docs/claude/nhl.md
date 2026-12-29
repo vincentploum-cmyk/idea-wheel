@@ -239,8 +239,13 @@
   and over 2.0 goals allowed per game to centers"; `defense-filter.js`, `MatchupFilter.jsx`): window, stat, position,
   over / under and a number, read off the opponent's PropFinder table as printed (a team's total to the position, not per
   skater), one filter only ("I don't need the and allows"); strictly over, an empty number filters nothing. A game stays while a defense in
-  it matches, with only the rink facing that defense, opened on the filter's window; the matches (or the closest three)
-  are listed first. It reads the page and moves no number;
+  it matches, with only the rink facing that defense; the matches (or the closest three)
+  are listed first. **While the
+  filter has a window, everything the rink says of the opponent stands on it** ("If I select goals last 5, all the rinks,
+  PropFinder tables etc should be aligned", "Only when I use the filters"; `alignSide`): the table's tab, the ice, the
+  verdict (off the table's All row, its rank and thirds), the slots given the most and the slot badges (`linesBy`, five
+  windows on the slate), the soft-spot badges, the defense card; Goals or Shots sets the rinks' switch. The filter opens
+  empty and Clear empties it: the page then keeps its own windows (L10 / L15, the verdict on L15). It moves no number;
   **no legend under the rinks** since 2026-12-11 (Vincent, of the long key under each game: "Remove all this text";
   `RinkLegend` deleted; the chips and badges keep their hovers);
   **the team's league rank and last seven beside its name** (Vincent, 2026-12-12: "the ranking of each team … if they
