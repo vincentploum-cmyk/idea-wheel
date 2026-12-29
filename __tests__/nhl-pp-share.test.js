@@ -38,7 +38,7 @@ describe('power-play shots from the play-by-play', () => {
     const game = { date: '2026-11-10', id: 2026020200, skaters: [{ id: 1, venue: 'H' }, { id: 2, venue: 'A' }, { id: 3, venue: 'A' }] };
     stampPpShots(game, [shot(1, '1451'), shot(2, '1541'), shot(2, '1541')]);
     expect(game.skaters.map((s) => s.ppSog)).toEqual([1, 2, 0]);
-    expect(ROW_FIELDS.slice(-2)).toEqual(['ppSog', 'ppG']);   // ppG: his power-play goals, the last column since 2026-11-14
+    expect(ROW_FIELDS.slice(-3)).toEqual(['ppSog', 'ppG', 'listed']);   // ppG: his power-play goals, since 2026-11-14; listed: the line as read, the last since 2026-12-29
     expect(rowObj(toRow(game, game.skaters[1])).ppSog).toBe(2);
     expect(rowObj(toRow(game, { id: 4 })).ppSog).toBeNull();   // a game stamped before the column
     expect(game.skaters.map((s) => s.ppG)).toEqual([0, 0, 0]);

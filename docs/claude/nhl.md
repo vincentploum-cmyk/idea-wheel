@@ -97,7 +97,16 @@
   group where it places more skaters as written (`pickRead`); the snapshot file is never rewritten. Re-storing a season is
   `only=restamp` for every date oldest first (each game's fit is the next one's previous game); done on production
   2026-12-14 (74 dates, Vincent's go): 760 → 61 regular-season skater-games with no line (all seventh defensemen on an 11-and-7 night, no pair to sit on), 133 slotted skaters moved (a line the read
-  dropped had pushed every line below it up one: STL 2026-10-03 read Buchnevich at LW1, the tweet has him LW2). The model's
+  dropped had pushed every line below it up one: STL 2026-10-03 read Buchnevich at LW1, the tweet has him LW2). **The forward
+  lines are numbered as played** (`numberAsPlayed` in `slot-fit.js`, after the fit; Vincent, 2026-12-29, of DAL at MTL on
+  12-27: "Johnston was c1 against Montreal. Not c2"): Heika's tweet and Daily Faceoff both listed Hintz's line first, but
+  Johnston played 21:38 to Hintz's 17:22. Once final, a team's forward lines take their numbers by ice time (each line's median
+  skater, a whole line moving together; pairs as listed). `line` is the line as played and feeds the by-line defense tables,
+  logs and cards; `listed` (last row column) is the line the read gave him, and everything set beside tonight's posted line or
+  grading a pre-game read takes it through `listedLine` (`usualLine`, expected minutes, the line-move tags, the patterns'
+  own-line figure, `prevSlotsFromRows`, the scorecard and accuracy groups), so no projection reads after-the-game ice time.
+  On this season's rows to 12-28 it renumbers a line in 747 of 1,250 team-games, the first line in 401. The label was not why
+  the board was low on his 7 shots (2.83 expected). The model's
   box-score workbook keeps the box score's forward / defense split (`buildBoxScores`); the position tables and the profiles
   read the slot played. Every skater row carries his power-play shots on goal
   (`ppSog`, the last row column since 2026-11-12: `ppShotsOf` / `stampPpShots` in `game.js` off each play's situationCode, the

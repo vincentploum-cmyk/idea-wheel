@@ -1,5 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
-import { fitTeamSlots, prevSlotsFromRows, pickRead } from '../lib/nhl-data/slot-fit';
+import { fitTeamSlots, prevSlotsFromRows, pickRead, numberAsPlayed } from '../lib/nhl-data/slot-fit';
+import { usualLine } from '../lib/nhl-data/picks-pure';
+import { gradeRow } from '../lib/nhl-data/scorecard';
 import { applyPositions, completeMissingUnits } from '../lib/nhl-data/positions';
 import { parseLineTweet, rosterMatcher, linesToPlayers } from '../lib/nhl-data/gamedaytweets';
 import { ROW_FIELDS } from '../lib/nhl-data/ingest';
@@ -200,5 +202,40 @@ describe('reader fixes found by the re-store', () => {
     const loose = rosterMatcher(dressed, { loose: true });
     expect(['Coter', 'Hroenk', 'Grieg', 'Matthew Roberson'].map((t) => loose(t)?.id ?? null)).toEqual([1, 2, 3, 4]);
     expect(['Coter', 'Hroenk', 'Grieg'].map((t) => rosterMatcher(dressed)(t)?.id ?? null)).toEqual([null, null, null]);
+  });
+});
+
+describe('the forward lines numbered as played (numberAsPlayed)', () => {
+  // DAL at MTL, 2026-12-27, as listed by the writer and Daily Faceoff.
+  const dal = () => [['Joel Kiviranta', 'LW', 1, 16.17], ['Roope Hintz', 'C', 1, 17.37], ['Arttu Hyry', 'RW', 1, 20.8], ['Justin Hryckowian', 'LW', 2, 21.67], ['Wyatt Johnston', 'C', 2, 21.63], ['Jamie Benn', 'RW', 2, 18.8],
+    ['Oskar Bäck', 'LW', 3, 15.38], ['Sam Steel', 'C', 3, 18.63], ['David Perron', 'RW', 3, 12.25], ['Dylan Hryckowian', 'C', 4, 8.62], ['Colin Blackwell', 'RW', 4, 11.45], ['Thomas Harley', 'D', 2, 23.5], ['Esa Lindell', 'D', 1, 18.73], ['Kyle Capobianco', 'D', null, 8.47]];
+  const stamp = (list) => {
+    const game = { id: 7, skaters: list.map(([name, pos, , toi], i) => ({ id: i + 1, name, team: 'DAL', pos, toi })) };
+    const snap = { games: { 7: { teams: { DAL: { players: Object.fromEntries(list.filter((x) => x[2]).map(([name, pos, line], i) => [name.toLowerCase(), { name, id: list.findIndex((x) => x[0] === name) + 1, pos, line }])) } } } } };
+    const res = applyPositions([game], snap);
+    return { game, snap, res, of: (n) => game.skaters.find((s) => s.name === n) };
+  };
+
+  test('Johnston is the C1 in Montreal, his line with him; the listed line is kept and the pairs stand', () => {
+    const { game, snap, of } = stamp(dal());
+    expect(of('Wyatt Johnston')).toMatchObject({ pos: 'C', line: 1, listed: 2 });
+    expect([of('Justin Hryckowian').line, of('Jamie Benn').line]).toEqual([1, 1]);
+    expect(of('Roope Hintz')).toMatchObject({ line: 2, listed: 1 });
+    expect(of('Sam Steel').line).toBe(3);
+    expect(of('Esa Lindell')).toMatchObject({ line: 1, listed: 1 });
+    expect(applyPositions([game], snap).changed).toBe(0);
+  });
+
+  test('one man hurt early does not move his line; no ice time on record keeps the listed order', () => {
+    const hurt = dal().map((x) => (x[0] === 'Jamie Benn' ? [x[0], x[1], x[2], 2] : x));
+    expect(stamp(hurt).of('Wyatt Johnston').line).toBe(1);
+    const fit = new Map([[{ toi: null }, { pos: 'C', line: 1 }], [{ toi: 15 }, { pos: 'C', line: 2 }]]);
+    expect([...numberAsPlayed(fit).values()].map((v) => v.line)).toEqual([1, 2]);
+  });
+
+  test('pre-game figures and the grading read the listed line', () => {
+    expect(usualLine(Array.from({ length: 6 }, () => ({ line: 1, listed: 2 })))).toBe(2);
+    expect(usualLine(Array.from({ length: 6 }, () => ({ line: 3 })))).toBe(3);
+    expect(gradeRow({ m: {}, s: { pos: 'C', line: 1, listed: 2 } }).slot).toBe('C2');
   });
 });

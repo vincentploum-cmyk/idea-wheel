@@ -5,10 +5,10 @@ const start = '2026-10-26T23:00:00Z';
 const game = {
   id: 1, date: '2026-10-26', startTimeUTC: start, away: { abbrev: 'COL' }, home: { abbrev: 'NYR' },
   skaters: [
-    { id: 11, name: 'Cale Makar', team: 'COL', pos: 'D', boxPos: 'D', line: 1, posSource: 'lineup' },
-    { id: 12, name: 'Nathan MacKinnon', team: 'COL', pos: 'C', boxPos: 'C', line: 1, posSource: 'lineup' },
+    { id: 11, name: 'Cale Makar', team: 'COL', pos: 'D', boxPos: 'D', line: 1, listed: 1, posSource: 'lineup' },
+    { id: 12, name: 'Nathan MacKinnon', team: 'COL', pos: 'C', boxPos: 'C', line: 1, listed: 1, posSource: 'lineup' },
     { id: 13, name: 'Jack Drury', team: 'COL', pos: 'C', boxPos: 'C', line: null, posSource: 'box' },
-    { id: 21, name: 'Artemi Panarin', team: 'NYR', pos: 'LW', boxPos: 'LW', line: 1, posSource: 'lineup' },
+    { id: 21, name: 'Artemi Panarin', team: 'NYR', pos: 'LW', boxPos: 'LW', line: 1, listed: 1, posSource: 'lineup' },
   ],
 };
 const snapshot = (colSource, colAt, nyr = { source: 'lineup', players: { 'artemi panarin': { pos: 'LW', line: 1 } } }) => ({
