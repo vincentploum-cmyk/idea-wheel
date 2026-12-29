@@ -1,4 +1,4 @@
-import { dailyRefresh, ingestGames, ingestLineups, restampPositions, stampFirstGoals } from '@/lib/nhl-data/ingest';
+import { dailyRefresh, ingestGames, ingestLineups, restampPositions, stampFirstGoals, stampShifts } from '@/lib/nhl-data/ingest';
 import { refreshShotpropz } from '@/lib/nhl-data/shotpropz';
 import { rebuildGoalieRows } from '@/lib/nhl-data/goalies';
 import { seasonYearOf } from '@/lib/nhl-data/picks-pure';
@@ -18,7 +18,7 @@ const PUBLIC_MIN_GAP_MS = 15 * 60 * 1000;
 const lastPublic = new Map(); // throttle marker → ms of the last anonymous call let through (one entry per mode)
 // The modes `only` may name. It also names the anonymous throttle's marker file, so anything else is refused
 // before it reaches a store path.
-const MODES = new Set(['games', 'lineups', 'settle', 'restamp', 'firstgoals', 'propfinder', 'shotpropz', 'goalies', 'odds']);
+const MODES = new Set(['games', 'lineups', 'settle', 'restamp', 'shifts', 'firstgoals', 'propfinder', 'shotpropz', 'goalies', 'odds']);
 
 // Called by the scheduled GitHub workflow (no secret: it only pulls public NHL
 // data, so anonymous calls are allowed but throttled) and by the admin UI.
@@ -26,7 +26,7 @@ async function handle(request) {
   const url = new URL(request.url);
   const auth = await authorize(request, { allowToken: true });
   const date = url.searchParams.get('date') || todayET();
-  const only = url.searchParams.get('only') || null; // games | lineups (&due=<minutes>: only games starting within that window) | settle (a played date: previews' last update + re-stamp) | restamp (stored games follow the snapshot) | firstgoals (stored games get their first goal, shots by period and power-play shots) | propfinder | shotpropz (the team boards) | goalies (the season's goalie rows from the stored games, &season=) | odds (the price-gap tracker's light pull, signed in or with the token only) | (default) daily
+  const only = url.searchParams.get('only') || null; // games | lineups (&due=<minutes>: only games starting within that window) | settle (a played date: previews' last update + re-stamp) | restamp (stored games follow the snapshot) | shifts (stored games get their five-on-five time off the league's shift reports) | firstgoals (stored games get their first goal, shots by period and power-play shots) | propfinder | shotpropz (the team boards) | goalies (the season's goalie rows from the stored games, &season=) | odds (the price-gap tracker's light pull, signed in or with the token only) | (default) daily
   if (!DATE_RE.test(date)) return Response.json({ error: 'bad date' }, { status: 400 });
   if (only && !MODES.has(only)) return Response.json({ error: 'bad only' }, { status: 400 });
   // The price-gap tracker's look (lib/nhl-data/price-gap.js) spends PropFinder calls: never for an anonymous caller. It
@@ -102,6 +102,7 @@ async function handle(request) {
     }
     else if (only === 'settle') result = await ingestLineups(date, { settle: true });
     else if (only === 'restamp') result = await restampPositions(date);
+    else if (only === 'shifts') result = await stampShifts(date);
     else if (only === 'firstgoals') result = await stampFirstGoals(date);
     else if (only === 'shotpropz') result = await refreshShotpropz();
     else if (only === 'goalies') result = await rebuildGoalieRows({ season: Number(url.searchParams.get('season')) || seasonYearOf(date) });
