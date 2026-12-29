@@ -258,13 +258,13 @@ export default function MatchupsPanel() {
   const [pfKeys, setPfKeys] = useState({});
   // Shots opens every table on its last 10 games, Goals on its last 15 (defaultDefenseTab): a switch drops the tabs pressed before.
   const pickMetric = (k) => { setMetric(k); setPfKeys({}); };
-  // The filter on what the opponents allow (defense-filter.js): a game stays while a defense in it meets every rule, with
-  // only the rink facing that defense. The rinks left open on the first rule's window, and on Shots or Goals when that is its stat.
-  const [rules, setRules] = useState([NEW_RULE]);
-  const pickRules = (next) => {
-    setRules(next);
-    if (next[0].tab !== rules[0].tab) setPfKeys({});
-    if (next[0].stat !== rules[0].stat && ['sog', 'g'].includes(next[0].stat)) pickMetric(next[0].stat);
+  // The filter on what the opponents allow (defense-filter.js): a game stays while a defense in it matches it, with
+  // only the rink facing that defense. The rinks left open on the filter's window, and on Shots or Goals when that is its stat.
+  const [rule, setRule] = useState(NEW_RULE);
+  const pickRule = (next) => {
+    setRule(next);
+    if (next.tab !== rule.tab) setPfKeys({});
+    if (next.stat !== rule.stat && ['sog', 'g'].includes(next.stat)) pickMetric(next.stat);
   };
 
   // Every slate load and every "Refresh lines" takes a number; only the newest one writes. The date field stays
@@ -351,7 +351,7 @@ export default function MatchupsPanel() {
     pickDate(d.toISOString().slice(0, 10));
   };
 
-  const found = useMemo(() => filterMatchups(slate?.games, rules), [slate, rules]);
+  const found = useMemo(() => filterMatchups(slate?.games, rule), [slate, rule]);
   const tabs = useMemo(() => filterTabs(slate?.games), [slate]);
   const stats = useMemo(() => filterStats(slate?.games), [slate]);
   const filtered = useMemo(() => {
@@ -364,7 +364,7 @@ export default function MatchupsPanel() {
     }));
   }, [slate, found, pos, minGp, gameId]);
   // The tab a rink is on: the one pressed on it, else the filter's window while it is on, else the metric's own.
-  const pfKeyOf = (g, s) => pfKeys[`${g.id}|${s.team}`] ?? (found.active ? found.rules[0].tab : null);
+  const pfKeyOf = (g, s) => pfKeys[`${g.id}|${s.team}`] ?? (found.active ? rule.tab : null);
   const [jump, setJump] = useState(null);
   const jumpTo = (h) => { setGameId(''); setJump(h.gameId); };
   useEffect(() => {
@@ -410,7 +410,7 @@ export default function MatchupsPanel() {
       {err && <div className="nhlx-alert">⚠ {err}</div>}
       {!slate && !err && <div className="nhlx-empty">Loading tonight’s matchups…</div>}
       {slate && !slate.games.length && <div className="nhlx-empty">No games on this date.</div>}
-      {slate && slate.games.length > 0 ? <MatchupFilter rules={rules} onRules={pickRules} tabs={tabs} stats={stats} result={found} onJump={jumpTo} /> : null}
+      {slate && slate.games.length > 0 ? <MatchupFilter rule={rule} onRule={pickRule} tabs={tabs} stats={stats} result={found} onJump={jumpTo} /> : null}
       {slate && slate.games.length > 0 && !filtered.length && (!found.active || (gameId && found.games.length > 0)) && <div className="nhlx-empty">{found.active ? 'The game picked above does not match the filter. Set it to All games to see the ones that do.' : 'That game is no longer on this slate.'}</div>}
 
       {slate && slate.games.length > 0 && (

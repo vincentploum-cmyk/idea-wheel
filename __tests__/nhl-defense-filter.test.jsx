@@ -17,21 +17,20 @@ const games = [
 const rule = (r) => ({ ...NEW_RULE, ...r });
 
 test('his example: only the rinks facing a defense over 2.0, the most first; 2.00 itself is not over', () => {
-  const r = filterMatchups(games, [rule({ value: '2.0' })]);
+  const r = filterMatchups(games, rule({ value: '2.0' }));
   expect(r.games.map((g) => [g.id, g.sides.map((s) => s.opp).join()])).toEqual([[1, 'ANA'], [2, 'CBJ']]);
   expect(r.games[0].allSides).toHaveLength(2);
   expect(r.hits.map((h) => h.opp)).toEqual(['CBJ', 'ANA']);
   expect(r.missing).toEqual(['DAL']);
 });
-test('every filter must hold for the same defense; under reads the other way', () => {
-  expect(filterMatchups(games, [rule({ value: '2' }), rule({ stat: 'sog', value: '6' })]).hits.map((h) => h.opp)).toEqual(['ANA']);
-  expect(filterMatchups(games, [rule({ value: '1.5', dir: 'under' })]).hits.map((h) => h.opp)).toEqual(['TOR', 'OTT']);
+test('under reads the other way', () => {
+  expect(filterMatchups(games, rule({ value: '1.5', dir: 'under' })).hits.map((h) => h.opp)).toEqual(['TOR', 'OTT']);
 });
 test('no match names the closest; an empty or half-typed number leaves the slate whole', () => {
-  const none = filterMatchups(games, [rule({ value: '3' })]);
+  const none = filterMatchups(games, rule({ value: '3' }));
   expect(none.games).toEqual([]);
   expect(none.closest.map((h) => h.opp)).toEqual(['CBJ', 'ANA', 'MTL']);
-  for (const value of ['', '.', 'x']) expect(filterMatchups(games, [rule({ value })])).toMatchObject({ active: false, games });
+  for (const value of ['', '.', 'x']) expect(filterMatchups(games, rule({ value }))).toMatchObject({ active: false, games });
   expect(ruleValue({ value: '2,5' })).toBe(2.5);
 });
 test('the windows and stats come off the tables, last season left out', () => {
@@ -39,7 +38,7 @@ test('the windows and stats come off the tables, last season left out', () => {
   expect(filterStats(games)).toEqual([['g', 'Goals'], ['sog', 'Shots']]);
 });
 test('the bar lists the matches with figure and rank', () => {
-  const rules = [rule({ value: '2.0' })];
-  const html = renderToStaticMarkup(<MatchupFilter rules={rules} onRules={() => {}} tabs={filterTabs(games)} stats={filterStats(games)} result={filterMatchups(games, rules)} onJump={() => {}} />);
+  const r = rule({ value: '2.0' });
+  const html = renderToStaticMarkup(<MatchupFilter rule={r} onRule={() => {}} tabs={filterTabs(games)} stats={filterStats(games)} result={filterMatchups(games, r)} onJump={() => {}} />);
   expect(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).toContain('2 defenses match No figure for DAL. CBJ 2.40 #3 vs MTL ANA 2.20 #3 vs TOR');
 });

@@ -680,14 +680,12 @@ p { margin: 0; }
 .nhlx-mu-top-head h3 { font-size: 23px; }
 .nhlx-mu-top-head .nhlx-tabs { margin-bottom: 0; }
 .nhlx-mu-gamepick { max-width: 220px; font-variant-numeric: tabular-nums; }
-/* The filter on what the opponents allow: one sentence a row, the matches under it. */
+/* The filter on what the opponents allow: one sentence, the matches under it. */
 .nhlx-mf { margin-top: 18px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .nhlx-mf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.nhlx-mf-row + .nhlx-mf-row { margin-top: 10px; }
 .nhlx-mf-row select.nhlx-input-sm { width: auto; }
 .nhlx-mf-row .nhlx-mf-num { width: 76px; font-variant-numeric: tabular-nums; }
 .nhlx-mf-word { font-size: 15px; color: var(--muted); }
-.nhlx-mf-row .nhlx-mf-word:first-child { min-width: 112px; }
 .nhlx-mf-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .nhlx-mf-foot p { margin: 0 0 0 4px; font-size: 15px; color: var(--body); }
 .nhlx-mf-hits { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -702,12 +700,11 @@ p { margin: 0; }
 @media (max-width: 575px) {
   .nhlx-mf-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .nhlx-mf-row > * { grid-column: span 3; }
-  .nhlx-mf-row > .nhlx-mf-word:first-child { grid-column: 1 / span 5; grid-row: 1; }
+  .nhlx-mf-row > .nhlx-mf-word:first-child { grid-column: 1 / -1; }
   .nhlx-mf-row > .nhlx-mf-word:first-child::after { content: ' a game'; }
   .nhlx-mf-row select.nhlx-input-sm { width: 100%; min-width: 0; }
   .nhlx-mf-row > select:nth-of-type(n+3), .nhlx-mf-row > .nhlx-mf-num { grid-column: span 2; width: 100%; }
   .nhlx-mf-row > .nhlx-mf-word:not(:first-child) { display: none; }
-  .nhlx-mf-row > .nhlx-btn-icon { grid-column: 6; grid-row: 1; justify-self: end; }
 }
 .nhlx-mu-game { scroll-margin-top: calc(var(--nhlx-header-h, 72px) + 12px); margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--line-strong); }
 .nhlx-mu-game.is-first { margin-top: 20px; padding-top: 0; border-top: 0; }
