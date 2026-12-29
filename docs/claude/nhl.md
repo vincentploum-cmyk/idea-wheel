@@ -235,6 +235,12 @@
   rink for both shots and goals"; `next` beside `most` in `slotBoard` / `linesOf`, the second-highest raw figure a
   skater a game): "… · most to the C1 (2.9 a game, #3 at that slot) · tonight Celebrini · 2nd the RW1 (2.4 a game, #8 at
   that slot) · tonight Smith", under Shots and Goals alike; not drawn when the head falls back to the softest slot;
+  **filters at the top of Matchups** (Vincent, 2026-12-29: "I need filters at the top of the matchup tab. For example l5
+  and over 2.0 goals allowed per game to centers"; `defense-filter.js`, `MatchupFilter.jsx`): window, stat, position,
+  over / under and a number, read off the opponent's PropFinder table as printed (a team's total to the position, not per
+  skater), up to three that must all hold; strictly over, an empty number filters nothing. A game stays while a defense in
+  it matches, with only the rink facing that defense, opened on the filter's window; the matches (or the closest three)
+  are listed first. It reads the page and moves no number;
   **no legend under the rinks** since 2026-12-11 (Vincent, of the long key under each game: "Remove all this text";
   `RinkLegend` deleted; the chips and badges keep their hovers);
   **the team's league rank and last seven beside its name** (Vincent, 2026-12-12: "the ranking of each team … if they

@@ -680,7 +680,36 @@ p { margin: 0; }
 .nhlx-mu-top-head h3 { font-size: 23px; }
 .nhlx-mu-top-head .nhlx-tabs { margin-bottom: 0; }
 .nhlx-mu-gamepick { max-width: 220px; font-variant-numeric: tabular-nums; }
-.nhlx-mu-game { margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--line-strong); }
+/* The filter on what the opponents allow: one sentence a row, the matches under it. */
+.nhlx-mf { margin-top: 18px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.nhlx-mf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nhlx-mf-row + .nhlx-mf-row { margin-top: 10px; }
+.nhlx-mf-row select.nhlx-input-sm { width: auto; }
+.nhlx-mf-row .nhlx-mf-num { width: 76px; font-variant-numeric: tabular-nums; }
+.nhlx-mf-word { font-size: 15px; color: var(--muted); }
+.nhlx-mf-row .nhlx-mf-word:first-child { min-width: 112px; }
+.nhlx-mf-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.nhlx-mf-foot p { margin: 0 0 0 4px; font-size: 15px; color: var(--body); }
+.nhlx-mf-hits { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.nhlx-mf-hit { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--card); color: var(--heading); font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.nhlx-mf-hit:not(.is-static):hover, .nhlx-mf-hit:focus-visible { border-color: var(--primary); }
+.nhlx-mf-hit.is-static { cursor: default; border-color: var(--line); }
+.nhlx-mf-hit small { color: var(--muted); font-size: 14px; }
+.nhlx-mf-rank { margin-left: 5px; padding: 1px 6px; border-radius: 4px; font-size: 13px; font-style: normal; font-weight: 600; }
+.nhlx-mf-rank.is-soft { background: var(--pf-soft-chip); color: var(--pf-soft-fg); }
+.nhlx-mf-rank.is-mid { background: var(--pf-mid-chip); color: var(--pf-mid-fg); }
+.nhlx-mf-rank.is-tough { background: var(--pf-tough-chip); color: var(--pf-tough-fg); }
+@media (max-width: 575px) {
+  .nhlx-mf-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .nhlx-mf-row > * { grid-column: span 3; }
+  .nhlx-mf-row > .nhlx-mf-word:first-child { grid-column: 1 / span 5; grid-row: 1; }
+  .nhlx-mf-row > .nhlx-mf-word:first-child::after { content: ' a game'; }
+  .nhlx-mf-row select.nhlx-input-sm { width: 100%; min-width: 0; }
+  .nhlx-mf-row > select:nth-of-type(n+3), .nhlx-mf-row > .nhlx-mf-num { grid-column: span 2; width: 100%; }
+  .nhlx-mf-row > .nhlx-mf-word:not(:first-child) { display: none; }
+  .nhlx-mf-row > .nhlx-btn-icon { grid-column: 6; grid-row: 1; justify-self: end; }
+}
+.nhlx-mu-game { scroll-margin-top: calc(var(--nhlx-header-h, 72px) + 12px); margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--line-strong); }
 .nhlx-mu-game.is-first { margin-top: 20px; padding-top: 0; border-top: 0; }
 .nhlx-mu-game-head { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 21px; color: var(--heading); }
 .nhlx-mu-game-head small { font-family: var(--font-ui); font-size: 14px; color: var(--muted); margin-left: 6px; }

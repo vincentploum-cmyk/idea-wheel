@@ -12,6 +12,8 @@ import { TeamLink } from './links';
 import { oppClass } from './MoneyPuck';
 import { Rink } from './Rink';
 import { MatchupProfile } from './MatchupProfile';
+import { MatchupFilter } from './MatchupFilter';
+import { NEW_RULE, filterMatchups, filterStats, filterTabs } from '@/lib/nhl-data/defense-filter';
 import { defenseCardFromTabs } from '@/lib/nhl-data/propfinder-csv';
 
 const POS = ['LW', 'C', 'RW', 'D'];
@@ -256,6 +258,14 @@ export default function MatchupsPanel() {
   const [pfKeys, setPfKeys] = useState({});
   // Shots opens every table on its last 10 games, Goals on its last 15 (defaultDefenseTab): a switch drops the tabs pressed before.
   const pickMetric = (k) => { setMetric(k); setPfKeys({}); };
+  // The filter on what the opponents allow (defense-filter.js): a game stays while a defense in it meets every rule, with
+  // only the rink facing that defense. The rinks left open on the first rule's window, and on Shots or Goals when that is its stat.
+  const [rules, setRules] = useState([NEW_RULE]);
+  const pickRules = (next) => {
+    setRules(next);
+    if (next[0].tab !== rules[0].tab) setPfKeys({});
+    if (next[0].stat !== rules[0].stat && ['sog', 'g'].includes(next[0].stat)) pickMetric(next[0].stat);
+  };
 
   // Every slate load and every "Refresh lines" takes a number; only the newest one writes. The date field stays
   // live while a load runs (typing a day fires a change per digit), so an earlier, slower answer must not land
@@ -341,15 +351,27 @@ export default function MatchupsPanel() {
     pickDate(d.toISOString().slice(0, 10));
   };
 
+  const found = useMemo(() => filterMatchups(slate?.games, rules), [slate, rules]);
+  const tabs = useMemo(() => filterTabs(slate?.games), [slate]);
+  const stats = useMemo(() => filterStats(slate?.games), [slate]);
   const filtered = useMemo(() => {
     if (!slate) return [];
-    return slate.games.filter((g) => !gameId || String(g.id) === gameId).map((g) => ({
+    return found.games.filter((g) => !gameId || String(g.id) === gameId).map((g) => ({
       ...g,
       // The rinks show every skater and dim the rest; the tables filter.
       rinkSides: g.sides,
       sides: g.sides.map((s) => ({ ...s, skaters: s.skaters.filter((p) => (!pos || p.pos === pos) && (p.gp || 0) >= minGp) })),
     }));
-  }, [slate, pos, minGp, gameId]);
+  }, [slate, found, pos, minGp, gameId]);
+  // The tab a rink is on: the one pressed on it, else the filter's window while it is on, else the metric's own.
+  const pfKeyOf = (g, s) => pfKeys[`${g.id}|${s.team}`] ?? (found.active ? found.rules[0].tab : null);
+  const [jump, setJump] = useState(null);
+  const jumpTo = (h) => { setGameId(''); setJump(h.gameId); };
+  useEffect(() => {
+    if (jump == null) return;
+    document.getElementById(`game-${jump}`)?.scrollIntoView({ block: 'start' });
+    setJump(null);
+  }, [jump]);
 
   const pretty = date ? new Date(`${date}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }) : '';
 
@@ -388,7 +410,8 @@ export default function MatchupsPanel() {
       {err && <div className="nhlx-alert">⚠ {err}</div>}
       {!slate && !err && <div className="nhlx-empty">Loading tonight’s matchups…</div>}
       {slate && !slate.games.length && <div className="nhlx-empty">No games on this date.</div>}
-      {slate && slate.games.length > 0 && !filtered.length && <div className="nhlx-empty">That game is no longer on this slate.</div>}
+      {slate && slate.games.length > 0 ? <MatchupFilter rules={rules} onRules={pickRules} tabs={tabs} stats={stats} result={found} onJump={jumpTo} /> : null}
+      {slate && slate.games.length > 0 && !filtered.length && (!found.active || (gameId && found.games.length > 0)) && <div className="nhlx-empty">{found.active ? 'The game picked above does not match the filter. Set it to All games to see the ones that do.' : 'That game is no longer on this slate.'}</div>}
 
       {slate && slate.games.length > 0 && (
         <>
@@ -396,7 +419,7 @@ export default function MatchupsPanel() {
             <article key={g.id} className={`nhlx-mu-game${i === 0 ? ' is-first' : ''}`} id={`game-${g.id}`}>
               <div className="nhlx-mu-game-head">
                 <TeamLink abbr={g.away} logo={34} />
-                <b><TeamLink abbr={g.away}>{g.away}</TeamLink>{' '}<B2bBadge team={g.away} b2b={g.sides?.find((x) => x.team === g.away)?.b2b} venue="A" /> @ <TeamLink abbr={g.home}>{g.home}</TeamLink>{' '}<B2bBadge team={g.home} b2b={g.sides?.find((x) => x.team === g.home)?.b2b} venue="H" /></b>
+                <b><TeamLink abbr={g.away}>{g.away}</TeamLink>{' '}<B2bBadge team={g.away} b2b={(g.allSides || g.sides)?.find((x) => x.team === g.away)?.b2b} venue="A" /> @ <TeamLink abbr={g.home}>{g.home}</TeamLink>{' '}<B2bBadge team={g.home} b2b={(g.allSides || g.sides)?.find((x) => x.team === g.home)?.b2b} venue="H" /></b>
                 <TeamLink abbr={g.home} logo={34} />
                 <small>
                   {g.log?.score
@@ -444,7 +467,7 @@ export default function MatchupsPanel() {
               </GameNumbers>
               )}
               <div className="nhlx-rink-pair">
-                {g.rinkSides.map((s) => <Rink key={s.team} side={s} teamCount={slate.teamCount} posFilter={pos} minGp={minGp} log={g.log} modelRun={slate.modelRun} startTimeUTC={g.startTimeUTC || null} metric={metric} onMetric={pickMetric} pfKey={pfKeys[`${g.id}|${s.team}`] ?? null} onPfKey={(k) => setPfKeys((m) => ({ ...m, [`${g.id}|${s.team}`]: k }))} />)}
+                {g.rinkSides.map((s) => <Rink key={s.team} side={s} teamCount={slate.teamCount} posFilter={pos} minGp={minGp} log={g.log} modelRun={slate.modelRun} startTimeUTC={g.startTimeUTC || null} metric={metric} onMetric={pickMetric} pfKey={pfKeyOf(g, s)} onPfKey={(k) => setPfKeys((m) => ({ ...m, [`${g.id}|${s.team}`]: k }))} />)}
               </div>
               {g.log && <PositionLog game={g} />}
               <details className="nhlx-db-details nhlx-mu-details">
@@ -456,8 +479,8 @@ export default function MatchupsPanel() {
                       <small>{s.venue === 'H' ? 'home' : 'away'} · positions from {{ lineup: 'the NHL.com projected lineup', gamedaytweets: 'the beat writers’ lines', propfinder: 'PropFinder’s depth chart' }[s.source] || 'the roster (no lineup yet)'}</small>
                     </div>
                     <div className="nhlx-mu-grid">
-                      <DefenseCard side={s} teamCount={slate.teamCount} mp={slate.moneypuck} pfKey={pfKeys[`${g.id}|${s.team}`] ?? null} metric={metric} />
-                      {s.skaters.length ? <SkaterTable skaters={s.skaters} teamCount={slate.teamCount} card={defenseCardFromTabs(s.propfinder?.tabs, pfKeys[`${g.id}|${s.team}`] ?? null, metric)} /> : <p className="nhlx-auto-meta">No skaters match the filter.</p>}
+                      <DefenseCard side={s} teamCount={slate.teamCount} mp={slate.moneypuck} pfKey={pfKeyOf(g, s)} metric={metric} />
+                      {s.skaters.length ? <SkaterTable skaters={s.skaters} teamCount={slate.teamCount} card={defenseCardFromTabs(s.propfinder?.tabs, pfKeyOf(g, s), metric)} /> : <p className="nhlx-auto-meta">No skaters match the filter.</p>}
                     </div>
                   </div>
                 ))}
