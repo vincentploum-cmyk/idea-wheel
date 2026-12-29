@@ -83,5 +83,7 @@ rows per side, thirty-two times a night). Now (3 s cold, 0 ms after):
     to a page that holds it already. A board route's payload must therefore carry no "now" (a `builtAt` would change it every time).
   - `nhlRevision()` (`lib/nhl-store.js`) is `dataRevision()` without the NBA, NFL and scheduler files (`NOT_NHL`): an NBA lineup read used
     to throw the NHL slate, picks and defense tables away. An NHL builder that starts reading one of those must go back to `dataRevision`.
-  - `warm()` (`lib/scheduler.js`) reads the opening routes 5 s after the server starts and after every job or watch.
+  - `warm()` (`lib/scheduler.js`) reads the opening routes 5 s after the server starts and after every job or watch. The NBA page's route is among them for its
+    injury and lineup reads; those stamp the board (`lineups.at`, `injuriesFetchedAt`), so an NBA board read again minutes later is often
+    sent whole, behind the saved copy.
   - `__tests__/saved-board.test.js`, `nhl-store-cache.test.js`, `scheduler.test.js`.
