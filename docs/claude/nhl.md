@@ -166,7 +166,7 @@
   at tonight's venue 93, L10 90, L5 79, L5 at the venue 75; season IFF 99 (a tie), shots 95, ISCF 83, high-danger 37. The window
   is the PropFinder tab when that tints the ice, else the Rink's; no arrow on a season tab or under five games; the windows read
   this season only (H2H both), "home" / "away" are his own venue, not the opponent's; the figures are on the hover. **The figure is
-  green over his line's bar** (Vincent, 2026-12-30: "color the icf green per line if it passes 3+ shots for that line";
+  green over his line's bar, the letters with it** (Vincent, 2026-12-30: "color the icf green per line if it passes 3+ shots for that line";
   `ICF_BARS`): the season ICF where that line reaches 3+ shots half the time, fitted per line on 14,907 skater-games of 10+ GP
   (Oct 19 – Dec 28): line 1 5.6 (58% over it, 513 games; 34% under), line 2 5.3 (62%, 334; 28%), pair 1 6.2 (60%, 104; 20%).
   Bars set on one half and graded on the other: 57%, 60%, 52%. No bar on line 3 (36% of 28), line 4 (11 games), pairs 2 and 3
