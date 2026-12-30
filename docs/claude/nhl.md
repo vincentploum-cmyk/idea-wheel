@@ -97,21 +97,20 @@
   group where it places more skaters as written (`pickRead`); the snapshot file is never rewritten. Re-storing a season is
   `only=restamp` for every date oldest first (each game's fit is the next one's previous game); done on production
   2026-12-14 (74 dates, Vincent's go): 760 → 61 regular-season skater-games with no line (all seventh defensemen on an 11-and-7 night, no pair to sit on), 133 slotted skaters moved (a line the read
-  dropped had pushed every line below it up one: STL 2026-10-03 read Buchnevich at LW1, the tweet has him LW2). **The forward
-  lines are numbered as played** (`numberAsPlayed` in `slot-fit.js`, after the fit; Vincent, 2026-12-29, of DAL at MTL on
-  12-27: "Johnston was c1 against Montreal. Not c2"): Heika's tweet and Daily Faceoff both listed Hintz's line first, but
-  Johnston played 21:38 to Hintz's 17:22. Once final, a team's forward lines take their numbers by ice time (each line's median
-  skater, a whole line moving together; pairs as listed). `line` is the line as played and feeds the by-line defense tables,
-  logs and cards; `listed` (last row column) is the line the read gave him, and everything set beside tonight's posted line or
-  grading a pre-game read takes it through `listedLine` (`usualLine`, expected minutes, the line-move tags, the patterns'
-  own-line figure, `prevSlotsFromRows`, the scorecard and accuracy groups), so no projection reads after-the-game ice time.
-  On this season's rows to 12-28 it renumbers a line in 747 of 1,250 team-games, the first line in 401. The label was not why
-  the board was low on his 7 shots (2.83 expected). **The lines come off the league's shift
+  dropped had pushed every line below it up one: STL 2026-10-03 read Buchnevich at LW1, the tweet has him LW2). **`line` is the final
+  line, `listed` (last row column) the line the read gave him**: `line` feeds the by-line defense tables, logs and cards;
+  everything set beside tonight's posted line or grading a pre-game read takes `listed` through `listedLine` (`usualLine`,
+  expected minutes, the line-move tags, the patterns' own-line figure, `prevSlotsFromRows`, the scorecard and accuracy groups).
+  **A line's number is the team's posted order, never ice time** (Vincent, 2026-12-30: "Nazar was never c1 on 12/18"). From
+  2026-12-29 to 12-30 the center with the most minutes was the C1, after Johnston in Montreal on 12-27 ("Johnston was c1 against
+  Montreal. Not c2", listed second everywhere, 21:38 to Hintz's 17:22): it changed the C1 of 324 of 1,250 team-games and was
+  wrong. Ice time, five-on-five time and the opening shift all fail to name the C1. Johnston's game is held as Vincent's own
+  correction (`FIRST_CENTER` in `slot-fit.js`); add one there when he names another. **The lines come off the league's shift
   reports** (`shift-report.js`, `linesAsPlayed` in `slot-fit.js`; Vincent, 2026-12-29: "We need a more reliable source for
   lineups. Find it on the internet"): NHL.com's `scores/htmlreports/<season>/TV|TH<game>.HTM`, read at ingest onto the game
   record (`ev`: five-on-five seconds and pairs) and by `only=shifts` for a stored date; all 1,250 pages of the season read (the
   JSON shift feed was empty for 73 of 140 December games). The men who shared the most five-on-five time make the lines and the pairs;
-  the center with the most ice time is the C1, the other lines and the pairs follow by average ice time; without the reports, `numberAsPlayed`. Listed linemates against them, Dec 8 - 28:
+  a line takes the number its center was listed on, a pair its men's; without the reports the listed lines stand. Listed linemates against them, Dec 8 - 28:
   game-day tweets 95% right, NHL.com 83%, Daily Faceoff before the game 77%, PropFinder's depth chart 70% (its four stored
   days, tweets 94%); every source's C1 led its centers in five-on-five time only 55-62% of nights. No label on the
   site says so (Vincent, the same day: "I want the final lineup per game stored ... No labeling"). Season rows have one writer at a time

@@ -55,20 +55,26 @@ describe('the league\'s shift reports', () => {
 describe('the lines as played, Dallas in Montreal, 2026-12-27', () => {
   const fit = () => new Map(dal.skaters.filter((s) => s.listed).map((s) => [s, { pos: s.read, line: s.listed, fix: null }]));
   const of = (m, n) => { const v = m.get(dal.skaters.find((s) => s.name === n)); return `${v.pos}${v.line}<${v.listed}`; };
-  test('Johnston is the C1 with Benn and Hryckowian, Hintz the C2', () => {
-    const m = linesAsPlayed(fit(), dal.skaters, dal.ev);
+  test('Johnston is the C1 in Montreal by Vincent\'s own correction, with Benn and Hryckowian', () => {
+    const m = linesAsPlayed(fit(), dal.skaters, dal.ev, 2026020615);
     expect(['Wyatt Johnston', 'Jamie Benn', 'Justin Hryckowian', 'Roope Hintz', 'Arttu Hyry', 'Sam Steel', 'Colin Blackwell'].map((n) => of(m, n))).toEqual(['C1<2', 'RW1<2', 'LW1<2', 'C2<1', 'RW2<1', 'C3<3', 'RW4<4']);
     // The pairs: Harley and Lundkvist, Myers and Bichsel, and Capobianco, the seventh, on none.
     expect(of(m, 'Esa Lindell')).toBe('D1<1');
     expect([of(m, 'Thomas Harley'), of(m, 'Nils Lundkvist'), of(m, 'Tyler Myers'), of(m, 'Kyle Capobianco')]).toEqual(['D2<2', 'D2<2', 'D3<3', 'Dnull<null']);
   });
+  // Vincent, 2026-12-30: "Nazar was never c1 on 12/18": he out-skated Kantserov by five and a half minutes from line 2.
+  test('any other game keeps the listed order, however much more the second center played', () => {
+    const m = linesAsPlayed(fit(), dal.skaters, dal.ev, 1);
+    expect(['Roope Hintz', 'Wyatt Johnston', 'Jamie Benn', 'Sam Steel', 'Dylan Hryckowian'].map((n) => of(m, n))).toEqual(['C1<1', 'C2<2', 'RW2<2', 'C3<3', 'C4<4']);
+  });
   test('a mate the read had on another line goes with the men he skated with', () => {
     const wrong = fit();
     for (const [s, v] of wrong) if (s.name === 'Jamie Benn') v.line = 1; else if (s.name === 'Arttu Hyry') v.line = 2;   // NHL.com's projection had Benn with Hintz
-    expect(of(linesAsPlayed(wrong, dal.skaters, dal.ev), 'Jamie Benn')).toBe('RW1<1');
+    const m = linesAsPlayed(wrong, dal.skaters, dal.ev, 1);
+    expect([of(m, 'Jamie Benn'), of(m, 'Arttu Hyry'), of(m, 'Wyatt Johnston')]).toEqual(['RW2<1', 'RW1<2', 'C2<2']);
   });
-  test('without the reports the listed lines are numbered by ice time', () => {
-    expect(of(linesAsPlayed(fit(), dal.skaters, null), 'Wyatt Johnston')).toBe('C1<2');
+  test('without the reports the lines stand as listed', () => {
+    expect(of(linesAsPlayed(fit(), dal.skaters, null, 1), 'Wyatt Johnston')).toBe('C2<2');
   });
 });
 

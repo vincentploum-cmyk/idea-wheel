@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { fitTeamSlots, prevSlotsFromRows, pickRead, numberAsPlayed } from '../lib/nhl-data/slot-fit';
+import { fitTeamSlots, prevSlotsFromRows, pickRead } from '../lib/nhl-data/slot-fit';
 import { usualLine } from '../lib/nhl-data/picks-pure';
 import { gradeRow } from '../lib/nhl-data/scorecard';
 import { applyPositions, completeMissingUnits } from '../lib/nhl-data/positions';
@@ -205,7 +205,7 @@ describe('reader fixes found by the re-store', () => {
   });
 });
 
-describe('the forward lines numbered as played (numberAsPlayed)', () => {
+describe('a final game without shift reports', () => {
   // DAL at MTL, 2026-12-27, as listed by the writer and Daily Faceoff.
   const dal = () => [['Joel Kiviranta', 'LW', 1, 16.17], ['Roope Hintz', 'C', 1, 17.37], ['Arttu Hyry', 'RW', 1, 20.8], ['Justin Hryckowian', 'LW', 2, 21.67], ['Wyatt Johnston', 'C', 2, 21.63], ['Jamie Benn', 'RW', 2, 18.8],
     ['Oskar Bäck', 'LW', 3, 15.38], ['Sam Steel', 'C', 3, 18.63], ['David Perron', 'RW', 3, 12.25], ['Dylan Hryckowian', 'C', 4, 8.62], ['Colin Blackwell', 'RW', 4, 11.45], ['Thomas Harley', 'D', 2, 23.5], ['Esa Lindell', 'D', 1, 18.73], ['Kyle Capobianco', 'D', null, 8.47]];
@@ -216,21 +216,12 @@ describe('the forward lines numbered as played (numberAsPlayed)', () => {
     return { game, snap, res, of: (n) => game.skaters.find((s) => s.name === n) };
   };
 
-  test('Johnston is the C1 in Montreal, his line with him; the listed line is kept and the pairs stand', () => {
+  test('the lines stand as listed, whoever played the most, and a second stamp changes nothing', () => {
     const { game, snap, of } = stamp(dal());
-    expect(of('Wyatt Johnston')).toMatchObject({ pos: 'C', line: 1, listed: 2 });
-    expect([of('Justin Hryckowian').line, of('Jamie Benn').line]).toEqual([1, 1]);
-    expect(of('Roope Hintz')).toMatchObject({ line: 2, listed: 1 });
-    expect(of('Sam Steel').line).toBe(3);
+    expect(of('Wyatt Johnston')).toMatchObject({ pos: 'C', line: 2, listed: 2 });
+    expect(of('Roope Hintz')).toMatchObject({ line: 1, listed: 1 });
     expect(of('Esa Lindell')).toMatchObject({ line: 1, listed: 1 });
     expect(applyPositions([game], snap).changed).toBe(0);
-  });
-
-  test('one man hurt early does not move his line; no ice time on record keeps the listed order', () => {
-    const hurt = dal().map((x) => (x[0] === 'Jamie Benn' ? [x[0], x[1], x[2], 2] : x));
-    expect(stamp(hurt).of('Wyatt Johnston').line).toBe(1);
-    const fit = new Map([[{ toi: null }, { pos: 'C', line: 1 }], [{ toi: 15 }, { pos: 'C', line: 2 }]]);
-    expect([...numberAsPlayed(fit).values()].map((v) => v.line)).toEqual([1, 2]);
   });
 
   test('pre-game figures and the grading read the listed line', () => {
