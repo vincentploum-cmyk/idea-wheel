@@ -197,6 +197,8 @@ describe('the NHL builders are kept per store state', () => {
     const bare = skaters.find((s) => s.name === 'Player0 NJD');
     expect(bare).toMatchObject({ id: first.id, number: players[first.id].number, name: 'Player0 NJD' });
     expect(bare.gp).toBeGreaterThan(0);
+    // His own ICF per window for the rink chip: every stored game of the season, last season on its own key.
+    expect(bare.icf).toMatchObject({ year: 2025, windows: { 'season-2025': { v: 3.5, n: 40 }, 'season-2024': { v: 3.5, n: 60 }, l5: { n: 5 }, l10: { n: 10 } } });
     expect(skaters.find((s) => s.name === 'NJD')).toMatchObject({ id: null, number: null });
   });
 

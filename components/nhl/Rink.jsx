@@ -7,6 +7,7 @@ import { TeamLink } from './links';
 import { usePlayerCard, useGoalieCard } from './PlayerCard';
 import { PropfinderDefense } from './Propfinder';
 import { rankThird } from './pf-ui';
+import { icfAt } from '@/lib/nhl-data/own-icf';
 import { defaultDefenseTab, defenseBandFromTab, defenseTabText, shotsEnvRank, shotsEnvText, goalsEnvRank } from '@/lib/nhl-data/propfinder-csv';
 import { lineupRead, removedText } from '@/lib/nhl-data/lineup-read';
 import { surnameMatcher } from '@/lib/nhl-data/model-key';
@@ -307,10 +308,12 @@ export function PeriodBadges({ periods }) {
   );
 }
 
-function Chip({ p, x, y, minGp, actual, played, metric = 'sog', picked = false, lines = null, span = null }) {
+function Chip({ p, x, y, minGp, actual, played, metric = 'sog', picked = false, lines = null, span = null, win = null }) {
   const open = usePlayerCard();
   const thin = (p.gp || 0) < minGp;
   const m = p.model;
+  // His own ICF a game over the window picked above the rink (the PropFinder tab, or the Rink's window when that tints the ice).
+  const icf = icfAt(p.icf, win?.key, win?.label);
   // Probability as "42%" (not `pct`, which converts rink feet to % and places the chip below).
   const prob = (v) => (v == null ? null : `${Math.round(v * 100)}%`);
   // The figures as Best bets prints them when the board's read rides on the chip (`m.run` = the run as stated, lib/nhl-data/board-reads.js).
@@ -327,6 +330,7 @@ function Chip({ p, x, y, minGp, actual, played, metric = 'sog', picked = false, 
     + (p.goalEdge != null ? ` · goal edge ${p.goalEdge > 0 ? '+' : ''}${p.goalEdge}%` : '')
     + (p.carried ? ` · carried from the last known lineup${p.carriedFrom ? ` (${p.carriedFrom})` : ''}` : p.inLineup ? '' : ' · not in the projected lineup')
     + (p.pp ? ` · ${metric === 'g' ? p.pp.textG || p.pp.text : p.pp.text}` : '')
+    + (icf ? ` · ${icf.text}` : '')
     + (p.injury ? ` · injury report: ${p.injury}${p.injuryDetail ? ` (${p.injuryDetail})` : ''}` : '');
   return (
     <button
@@ -336,9 +340,13 @@ function Chip({ p, x, y, minGp, actual, played, metric = 'sog', picked = false, 
       title={title}
       onClick={() => p.id && open({ id: p.id, opp: p.opp, venue: p.venue, pos: p.pos, line: p.line })}
     >
-      <span className="nhlx-rk-pic">
-        {p.id ? <img src={headshotUrl(p.id)} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}
-        <i className="nhlx-rk-num">{p.number ?? p.pos}</i>
+      <span className="nhlx-rk-side">
+        <span className="nhlx-rk-pic">
+          {p.id ? <img src={headshotUrl(p.id)} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}
+          <i className="nhlx-rk-num">{p.number ?? p.pos}</i>
+        </span>
+        {/* Under the photo, where the chip has room: a line of its own ran the phone's chips into the row below. */}
+        {icf ? <span className="nhlx-rk-icf" title={icf.text}><em>{icf.value}</em>ICF</span> : null}
       </span>
       <span className="nhlx-rk-meta">
         <b className="nhlx-rk-name">{h2hMark ? <span className="nhlx-rk-h2h" title={h2hTitle}>h2h</span> : null}<Flags c={p} stat={metric} className="nhlx-rk-flags" soft={false} form /><WatchTag tags={p.tags} stat={metric} /><TopSpotBadge c={p} stat={metric} /><SlotBadge p={p} lines={lines} metric={metric} span={span} /><PpBadge pp={p.pp} metric={metric} /><PointBadge m={m} /><PeriodBadges periods={p.periods} /><span className="nhlx-rk-nm">{shortName(p.name)}</span></b>
@@ -565,6 +573,7 @@ export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, m
   const pfTab = pfTabs.find((t) => t.key === pfKey) || defaultDefenseTab(pfTabs, metric);
   const fromPf = tint === 'propfinder' && !!pfTab;
   const defAt = (pos) => (fromPf ? defenseBandFromTab(pfTab, pos) : side.defense?.[pos]?.windows?.[v] ?? (v === defaultView ? side.defense?.[pos] : null) ?? null);
+  const win = fromPf ? { key: pfTab.key, label: pfTab.label } : { key: v, label: WINDOWS.find(([k]) => k === v)?.[1] || v };
   const windowText = fromPf ? `over ${defenseTabText(pfTab)} (PropFinder)` : WINDOW_TEXT[v];
   const tones = Object.fromEntries(ZONES.map((z) => [z, posFilter && posFilter !== z ? 'none' : bandTone(defAt(z), metric, teamCount)]));
   const metricWord = metric === 'g' ? 'scoring chances (ISCF)' : 'shots (Shots, ICF and IFF ranks, 2 : 1 : 1)';
@@ -600,7 +609,7 @@ export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, m
           <button type="button" role="tab" aria-selected={fromPf} disabled={!pfTab} className={`nhlx-tab${fromPf ? ' is-active' : ''}`} onClick={() => setTint('propfinder')} title={pfTab ? 'PropFinder\'s table above: its selected tab tints the rink' : 'No PropFinder table for this opponent'}>PropFinder</button>
         </div>
         {fromPf ? (
-          <small className="nhlx-rk-toggle-note">{side.opp} allows over {defenseTabText(pfTab)} · pick a tab in the table above</small>
+          <small className="nhlx-rk-toggle-note">{side.opp} allows over {defenseTabText(pfTab)} · ICF on the cards is each skater’s own over the same tab ({pfTab.label}) · pick a tab in the table above</small>
         ) : (
           <>
             <small>{side.opp} allows</small>
@@ -611,6 +620,7 @@ export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, m
                 </button>
               ))}
             </div>
+            <small className="nhlx-rk-toggle-note">ICF on the cards is each skater’s own over the same window ({win.label})</small>
           </>
         )}
       </div>
@@ -621,7 +631,7 @@ export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, m
         {F_Y.map((y, i) => <div key={`l${i}`} className="nhlx-rk-tag" style={{ top: `${pct(y - 8.3)}%` }}>Line {i + 1}</div>)}
         {D_Y.map((y, i) => <div key={`d${i}`} className="nhlx-rk-tag" style={{ top: `${pct(y - 8.3)}%` }}>Pair {i + 1}</div>)}
         <RinkGoalie g={side.oppGoalie} opp={side.opp} team={side.team} onOpen={openGoalie} />
-        {placed.map(({ p, x, y }) => <Chip key={`${p.team}-${p.name}`} p={p} x={x} y={y} minGp={minGp} played={!!actual} actual={actualFor(p)} metric={metric} picked={isPicked(p)} lines={side.lines?.[metric] || null} span={side.linesSpan || null} />)}
+        {placed.map(({ p, x, y }) => <Chip key={`${p.team}-${p.name}`} p={p} x={x} y={y} minGp={minGp} played={!!actual} actual={actualFor(p)} metric={metric} picked={isPicked(p)} lines={side.lines?.[metric] || null} span={side.linesSpan || null} win={win} />)}
       </div>
       {extras.length > 0 && (
         <p className="nhlx-rk-extras nhlx-auto-meta">
