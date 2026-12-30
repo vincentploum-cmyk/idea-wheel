@@ -98,7 +98,7 @@ function Player({ c, stat, plain = false }) {
     <td className="is-click" onClick={() => open({ id: c.id, opp: c.opp, venue: c.venue, pos: c.pos, line: c.line })}>
       <div className="nhlx-db-player">
         <Headshot id={c.id} size={30} />
-        <span><b>{c.name}{plain ? null : <><Flags c={c} stat={stat} /><WatchTag tags={c.tags} stat={stat} /></>}</b><small>{c.team} · {c.pos}{c.line ? c.line : ''} · {c.venue === 'H' ? 'vs' : 'at'} {c.opp}{c.carried ? ' · carried' : ''}</small></span>
+        <span><b>{c.name}{plain ? null : <><Flags c={c} stat={stat} /><WatchTag tags={c.tags} stat={stat} /></>}</b><small>{c.team} · {c.pos}{c.line ? c.line : ''} · {c.venue === 'H' ? 'vs' : 'at'} {c.opp}{c.carried ? ' · carried' : ''}{c.icf ? <> · <span className={`nhlx-pk-icf${c.icf.over ? ' is-over' : ''}`} title={c.icf.text}>{c.icf.value} ICF</span></> : null}</small></span>
       </div>
     </td>
   );

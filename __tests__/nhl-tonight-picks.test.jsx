@@ -1,6 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { allowedRanks, caseFor, tonightPicks } from '../lib/nhl-data/tonight-picks-pure';
+import { seasonIcf } from '../lib/nhl-data/own-icf';
 import { callOf } from '../lib/nhl-data/tonight-call';
 import { TonightPicks } from '../components/nhl/PicksPanel';
 
@@ -48,6 +49,16 @@ describe('who to pick tonight', () => {
     expect(x.p5).toBeGreaterThan(0); expect(x.p5).toBeLessThanOrEqual(0.4);
     const html = renderToStaticMarkup(<TonightPicks tonight={{ goals: [], shots: [{ ...x, p5: 0.3 }] }} />);
     expect(html).toContain('<b>Lean</b><small>60%</small>'); expect(html).toContain('<span>40%</span>'); expect(html).toContain('<b>Ceiling</b><small>30%</small>');
+  });
+
+  test('his season ICF sits under the name, green over his line\'s 3+ shots bar, absent without one', () => {
+    const at = (v) => seasonIcf({ year: 2026, windows: { 'season-2026': { v, n: 30 } } }, { pos: 'C', line: 1 });
+    const draw = (icf) => renderToStaticMarkup(<TonightPicks tonight={{ goals: [], shots: [{ ...c, icf }] }} />);
+    expect(draw(at(7))).toMatch(/nhlx-pk-icf is-over"[^>]*>7\.0 ICF</);
+    expect(draw(at(5.5))).toMatch(/nhlx-pk-icf"[^>]*>5\.5 ICF</);
+    expect(draw(seasonIcf({ year: 2026, windows: { 'season-2026': null } }, c))).not.toContain('ICF');
+    expect(seasonIcf(null, c)).toBeNull();
+    expect(draw(undefined)).not.toContain('ICF');
   });
 
   test('renders both lists, no price, and grades a final', () => {

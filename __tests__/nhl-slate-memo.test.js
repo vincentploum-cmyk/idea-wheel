@@ -108,6 +108,8 @@ describe('the NHL builders are kept per store state', () => {
     expect(await buildSlate(DATE)).toBe(s1);
     expect(calls.download).toBe(downloads);        // nothing read again for a hit
     const p1 = await buildPicks(DATE);
+    expect([...p1.tonight.goals, ...p1.tonight.shots, ...p1.softSpots].every((c) => c.icf?.value === '3.5' && c.icf.over === false)).toBe(true);
+    expect(p1.tonight.shots.length).toBeGreaterThan(0);
     expect(await buildPicks(DATE)).toBe(p1);
     expect(p1.games[0].shots.length).toBeGreaterThan(0);
     // The picks carry the same read (the top shooter may be on either side: his own opponent's tab), and the notes' team table is PropFinder's All row.

@@ -1477,6 +1477,10 @@ td .nhlx-rk-slot.nhlx-rk-pt { font-size: 11px; padding: 0 5px; vertical-align: 0
 .nhlx-pk-table tr.is-hit .nhlx-db-player b, .nhlx-pk-table tr.is-hit .nhlx-pk-got b { color: var(--ok-fg); }
 .nhlx-pk-table tr.is-miss .nhlx-db-player b, .nhlx-pk-table tr.is-miss .nhlx-pk-got b { color: var(--bad-fg); }
 .nhlx-pk-table td.nhlx-pk-got b { font-weight: 700; }
+/* His season ICF under the name, green over his line's 3+ shots bar as on the rink (lib/nhl-data/own-icf.js). */
+.nhlx-pk-table .nhlx-db-player small:has(.nhlx-pk-icf) { white-space: normal; }
+.nhlx-pk-icf { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nhlx-pk-icf.is-over { color: var(--ok-fg); font-weight: 600; }
 .nhlx-pk-table tr.is-dnp td { opacity: 0.5; }
 .nhlx-pk-next { margin: 8px 14px 4px; font-size: 14px; color: var(--muted); }
 /* NHL Best bets: Soft spots, the regulars facing a top-5 defense at their position (PicksPanel.jsx SoftSpotsTable). */
