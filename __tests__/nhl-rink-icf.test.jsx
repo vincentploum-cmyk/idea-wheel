@@ -1,8 +1,8 @@
-/** The rink chip's ICF line follows the window picked above the rink (Vincent, 2026-12-30). */
+/** The rink chip's ICF: his season average on every tab, an arrow when the picked window is 30%+ off it (Vincent, 2026-12-30). */
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Rink } from '@/components/nhl/Rink';
-import { icfWindows, icfAt } from '@/lib/nhl-data/own-icf';
+import { icfWindows, icfAt, icfBar } from '@/lib/nhl-data/own-icf';
 
 const game = (icf, venue = 'H', opp = 'BOS') => ({ icf, venue, opp });
 // Twelve games this season, oldest first: 1 … 12, home on the odd ones; two last season.
@@ -25,11 +25,29 @@ test('icfWindows: rolling and venue windows stay in this season, last season is 
   expect(icfWindows(cur, [], { year: 2026, opp: 'PHI' }).windows['season-2025']).toBeNull();
 });
 
-test('icfAt: the figure, the toggle\'s own label and the games behind it; a dash without a game', () => {
-  const icf = icfWindows(cur, [], { year: 2026, opp: 'PHI' });
-  expect(icfAt(icf, 'l15', 'L15')).toEqual({ value: '6.5', label: 'L15', text: '6.5 ICF (shot attempts) a game over his last 15 games, 12 GP' });
-  expect(icfAt(icf, 'season-2025', '2025')).toMatchObject({ value: '–', label: '2025' });
+test('icfAt: the season figure on every tab, an arrow at 30%+ off it, none on a season tab or under five games', () => {
+  const icf = icfWindows(cur, prev, { year: 2026, opp: 'PHI' });
+  expect(icfAt(icf, 'l5', 'L5')).toEqual({ value: '6.5', move: 'up', over: false, text: '6.5 ICF (shot attempts) a game this season, 12 GP; 10.0 over his last 5 games, 5 GP' });
+  expect(icfAt(icf, 'l10', 'L10')).toMatchObject({ value: '6.5', move: null });
+  expect(icfAt(icf, 'season-2026', '2026')).toEqual({ value: '6.5', move: null, over: false, text: '6.5 ICF (shot attempts) a game this season, 12 GP' });
+  expect(icfAt(icf, 'season-2025', '2025')).toMatchObject({ value: '6.5', move: null });
+  expect(icfAt(icf, 'h2hhome', 'H2H home')).toMatchObject({ value: '6.5', move: null }); // 20.0, one game
+  const cooling = icfWindows([...cur].reverse(), [], { year: 2026, opp: 'PHI' });
+  expect(icfAt(cooling, 'l5', 'L5')).toMatchObject({ value: '6.5', move: 'down' });
+  expect(icfAt(icfWindows([], prev, { year: 2026, opp: 'PHI' }), 'l5', 'L5')).toMatchObject({ value: '–', move: null });
   expect(icfAt(null, 'l10', 'L10')).toBeNull();
+});
+
+test('green over his own line\'s 3+ shots bar, never on a line with no bar or before ten games', () => {
+  const at = (v, n, pos, line) => icfAt({ year: 2026, windows: { 'season-2026': { v, n } } }, 'l10', 'L10', { pos, line });
+  expect(at(5.6, 10, 'C', 1).over).toBe(true);
+  expect(at(5.5, 40, 'C', 1).over).toBe(false);
+  expect(at(5.3, 40, 'LW', 2).over).toBe(true);
+  expect(at(6.1, 40, 'D', 1).over).toBe(false);
+  expect(at(6.2, 40, 'D', 1)).toMatchObject({ over: true, text: expect.stringContaining('over the 6.2 where a pair 1 skater') });
+  expect(at(9, 40, 'RW', 3).over).toBe(false);
+  expect(at(9, 9, 'C', 1).over).toBe(false);
+  expect(icfBar('D', 2)).toBeNull();
 });
 
 describe('on the rink', () => {
@@ -39,20 +57,22 @@ describe('on the rink', () => {
   const tabs = [tab('season-2026', '2026', { kind: 'season', season: 2026 }), tab('l5', 'L5', { windowGames: 5 }), tab('l10', 'L10', { windowGames: 10 }), tab('l15', 'L15', { windowGames: 15 })];
   const skater = { id: 1, name: 'Jordan Eberle', team: 'SEA', opp: 'PHI', venue: 'H', pos: 'RW', line: 1, inLineup: true, gp: 12, projSog: 2, projG: 0.2, icf: icfWindows(cur, prev, { year: 2026, opp: 'PHI' }) };
   const side = { team: 'SEA', opp: 'PHI', venue: 'H', source: 'preview', skaters: [skater], defense: {}, propfinder: { cols: [], tabs }, lines: null };
-  const line = (props) => {
-    const html = renderToStaticMarkup(<Rink side={side} teamCount={32} {...props} />);
-    return `${html.match(/class="nhlx-rk-icf"[^>]*><em>(.*?)<\/em>/)?.[1]} ICF ${html.match(/over the same tab \((.*?)\)/)?.[1]}`;
-  };
+  const chip = (html) => html.match(/class="nhlx-rk-icf[^"]*"[^>]*>(.*?)<\/span><\/span>/)?.[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const draw = (props, over = {}) => renderToStaticMarkup(<Rink side={{ ...side, ...over }} teamCount={32} {...props} />);
 
-  test('follows the tab, opening on L10 under Shots and L15 under Goals', () => {
-    expect(line({ metric: 'sog' })).toBe('7.5 ICF L10');
-    expect(line({ metric: 'g' })).toBe('6.5 ICF L15');
-    expect(line({ metric: 'sog', pfKey: 'l5' })).toBe('10.0 ICF L5');
-    expect(line({ metric: 'sog', pfKey: 'season-2026' })).toBe('6.5 ICF 2026');
+  test('the figure stays on his season as the tab changes; only the arrow and the note follow it', () => {
+    expect(chip(draw({ metric: 'sog' }))).toBe('6.5 ICF');
+    expect(draw({ metric: 'sog' })).toContain('nhlx-rk-icf is-over'); // line 1, 6.5
+    expect(draw({ metric: 'sog' }, { skaters: [{ ...skater, line: 3 }] })).not.toContain('nhlx-rk-icf is-over');
+    expect(chip(draw({ metric: 'sog', pfKey: 'l5' }))).toBe('6.5 ICF ▲');
+    expect(chip(draw({ metric: 'sog', pfKey: 'season-2026' }))).toBe('6.5 ICF');
+    expect(draw({ metric: 'g' })).toContain('when his own L15 is 30%+ above or below it');
+    expect(draw({ metric: 'sog', pfKey: 'season-2026' })).not.toContain('30%+ above or below');
   });
 
-  test('without a PropFinder table it follows the Rink\'s own window', () => {
-    const html = renderToStaticMarkup(<Rink side={{ ...side, propfinder: null, defense: { RW: { windows: { l10: { season: {}, rank: {} } } } } }} teamCount={32} metric="sog" />);
-    expect(html).toMatch(/class="nhlx-rk-icf"[^>]*><em>7\.5<\/em>ICF/);
+  test('without a PropFinder table the arrow follows the Rink\'s own window', () => {
+    const html = draw({ metric: 'sog', windowKey: 'l5' }, { propfinder: null, defense: { RW: { windows: { l5: { season: {}, rank: {} } } } } });
+    expect(chip(html)).toBe('6.5 ICF ▲');
+    expect(html).toContain('when his own L5 is 30%+ above or below it');
   });
 });

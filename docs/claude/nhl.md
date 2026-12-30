@@ -158,13 +158,21 @@
   stands in while the tables lack an L10 window), the shuffle's "Matchup from" column, the fold's defense card and the
   soft-spot flags, since they all read the tab the rink opens on; colour only, no number moves with it. The rink's tint
   defaults to PropFinder (that tab) when the opponent has a table, else to the Rink's stored games;
-  **each chip carries the skater's own ICF a game under his photo, over the window picked above the rink** (Vincent, 2026-12-30:
-  "display the icf in the player's card on the rink and let it change based on the toggle l5, l10 etc"; `icfWindows` / `icfAt`
-  in `lib/nhl-data/own-icf.js`, `icf` on the slate's skaters): the PropFinder tab when that tints the ice, else the Rink's
-  window; the rolling and venue windows read this season only (fewer games when he has fewer, the count on the hover), last
-  season is its own tab, H2H his stored meetings from both; "home" / "away" are his own venue, not the opponent's. Display
-  only, no number reads it. His season ICF predicts his next game best, then L15, L10, L5 (8,458 skater-games, Nov 11 – Dec 28).
-  Under the photo because a line of its own ran a phone's chips into the row below (`__tests__/nhl-rink-icf.test.jsx`);
+  **each chip carries the skater's own season ICF a game under his photo, with ▲ / ▼ when the window picked above the rink is
+  30%+ above / below it** (Vincent, 2026-12-30: "display the icf in the player's card on the rink and let it change based on the
+  toggle l5, l10 etc", then "should the [ICF] be changing along with the period? What does the data say?" and yes to a fixed
+  season figure; `icfWindows` / `icfAt` / `ICF_MOVE` in `lib/nhl-data/own-icf.js`, `icf` on the slate's skaters). On 8,458
+  skater-games (Nov 11 – Dec 28, 20+ GP), what each own average saved on his next game's shots, season ICF = 100: L15 95, season
+  at tonight's venue 93, L10 90, L5 79, L5 at the venue 75; season IFF 99 (a tie), shots 95, ISCF 83, high-danger 37. The window
+  is the PropFinder tab when that tints the ice, else the Rink's; no arrow on a season tab or under five games; the windows read
+  this season only (H2H both), "home" / "away" are his own venue, not the opponent's; the figures are on the hover. **The figure is
+  green over his line's bar** (Vincent, 2026-12-30: "color the icf green per line if it passes 3+ shots for that line";
+  `ICF_BARS`): the season ICF where that line reaches 3+ shots half the time, fitted per line on 14,907 skater-games of 10+ GP
+  (Oct 19 – Dec 28): line 1 5.6 (58% over it, 513 games; 34% under), line 2 5.3 (62%, 334; 28%), pair 1 6.2 (60%, 104; 20%).
+  Bars set on one half and graded on the other: 57%, 60%, 52%. No bar on line 3 (36% of 28), line 4 (11 games), pairs 2 and 3
+  (23 and 1): too few get there, so those cards never turn green. Display only,
+  no number reads it. Under the photo because a line of its own ran a phone's chips into the row below
+  (`__tests__/nhl-rink-icf.test.jsx`);
   **tinted from PropFinder, the ice takes the table's split** (`bandTone` in `Rink.jsx` → `rankThird` in `pf-ui.jsx`:
   the tint rank at 1–11 green, 12–22 amber, 23–32 red of 32, the colours of the cells above), so the ice reads the way
   the table does; tinted from the Rink's stored games the bands keep `zoneTone`'s 11 / 10 / 11, as do the rink head's

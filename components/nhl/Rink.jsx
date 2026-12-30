@@ -7,7 +7,7 @@ import { TeamLink } from './links';
 import { usePlayerCard, useGoalieCard } from './PlayerCard';
 import { PropfinderDefense } from './Propfinder';
 import { rankThird } from './pf-ui';
-import { icfAt } from '@/lib/nhl-data/own-icf';
+import { icfAt, ICF_BARS } from '@/lib/nhl-data/own-icf';
 import { defaultDefenseTab, defenseBandFromTab, defenseTabText, shotsEnvRank, shotsEnvText, goalsEnvRank } from '@/lib/nhl-data/propfinder-csv';
 import { lineupRead, removedText } from '@/lib/nhl-data/lineup-read';
 import { surnameMatcher } from '@/lib/nhl-data/model-key';
@@ -60,6 +60,9 @@ export function LineupSource({ read }) {
     </small>
   );
 }
+
+/** The toggle row's word on the chips' ICF. */
+const icfNote = (win) => `ICF on the cards is each skater’s season average, green where that line gets 3+ shots half the time (line 1 ${ICF_BARS.F1}, line 2 ${ICF_BARS.F2}, pair 1 ${ICF_BARS.D1})${String(win.key).startsWith('season-') ? '' : `, ▲▼ when his own ${win.label} is 30%+ above or below it`}`;
 
 /** " · 3 slots carried from the last known lineup (2026-09-30)". */
 const carriedText = (side) => (side.carried ? ` · ${side.carried.count} slot${side.carried.count === 1 ? '' : 's'} carried from the last known lineup${side.carried.date ? ` (${side.carried.date})` : ''}` : '');
@@ -312,8 +315,8 @@ function Chip({ p, x, y, minGp, actual, played, metric = 'sog', picked = false, 
   const open = usePlayerCard();
   const thin = (p.gp || 0) < minGp;
   const m = p.model;
-  // His own ICF a game over the window picked above the rink (the PropFinder tab, or the Rink's window when that tints the ice).
-  const icf = icfAt(p.icf, win?.key, win?.label);
+  // His season ICF a game, and an arrow when the window picked above the rink (the PropFinder tab, or the Rink's own) is 30%+ off it.
+  const icf = icfAt(p.icf, win?.key, win?.label, p);
   // Probability as "42%" (not `pct`, which converts rink feet to % and places the chip below).
   const prob = (v) => (v == null ? null : `${Math.round(v * 100)}%`);
   // The figures as Best bets prints them when the board's read rides on the chip (`m.run` = the run as stated, lib/nhl-data/board-reads.js).
@@ -346,7 +349,7 @@ function Chip({ p, x, y, minGp, actual, played, metric = 'sog', picked = false, 
           <i className="nhlx-rk-num">{p.number ?? p.pos}</i>
         </span>
         {/* Under the photo, where the chip has room: a line of its own ran the phone's chips into the row below. */}
-        {icf ? <span className="nhlx-rk-icf" title={icf.text}><em>{icf.value}</em>ICF</span> : null}
+        {icf ? <span className={`nhlx-rk-icf${icf.over ? ' is-over' : ''}`} title={icf.text}><em>{icf.value}</em><span>ICF{icf.move ? <i className={`is-${icf.move}`} aria-label={icf.move === 'up' ? 'above his season' : 'below his season'}>{icf.move === 'up' ? '▲' : '▼'}</i> : null}</span></span> : null}
       </span>
       <span className="nhlx-rk-meta">
         <b className="nhlx-rk-name">{h2hMark ? <span className="nhlx-rk-h2h" title={h2hTitle}>h2h</span> : null}<Flags c={p} stat={metric} className="nhlx-rk-flags" soft={false} form /><WatchTag tags={p.tags} stat={metric} /><TopSpotBadge c={p} stat={metric} /><SlotBadge p={p} lines={lines} metric={metric} span={span} /><PpBadge pp={p.pp} metric={metric} /><PointBadge m={m} /><PeriodBadges periods={p.periods} /><span className="nhlx-rk-nm">{shortName(p.name)}</span></b>
@@ -609,7 +612,7 @@ export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, m
           <button type="button" role="tab" aria-selected={fromPf} disabled={!pfTab} className={`nhlx-tab${fromPf ? ' is-active' : ''}`} onClick={() => setTint('propfinder')} title={pfTab ? 'PropFinder\'s table above: its selected tab tints the rink' : 'No PropFinder table for this opponent'}>PropFinder</button>
         </div>
         {fromPf ? (
-          <small className="nhlx-rk-toggle-note">{side.opp} allows over {defenseTabText(pfTab)} · ICF on the cards is each skater’s own over the same tab ({pfTab.label}) · pick a tab in the table above</small>
+          <small className="nhlx-rk-toggle-note">{side.opp} allows over {defenseTabText(pfTab)} · {icfNote(win)} · pick a tab in the table above</small>
         ) : (
           <>
             <small>{side.opp} allows</small>
@@ -620,7 +623,7 @@ export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, m
                 </button>
               ))}
             </div>
-            <small className="nhlx-rk-toggle-note">ICF on the cards is each skater’s own over the same window ({win.label})</small>
+            <small className="nhlx-rk-toggle-note">{icfNote(win)}</small>
           </>
         )}
       </div>
