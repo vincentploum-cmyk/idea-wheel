@@ -1334,7 +1334,13 @@
   for edmonton last night": the 11:45 AM skate had Ekholm-Emberson "(Bouchard not skating)", NHL.com at 1:01 PM Bouchard in and Emberson
   scratched; he played 26 minutes, 5 shots and a goal, and the boards had him out): a skater the preview places takes the slot of one it does
   not dress, the rest keep the tweet's. Replayed on this season's stored lineups: 98 team-games with such a tweet, 12 swaps, all 12 right both ways;
-  every wrong one came from a warm-up tweet, which keeps the last word. `meta.dressedSince` names them (`__tests__/nhl-dressed-since.test.js`);
+  every wrong one came from a warm-up tweet, which keeps the last word. `meta.dressedSince` names them (`__tests__/nhl-dressed-since.test.js`).
+  **The wings' sides go by the writer** when NHL.com's preview wins over the day before's tweet (`writerSides`; Vincent, 2026-12-31, "Guenther
+  from Utah is not lw2": the practice had Yamamoto - Cooley - Guenther, NHL.com later that night the same three the other way round, and he had
+  been RW all 34 games): two wings the tweet has together on one line, reversed, take the tweet's sides. Where a tweet and NHL.com reversed the
+  same pair (Dec 26-30, the days with Daily Faceoff's lines as played), the tweet was right 11 of 14. A skater's season side was tried and is
+  not used: 29 of 66 at 90%+. NHL.com and the tweets reverse 146 of 3,175 pairs this season. `meta.writerSides` names the pair
+  (`__tests__/nhl-writer-sides.test.js`);
   a tweet from the day before stands while newer than the preview's lines; then NHL.com, Daily Faceoff, PropFinder's depth chart, the
   roster. RotoWire has lines on its team depth charts (`/hockey/nhl-depth-charts/<team>-depth-chart-<abbr>`) for subscribers only (the
   left wings are open, checked that day), so it is skipped and still gives the power-play units.
