@@ -884,6 +884,12 @@
   game, xG a shot, last-10 xG, expected on-net shots, rush / rebound share and distance, the opponent's xG / unblocked shots /
   rush / rebounds allowed, the starting goalie's goals against xG. None earned a place. His xG a game was the only one right
   both ways on goals (+1.3 / +0.7 nats, walk-forward +0.6, z 0.4): too small to tell from chance. Last-10 xG made both worse.
+- **The graded player-games, kept by month** (2026-12-31; Vincent, on `/api/nhl/data/scorecard?from=&to=&rows=1` over the
+  season: "it times out as usual"): a range opens every graded game's saved run (2.6 MB each), past the proxy's limit. The
+  season build (the morning refresh, the History tab's first grade) stores what it graded, the `?rows=1` columns compact
+  (`{ month, updatedAt, fields, rows }`), gzipped, at `data/scorecard/graded-<YYYY-MM>.json` (`gradedMonths`, `gradedPath` in
+  `scorecard.js`). Every build rewrites the season's months, so `studyS` / `studyG` are always today's formula replayed.
+  **Read these for a study**: `/api/nhl/data/store?path=data/scorecard/graded-2026-12.json`. A custom range stores nothing.
 - **The accuracy check on the History tab** (`lib/nhl-data/accuracy-pure.js`, `accuracy` on the scorecard, stored with the
   season build at `data/scorecard/accuracy.json`; `AccuracyCheck` in `Scorecard.jsx`; Vincent, 2026-12-09: "These are things
   you should see earlier and suggest to me"). The board's read (`row.study`, now carrying his `cur` / `base` / `n` shots
