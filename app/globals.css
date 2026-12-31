@@ -1435,7 +1435,7 @@ td .nhlx-rk-slot.nhlx-rk-pt { font-size: 11px; padding: 0 5px; vertical-align: 0
 .nhlx-sc-table tr.is-model td { background: var(--primary-soft); }
 .nhlx-sc-table tr.is-blend td { background: var(--bg-tint); }
 
-/* Best bets: the flags beside a name — flame (hot), snowflake (cold), rink (soft spot at his position). */
+/* Best bets: the flags beside a name — flame (hot), snowflake (cold, NBA / NFL only), rink (soft spot at his position). */
 .nhlx-pk-proj b { color: var(--heading); font-variant-numeric: tabular-nums; }
 .nhlx-pk-proj.is-hit b { color: var(--ok-fg); }
 .nhlx-pk-proj.is-miss b { color: var(--bad-fg); }

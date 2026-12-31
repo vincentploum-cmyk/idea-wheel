@@ -471,9 +471,10 @@
   each API row as `study` and stands in when no run exists, but the panel shows one set of numbers only: player,
   2+ / 3+ / 4+ (1+ G) with the break-even price, and Got once final — no study, rate or opponent columns (the user
   wants the plays readable at a glance; the comparison lives on the History tab's scorecard). Beside the name, for
-  the table's market: a flame / snowflake for his form (`formOf` in `picks-pure.js`, `heat` on the row: shots hot at
-  1.4× his blended rate over his last five, cold at 0.7×; goals hot at 3+ in his last five, cold = none in ten when
-  his rate owed him 1.5) and a green rink when the opponent is in the soft third at his position **on PropFinder's table
+  the table's market: a flame for his hot form (`formOf` in `picks-pure.js`, `heat` on the row: shots hot at
+  1.4× his blended rate over his last five; goals hot at 3+ in his last five; **no snowflake for a cold streak**: Vincent,
+  2026-12-31, "Remove the snowflake for cold streak since it's not used for our projections"; `formOf` still carries
+  `coldS` / `coldG`, drawn nowhere) and a green rink when the opponent is in the soft third at his position **on PropFinder's table
   above the rink on Matchups, the tab it opens on** (`spot` on every slate skater, candidate and play: `spotFromTab` in
   `propfinder-csv.js` off `defaultDefenseTab`, PropFinder's rank, soft = the top third of the tab's teams; Vincent,
   2026-10-27, after the shuffle's Matchup column moved to that table: one environment read everywhere it is colour). The
@@ -483,7 +484,7 @@
   has a table), rank 1 = allows the most — until 2026-10-27 the softest-spots note read rank 32 as the most and named the
   three stingiest teams. Colour only: the study found a streak adds nothing once the rate is in, so no number moves.
   The same flags (`components/nhl/flags.jsx`, `Flags`) sit on the Matchups tab: on each rink chip for the rink's
-  metric (flame / snowflake only, `soft={false}`: the ice band under the chip already shows the environment, and by
+  metric (flame only, `soft={false}`: the ice band under the chip already shows the environment, and by
   the picked window rather than the season table); **a top-5 soft spot wears its own badge** beside the flags,
   `TopSpotBadge` in `flags.jsx` ("RW #3", green, the slot badge's shape): the opponent in the top `SOFT_TOP` = 5 at his
   position for the metric on the same PropFinder table (`topSpot` / `topSpotText` in `picks-pure.js`), the read on its
@@ -496,8 +497,8 @@
   `profile.js`, the "Hot shots" / "Hot goals" chip of the Matchups table and the player card: shots Hot = over his last
   five, 4+ in half or 5+ in 30% or 3+ in 70% with 4+ in 40%; goals Hot = a goal in 60%, or in 40% and 15 points over his
   base), as well as on the streak read (`heat`); one flame, the hover naming each read that is hot; a Hot tag over a
-  cold streak read shows the flame, no snowflake. Cold tags add nothing (the snowflake stays `heat`'s: the tag's Cold,
-  under 4+ in 30% and 3+ in half, is most of a lineup). Elsewhere (Best bets, the plays strip, the table cells) the
+  cold streak read shows the flame. Cold tags add nothing (the tag's Cold, under 4+ in 30% and 3+ in half, is most of a
+  lineup). Elsewhere (Best bets, the plays strip, the table cells) the
   flame is `heat` alone. **The model's points flag is a badge, not a flame** (Vincent, 2026-11-27, of a cold
   Rantanen wearing a 🔥 on the rink: "how can there be a flame for this player?", then "replace the badge"): the model's
   on-fire rule (`isOnFire` in `model-core.js`: 1+ point ≥ 50%, 2.0+ iSCF/G, 16+ min; a projection and usage read, no
@@ -783,7 +784,7 @@
   loses 6.8 / 3.4 / 1.8. Goals unchanged (the goals read already took this season alone from his fifth game). 331 of the
   12,869 graded games were skaters under five games this season, who now get no read. Moves on Dec 10 - 12 (old weights,
   before the refit): Ovechkin 2.01 -> 1.54, Kartye 1.56 -> 1.85, Kaprizov 3.11 -> 2.84, Carlsson 1.96 -> 1.65 (his 2.76 last
-  season held him up). The flame / snowflake reads only skaters with a rate, so their last five are this season's. The
+  season held him up). The flame reads only skaters with a rate, so their last five are this season's. The
   Model tab's run (`model-core.js`) is the local app's and untouched; the board reads the study at weight 1 / 1.
 - **The shots read weighs this season by games** (`SHOT_RATE_MIX`, `curWeight`, `shotRate` in `picks-pure.js`; Vincent,
   2026-12-09, after Stankoven's 7 shots on NYR and Tkachuk's hat trick: "we were too conservative. That needs to stop").
@@ -1904,7 +1905,7 @@ prices of the same pull ("The pages' prices" below). Probe: `docs/audits/2026-12
 
 - Last season means the regular season: `loadRows` (`rowsBefore` in `lib/nhl-data/build.js`) drops the previous
   season's playoff rows (`isPlayoffGame` in `util.js`, the game id's type digits) from every base — a skater's rates
-  before his fifth game, his last 5 / 10 / 20 across the boundary, the flame / snowflake, the Defense tab's spans and track record, the
+  before his fifth game, his last 5 / 10 / 20 across the boundary, the flame, the Defense tab's spans and track record, the
   profiles, the first-goal record, the history and home / away workbooks the model is given; this season's rows come
   whole, so the playoffs under way in April–June are the data. The opponent's table in any number is this season's
   (`positionAllowed`, `defenseBlocks`, and the Defense tab's `seasonDefense`). (Vincent's call, 2026-10-27: the final games of a season on record are playoff games and read
