@@ -66,13 +66,13 @@ describe('on the rink', () => {
     expect(draw({ metric: 'sog' }, { skaters: [{ ...skater, line: 3 }] })).not.toContain('nhlx-rk-icf is-over');
     expect(chip(draw({ metric: 'sog', pfKey: 'l5' }))).toBe('6.5 ICF ▲');
     expect(chip(draw({ metric: 'sog', pfKey: 'season-2026' }))).toBe('6.5 ICF');
-    expect(draw({ metric: 'g' })).toContain('when his own L15 is 30%+ above or below it');
-    expect(draw({ metric: 'sog', pfKey: 'season-2026' })).not.toContain('30%+ above or below');
+    expect(draw({ metric: 'g' })).toContain('when his L15 is 30%+ off it');
+    expect(draw({ metric: 'sog', pfKey: 'season-2026' })).not.toContain('30%+ off it');
   });
 
   test('without a PropFinder table the arrow follows the Rink\'s own window', () => {
     const html = draw({ metric: 'sog', windowKey: 'l5' }, { propfinder: null, defense: { RW: { windows: { l5: { season: {}, rank: {} } } } } });
     expect(chip(html)).toBe('6.5 ICF ▲');
-    expect(html).toContain('when his own L5 is 30%+ above or below it');
+    expect(html).toContain('when his L5 is 30%+ off it');
   });
 });

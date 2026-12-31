@@ -34,10 +34,10 @@ test('the ice band is tinted by the shots environment and labelled with it', () 
   const defense = Object.fromEntries(['LW', 'C', 'RW', 'D'].map((z) => [z, { ...d, windows: { l10: d } }]));
   const side = { team: 'MTL', opp: 'STL', venue: 'H', source: 'preview', skaters: [], defense, propfinder: null, lines: null };
   const html = renderToStaticMarkup(<Rink side={side} teamCount={32} metric="sog" />);
-  const zone = html.match(/<div class="nhlx-rk-zone is-(\w+)"[^>]*title="([^"]*)"[^>]*><b>LW<\/b><span>(.*?)<\/span>/);
+  const zone = html.match(/<div class="nhlx-rk-zone is-(\w+)[^"]*"[^>]*title="([^"]*)"[^>]*><b>LW<\/b><span>(.*?)<\/span>/);
   expect(zone[1]).toBe('soft');
   expect(zone[3].replace(/<[^>]+>/g, '')).toMatch(/^#11 shots · #5 ISCF/);
   expect(zone[2]).toContain('Shots #20 ×2 · ICF #3 · IFF #1');
-  const goals = renderToStaticMarkup(<Rink side={side} teamCount={32} metric="g" />).match(/<div class="nhlx-rk-zone is-(\w+)"[^>]*><b>LW<\/b>/);
+  const goals = renderToStaticMarkup(<Rink side={side} teamCount={32} metric="g" />).match(/<div class="nhlx-rk-zone is-(\w+)[^"]*"[^>]*><b>LW<\/b>/);
   expect(goals[1]).toBe('soft'); // ISCF #5, whatever the goals rank (#17)
 });

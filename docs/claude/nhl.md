@@ -170,7 +170,9 @@
   `ICF_BARS`): the season ICF where that line reaches 3+ shots half the time, fitted per line on 14,907 skater-games of 10+ GP
   (Oct 19 – Dec 28): line 1 5.6 (58% over it, 513 games; 34% under), line 2 5.3 (62%, 334; 28%), pair 1 6.2 (60%, 104; 20%).
   Bars set on one half and graded on the other: 57%, 60%, 52%. No bar on line 3 (36% of 28), line 4 (11 games), pairs 2 and 3
-  (23 and 1): too few get there, so those cards never turn green. **Best bets prints the same figure**
+  (23 and 1): too few get there, so those cards never turn green. The toggle's note is one short
+  sentence that wraps in its card (unwrapped, it ran into the other rink, 2026-12-31), and the LW / C / RW labels drop the PF badge to
+  fit side by side. **Best bets prints the same figure**
   under every skater's name, green by the same bar (Vincent, 2026-12-30: "mention the icf on the best bet view"; `seasonIcf`,
   `icf` on the picks payload's candidates). Display only,
   no number reads it. Under the photo because a line of its own ran a phone's chips into the row below

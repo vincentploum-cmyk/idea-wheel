@@ -61,8 +61,9 @@ export function LineupSource({ read }) {
   );
 }
 
-/** The toggle row's word on the chips' ICF. */
-const icfNote = (win) => `ICF on the cards is each skater’s season average, green where that line gets 3+ shots half the time (line 1 ${ICF_BARS.F1}, line 2 ${ICF_BARS.F2}, pair 1 ${ICF_BARS.D1})${String(win.key).startsWith('season-') ? '' : `, ▲▼ when his own ${win.label} is 30%+ above or below it`}`;
+/** The toggle row's word on the chips' ICF: one short line, the bars on the hover. */
+const icfNote = (win) => `ICF is his season average${String(win.key).startsWith('season-') ? '' : `, ▲▼ when his ${win.label} is 30%+ off it`}`;
+const ICF_NOTE_TITLE = `Green where that line gets 3+ shots half the time: line 1 from ${ICF_BARS.F1}, line 2 from ${ICF_BARS.F2}, pair 1 from ${ICF_BARS.D1}`;
 
 /** " · 3 slots carried from the last known lineup (2026-09-30)". */
 const carriedText = (side) => (side.carried ? ` · ${side.carried.count} slot${side.carried.count === 1 ? '' : 's'} carried from the last known lineup${side.carried.date ? ` (${side.carried.date})` : ''}` : '');
@@ -407,7 +408,7 @@ function BandLabel({ pos, d, fg = null, opp, view, windowText = null, teamCount,
   const fgText = fg?.games ? ` · first goal given up to ${pos} in ${fg.allowed} of ${fg.games} games this season at this venue${fg.rank ? ` (#${fg.rank})` : ''}${Object.keys(fg.bySlot || {}).length ? `: ${Object.entries(fg.bySlot).sort((a, b) => b[1] - a[1]).map(([k, c]) => `${k} ×${c}`).join(', ')}` : ''}` : '';
   const title = s?.gp ? `${opp} allows ${num(s.sog)} SOG${s.icf != null ? `, ${num(s.icf)} ICF` : ''}${s.iff != null ? `, ${num(s.iff)} IFF` : ''}${s.iscf != null ? `, ${num(s.iscf)} ISCF` : ''} and ${num(s.g, 2)} goals (#${r.g ?? '–'}) per game to ${pos} ${when} · shots read #${env ?? '–'} (${shotsEnvText(r) || 'no ranks'}, weighted) · goals read: ISCF #${r.iscf ?? '–'} (the Goals/G rank has not predicted goals) · rank 1 = most permissive of ${n}${from}${fgText}` : `No defense data for ${opp} ${when} yet`;
   return (
-    <div className={`nhlx-rk-zone is-${tone}`} style={{ left: `${x}%`, top: `${pct(y)}%` }} title={title}>
+    <div className={`nhlx-rk-zone is-${tone}${pos === 'D' ? '' : ' is-fwd'}`} style={{ left: `${x}%`, top: `${pct(y)}%` }} title={title}>
       <b>{pos}</b>{s?.gp ? <span>{metric === 'g' ? <>#{chances ?? '–'} {chancesText} · #{envLabel} shots</> : <>#{envLabel} shots · #{chances ?? '–'} {chancesText}</>}{d?.source === 'propfinder' ? <i title={`PropFinder ${d.seasonLabel}`}>PF</i> : d?.source === 'h2h' ? <i title={`${s.gp} stored meeting${s.gp === 1 ? '' : 's'}`}>{s.gp} GP</i> : null}</span> : <span>{view?.startsWith('h2h') ? 'no meetings' : 'no data'}</span>}
     </div>
   );
@@ -612,7 +613,7 @@ export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, m
           <button type="button" role="tab" aria-selected={fromPf} disabled={!pfTab} className={`nhlx-tab${fromPf ? ' is-active' : ''}`} onClick={() => setTint('propfinder')} title={pfTab ? 'PropFinder\'s table above: its selected tab tints the rink' : 'No PropFinder table for this opponent'}>PropFinder</button>
         </div>
         {fromPf ? (
-          <small className="nhlx-rk-toggle-note">{side.opp} allows over {defenseTabText(pfTab)} · {icfNote(win)} · pick a tab in the table above</small>
+          <small className="nhlx-rk-toggle-note" title={ICF_NOTE_TITLE}>{side.opp} allows over {defenseTabText(pfTab)} · {icfNote(win)}</small>
         ) : (
           <>
             <small>{side.opp} allows</small>
@@ -623,7 +624,7 @@ export function Rink({ side, teamCount, posFilter = '', minGp = 1, log = null, m
                 </button>
               ))}
             </div>
-            <small className="nhlx-rk-toggle-note">{icfNote(win)}</small>
+            <small className="nhlx-rk-toggle-note" title={ICF_NOTE_TITLE}>{icfNote(win)}</small>
           </>
         )}
       </div>

@@ -36,7 +36,7 @@ describe('the rink band hover', () => {
     const defense = Object.fromEntries(['LW', 'C', 'RW', 'D'].map((z) => [z, { ...d, windows: { l10: d }, firstGoal: z === 'LW' ? firstGoal : null }]));
     const side = { team: 'MTL', opp: 'STL', venue: 'H', source: 'preview', skaters: [], defense, propfinder: null, lines: null };
     const html = renderToStaticMarkup(<Rink side={side} teamCount={32} metric="sog" />);
-    const title = (z) => html.match(new RegExp(`<div class="nhlx-rk-zone is-\\w+"[^>]*title="([^"]*)"[^>]*><b>${z}</b>`))[1];
+    const title = (z) => html.match(new RegExp(`<div class="nhlx-rk-zone is-\\w+[^"]*"[^>]*title="([^"]*)"[^>]*><b>${z}</b>`))[1];
     expect(title('LW')).toMatch(/first goal given up to LW in 4 of 12 games this season at this venue \(#3\): LW1 ×3, LW2 ×1/);
     expect(title('C')).not.toMatch(/first goal/);
   });

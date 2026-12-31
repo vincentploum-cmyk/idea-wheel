@@ -1182,7 +1182,7 @@ a.nhlx-rk-lines-pill:hover { text-decoration: underline; }
 .nhlx-rk-toggle { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
 .nhlx-rk-toggle > small { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .nhlx-rk-toggle { flex-wrap: wrap; }
-.nhlx-rk-toggle-note { color: var(--muted); font-size: 13px; }
+.nhlx-rk-toggle-note, .nhlx-rk-toggle > small.nhlx-rk-toggle-note { color: var(--muted); font-size: 13px; line-height: 1.4; white-space: normal; min-width: 0; }
 /* The shuffle's "Read from" row while the scorecard is being built for the first time (no stored verdict yet). */
 .ir-sh-grading { font-style: normal; font-size: 13px; color: var(--muted); animation: ir-ocr-pulse 1.4s ease-in-out infinite; }
 .nhlx-rk-tabs { margin-bottom: 0; }
@@ -1249,6 +1249,10 @@ a.nhlx-rk-lines-pill:hover { text-decoration: underline; }
   font-size: max(11px, 2.7cqw); color: var(--muted); }
 .nhlx-rk-zone b { font-family: var(--font-display); font-weight: 700; font-size: max(12px, 3.2cqw); color: var(--heading); letter-spacing: 0.04em; }
 .nhlx-rk-zone i { font-style: normal; font-size: max(9px, 2.1cqw); letter-spacing: 0.08em; margin-left: 0.6cqw; padding: 0 0.7cqw; border-radius: 3px; background: color-mix(in oklab, var(--heading) 10%, transparent); color: var(--muted) !important; }
+/* Three across the ice: each has 31% of the width, so no source badge (the toggle and the hover say it) and tighter sides. */
+.nhlx-rk-zone.is-fwd { padding: 0.5cqw 1.2cqw; gap: 0.8cqw; font-size: max(9px, 2.5cqw); }
+.nhlx-rk-zone.is-fwd b { font-size: max(10px, 2.9cqw); letter-spacing: 0; }
+.nhlx-rk-zone.is-fwd i { display: none; }
 .nhlx-rk-zone.is-soft { border-color: color-mix(in oklab, var(--rink-soft) 70%, var(--rink-ink)); } .nhlx-rk-zone.is-soft b, .nhlx-rk-zone.is-soft span { color: var(--ok-fg); }
 .nhlx-rk-zone.is-mid { border-color: color-mix(in oklab, var(--warning) 55%, transparent); } .nhlx-rk-zone.is-mid b, .nhlx-rk-zone.is-mid span { color: var(--warn-fg); }
 .nhlx-rk-zone.is-tough { border-color: color-mix(in oklab, var(--rink-tough) 70%, var(--rink-ink)); } .nhlx-rk-zone.is-tough b, .nhlx-rk-zone.is-tough span { color: var(--bad-fg); }
