@@ -1306,7 +1306,12 @@
   (a "same lineup" confirmation or a line-change tweet named: the snapshot meta carries `gdtConfirmed` / `gdtChanged`).
   `__tests__/nhl-lineup-read.test.js`.
   **The order of the lineup sources** (Vincent, 2026-12-27: "Twitter main priority, then NHL.com, then rotowire, then daily faceoff"):
-  a tweet from the game day or the warm-up always stands, over a preview NHL.com revised after it too (until then the revision won);
+  a tweet from the game day or the warm-up always stands, over a preview NHL.com revised after it too (until then the revision won) for the lines. **Who dresses goes by
+  the newer preview** when the tweet is from before the warm-up window (`dressedSince` in `positions.js`; Vincent, 2026-12-31, "bouchard played
+  for edmonton last night": the 11:45 AM skate had Ekholm-Emberson "(Bouchard not skating)", NHL.com at 1:01 PM Bouchard in and Emberson
+  scratched; he played 26 minutes, 5 shots and a goal, and the boards had him out): a skater the preview places takes the slot of one it does
+  not dress, the rest keep the tweet's. Replayed on this season's stored lineups: 98 team-games with such a tweet, 12 swaps, all 12 right both ways;
+  every wrong one came from a warm-up tweet, which keeps the last word. `meta.dressedSince` names them (`__tests__/nhl-dressed-since.test.js`);
   a tweet from the day before stands while newer than the preview's lines; then NHL.com, Daily Faceoff, PropFinder's depth chart, the
   roster. RotoWire has lines on its team depth charts (`/hockey/nhl-depth-charts/<team>-depth-chart-<abbr>`) for subscribers only (the
   left wings are open, checked that day), so it is skipped and still gives the power-play units.
