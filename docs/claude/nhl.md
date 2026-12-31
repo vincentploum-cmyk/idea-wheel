@@ -529,6 +529,16 @@
   NYI to LW", the hover in words), his rate, the board's 2+ / 3+ / 4+, the book's line and Got; graded on 3+, a tally in
   the head; twelve rows then "Show all". The figures are the board's: a top-five spot is worth +5% shots (+10% for a
   low-volume winger) on three seasons' box scores, which the board's λ already reads, so these are plus-money tries.
+  **Soft spots' three checks** (Vincent, 2026-12-31: "combine it with the own icf of the player and the player's line to determine the nr of
+  shots he can get tonight", as "a simple filter format"; then "don't we have this already on the best bets tab?" and "Upgrade Soft spots", in
+  place of a finder on Matchups; `lib/nhl-data/shots-checks.js`, `shotChecks` on every candidate): the table prints the board's expected shots
+  (`lamS`) and the ICF the opponent allows his position a game this season (stored box scores), ticked at C 14, LW 13, RW 14, D 19
+  (`ALLOWED_ICF`). **"Passes all 3"** lists `allThree` on the payload: his own season ICF 5+ (D 6+), line 1 or 2 (D the top pair) and the tick,
+  a skater outside the top-five spot included. A filter: no chance or expected shots moves. Nov 1 - Dec 30: forwards passing got 3+ in 213 of
+  353 (60% in each half), the same forwards against the rest 403 of 775 (52%); top-pair D 21 of 33 against 69 of 124. 3+ by anyone at the
+  position over / under the tick: C 75 / 67%, LW 71 / 64, RW 78 / 67, D 70 / 62. The bars were picked on those games: recheck in January.
+  Own ICF x line x ICF allowed as a shots formula of its own read worse than the board in both halves, so the number stays the board's. The green
+  ICF under a name keeps its own bar (`ICF_BARS`, half the time to 3+), stricter than the check's. Tests: `nhl-shots-checks.test.jsx`.
   **Goalies and the Saves table** (`lib/nhl-data/goalies-pure.js` + `goalies.js`; Vincent, 2026-10-31: "record the saves as part
   of the box scores … they should be listed as a best bet if it's applicable"): the game records have carried every goalie's
   line since the first ingest (`game.goalies` in `game.js`: shots against `sa`, saves `sv`, goals against `ga`, `toi`, the

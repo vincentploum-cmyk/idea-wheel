@@ -9,6 +9,7 @@ import { usePlayerCard } from './PlayerCard';
 import { SlateDateContext } from './player-card-context';
 import { fairOdds, hitOf, SOFT_TOP, SOFT_SPOT_MIN_SOG, SOFT_SPOT_MAX_LINE, topSpotText } from '@/lib/nhl-data/picks-pure';
 import { fmtOdds } from '@/lib/nfl/odds';
+import { ALLOWED_ICF, OWN_ICF } from '@/lib/nhl-data/shots-checks';
 import { shotsPriceRead, bookShort } from '@/lib/nhl-data/board-reads';
 import { SAVES_MARKS, SAVES_LEAD, SAVES_FLOOR, savesHit } from '@/lib/nhl-data/goalies-pure';
 import { Flags, WatchTag } from './flags';
@@ -291,12 +292,16 @@ export function TonightPicks({ tonight }) {
 /**
  * Soft spots (Vincent, 2026-11-10): the slate's regulars facing a top-SOFT_TOP defense at their position on shots
  * (`softSpots` on the payload, softSpotPlays in picks-pure.js), the board's own 2+ / 3+ / 4+ and the book's line,
- * graded on 3+ once the game is final. SOFT_ROWS shown, then the rest on "Show all".
+ * graded on 3+ once the game is final. SOFT_ROWS shown, then the rest on "Show all". Since 2026-12-31 the board's expected
+ * shots, the ICF the opponent allows his position this season (ticked at its bar) and "Passes all 3", which lists the
+ * skaters clearing his own ICF, his line and the opponent's (`allThree` on the payload, shots-checks.js).
  */
 const SOFT_ROWS = 12;
-export function SoftSpotsTable({ rows, reliable = null }) {
+export function SoftSpotsTable({ rows: spots, allThree = null, reliable = null }) {
   const [all, setAll] = useState(false);
-  if (!rows?.length) return null;
+  const [only, setOnly] = useState(false);
+  if (!spots?.length && !allThree?.length) return null;
+  const rows = only ? allThree || [] : spots || [];
   const shown = all ? rows : rows.slice(0, SOFT_ROWS);
   const booked = rows.some((c) => c.book?.sog);
   const final = rows.some((c) => c.actual !== undefined);
@@ -307,19 +312,26 @@ export function SoftSpotsTable({ rows, reliable = null }) {
       <div className="nhlx-mu-game-head">
         <b>Soft spots</b>
         <small>
-          {rows.length} regular{rows.length === 1 ? '' : 's'} facing a top-{SOFT_TOP} defense at his position on shots
+          {only ? `${rows.length} skater${rows.length === 1 ? ' passes' : 's pass'} all three` : <>{rows.length} regular{rows.length === 1 ? '' : 's'} facing a top-{SOFT_TOP} defense at his position on shots</>}
           {graded.length ? <> · 3+ hit {hits} of {graded.length}</> : null}
         </small>
+        {allThree ? (
+          <button type="button" className="nhlx-btn nhlx-btn-ghost nhlx-btn-sm ir-slate-soft nhlx-pk-soft-only" aria-pressed={only} onClick={() => setOnly((v) => !v)}>
+            Passes all 3 ({allThree.length})
+          </button>
+        ) : null}
       </div>
       <p className="nhlx-auto-meta nhlx-pk-soft-how">
-        The opponent allows one of the {SOFT_TOP} most shots to his position on PropFinder’s table above the rink (the tab it opens on; the stored box scores for a team without one), and he takes {SOFT_SPOT_MIN_SOG}+ shots a game on line {SOFT_SPOT_MAX_LINE === 2 ? '1 or 2' : `${SOFT_SPOT_MAX_LINE} or better`}. The chances are the board’s own: a top-{SOFT_TOP} spot adds a few percent to a skater’s shots, which the board already reads, so most of these are plus-money tries rather than favourites.
+        {only ? <>All three: his own ICF (shot attempts) is {OWN_ICF.F}+ a game ({OWN_ICF.D}+ for a defenseman), he is on line 1 or 2 (the top pair), and the opponent allows his position enough ICF this season: C {ALLOWED_ICF.C}+, LW {ALLOWED_ICF.LW}+, RW {ALLOWED_ICF.RW}+, D {ALLOWED_ICF.D}+. It picks the names; the chances are the board’s own.</> : <>The opponent allows one of the {SOFT_TOP} most shots to his position on PropFinder’s table above the rink (the tab it opens on; the stored box scores for a team without one), and he takes {SOFT_SPOT_MIN_SOG}+ shots a game on line {SOFT_SPOT_MAX_LINE === 2 ? '1 or 2' : `${SOFT_SPOT_MAX_LINE} or better`}. The chances are the board’s own: a top-{SOFT_TOP} spot adds a few percent to a skater’s shots, which the board already reads, so most of these are plus-money tries rather than favourites.</>}
       </p>
       <div className="nhlx-db-table-wrap nhlx-pk-table-wrap">
         <table className="nhlx-db-table nhlx-pk-table">
           <thead>
             <tr>
               <th>Skater</th>
-              <th title="The opponent's rank at his position for shots allowed, 1 = the most">Spot</th>
+              <th className="is-spot" title="The opponent's rank at his position for shots allowed, 1 = the most">Spot</th>
+              <th className="is-num" title={`ICF (shot attempts) the opponent allows his position a game this season; ticked from C ${ALLOWED_ICF.C}, LW ${ALLOWED_ICF.LW}, RW ${ALLOWED_ICF.RW}, D ${ALLOWED_ICF.D}`}>Allows</th>
+              <th className="is-num" title="The shots on goal the board expects from him tonight, the matchup in it">Expected</th>
               <th className="is-num is-wide" title="His shots a game (this season, last season's before five games)">Rate</th>
               <th className="is-num is-wide" title="2+ shots: the chance, and the break-even price under it">2+</th>
               <th className="is-num" title="3+ shots: the chance, and the break-even price under it">3+</th>
@@ -332,13 +344,16 @@ export function SoftSpotsTable({ rows, reliable = null }) {
             {shown.map((c) => (
               <tr key={`${c.gameId}-${c.id}`} className={rowGrade(c, 'sog', 3)} title={[rowTitle(c, 'sog', 3, 'SOG')].filter(Boolean).join(' · ') || undefined}>
                 <Player c={c} stat="sog" />
-                <td className="nhlx-pk-soft-spot" title={topSpotText(c, 'sog')}><b>#{c.softSpot.rank}</b><small>to {c.pos}</small></td>
+                {c.softSpot ? <td className="nhlx-pk-soft-spot is-spot" title={topSpotText(c, 'sog')}><b>#{c.softSpot.rank}</b><small>to {c.pos}</small></td> : <td className="is-spot" title={`${c.opp} is outside the top ${SOFT_TOP} for shots to ${c.pos}`}>—</td>}
+                <td className={`is-num nhlx-pk-allows${c.shotChecks?.opp.ok ? ' is-over' : ''}`} title={c.shotChecks?.text}><b>{c.shotChecks?.opp.value != null ? c.shotChecks.opp.value.toFixed(1) : '—'}{c.shotChecks?.opp.ok ? ' ✓' : ''}</b><small>ICF to {c.pos}</small></td>
+                <td className="is-num"><b>{c.lamS != null ? Number(c.lamS).toFixed(1) : '—'}</b><small>shots</small></td>
                 <td className="is-num is-wide"><b>{c.rates?.sog != null ? Number(c.rates.sog).toFixed(2) : '—'}</b><small>a game</small></td>
                 <Prob p={c.p2} raw={c.raw?.p2} wide hit={hitOf(c, 'sog', 2)} /><Prob p={c.p3} raw={c.raw?.p3} lead hit={hitOf(c, 'sog', 3)} /><Prob p={c.p4} raw={c.raw?.p4} hit={hitOf(c, 'sog', 4)} />
                 {booked ? BOOK_RUNGS.map((m) => <ShotsBookCell key={m} c={c} min={m} reliable={reliable} />) : null}
                 {final ? (c.actual === undefined ? <td /> : <Got c={c} stat="sog" unit="SOG" />) : null}
               </tr>
             ))}
+            {!rows.length ? <tr><td colSpan={12} className="nhlx-auto-meta">Nobody passes all three on this slate.</td></tr> : null}
           </tbody>
         </table>
       </div>
@@ -481,10 +496,10 @@ export default function PicksPanel() {
       {err ? <div className="nhlx-alert">{err}</div> : null}
       {board && !board.games.length ? <div className="nhlx-empty">No games on this date.</div> : null}
       {board?.games?.length ? <TonightPicks tonight={board.tonight} /> : null}
-      {board?.softSpots?.length ? <SoftSpotsTable rows={board.softSpots} reliable={board.reliable?.sog || null} /> : null}
+      {board?.softSpots?.length || board?.allThree?.length ? <SoftSpotsTable rows={board.softSpots} allThree={board.allThree} reliable={board.reliable?.sog || null} /> : null}
       {board?.goalValue?.length ? <GoalValueTable rows={board.goalValue} /> : null}
       {board && board.games.map((g, i) => (
-        <article key={g.id} className={`nhlx-mu-game${i === 0 && !board.softSpots?.length ? ' is-first' : ''}`}>
+        <article key={g.id} className={`nhlx-mu-game${i === 0 && !board.softSpots?.length && !board.allThree?.length ? ' is-first' : ''}`}>
           <div className="nhlx-mu-game-head">
             <TeamLogo abbr={g.away} size={28} />
             <b>{g.away} @ {g.home}</b>

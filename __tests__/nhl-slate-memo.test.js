@@ -109,6 +109,9 @@ describe('the NHL builders are kept per store state', () => {
     expect(calls.download).toBe(downloads);        // nothing read again for a hit
     const p1 = await buildPicks(DATE);
     expect([...p1.tonight.goals, ...p1.tonight.shots, ...p1.softSpots].every((c) => c.icf?.value === '3.5' && c.icf.over === false)).toBe(true);
+    // Soft spots' three checks ride on every row: his 3.5 ICF is under the bar, so nobody passes.
+    expect(p1.softSpots.every((c) => c.shotChecks?.own === false && c.shotChecks.opp.value > 0)).toBe(true);
+    expect(p1.allThree).toEqual([]);
     expect(p1.tonight.shots.length).toBeGreaterThan(0);
     expect(await buildPicks(DATE)).toBe(p1);
     expect(p1.games[0].shots.length).toBeGreaterThan(0);

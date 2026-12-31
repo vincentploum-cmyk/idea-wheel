@@ -1488,11 +1488,16 @@ td .nhlx-rk-slot.nhlx-rk-pt { font-size: 11px; padding: 0 5px; vertical-align: 0
 .nhlx-pk-table tr.is-dnp td { opacity: 0.5; }
 .nhlx-pk-next { margin: 8px 14px 4px; font-size: 14px; color: var(--muted); }
 /* NHL Best bets: Soft spots, the regulars facing a top-5 defense at their position (PicksPanel.jsx SoftSpotsTable). */
-.nhlx-pk-soft .nhlx-pk-table-wrap { max-width: 920px; }
+.nhlx-pk-soft .nhlx-pk-table-wrap { max-width: 1040px; }
 .nhlx-pk-soft-how { margin: 6px 0 10px; max-width: 78ch; }
 .nhlx-pk-table td.nhlx-pk-soft-spot b { color: var(--ok-fg); font-variant-numeric: tabular-nums; }
 .nhlx-pk-table td.nhlx-pk-soft-spot small { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.2; }
 .nhlx-pk-soft-more { margin: 4px 0 0; }
+.nhlx-pk-soft-only { margin-left: auto; }
+.nhlx-pk-table td.nhlx-pk-allows, .nhlx-pk-table td.nhlx-pk-allows small { white-space: nowrap; }
+.nhlx-pk-table td.nhlx-pk-allows.is-over b { color: var(--ok-fg); }
+/* A phone keeps the name, the ICF allowed, the expected shots and 3+ on the screen; the rest scrolls. */
+@media (max-width: 640px) { .nhlx-pk-soft .is-spot { display: none; } .nhlx-pk-soft .nhlx-pk-table .nhlx-db-player > :first-child:not(:last-child) { display: none; } .nhlx-pk-soft .nhlx-pk-table td:first-child, .nhlx-pk-soft .nhlx-pk-table .nhlx-db-player b { white-space: normal; } .nhlx-pk-soft .nhlx-pk-table .nhlx-db-player { width: 124px; } .nhlx-pk-soft .nhlx-pk-table th, .nhlx-pk-soft .nhlx-pk-table td { padding-left: 6px; padding-right: 8px; } }
 .nhlx-pk-soft .nhlx-mu-game-head { flex-wrap: wrap; row-gap: 2px; }
 .nhlx-pk-soft .nhlx-mu-game-head b { white-space: nowrap; }
 .nhlx-pk-table td.nhlx-pk-soft-spot, .nhlx-pk-table td.nhlx-pk-soft-spot small { white-space: nowrap; }
