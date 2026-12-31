@@ -368,11 +368,9 @@ export default function MatchupsPanel() {
     }));
   }, [slate, found, pos, minGp, gameId, rule.tab, pfKeyOf]);
   const [jump, setJump] = useState(null);
-  const jumpTo = (h) => { setGameId(''); setJump(h.gameId); };
+  const jumpTo = (h) => { setGameId(''); setJump({ id: h.gameId }); }; // a new object each press, so the same game scrolls again
   useEffect(() => {
-    if (jump == null) return;
-    document.getElementById(`game-${jump}`)?.scrollIntoView({ block: 'start' });
-    setJump(null);
+    if (jump) document.getElementById(`game-${jump.id}`)?.scrollIntoView({ block: 'start' });
   }, [jump]);
 
   const rinksOf = (g) => (

@@ -28,7 +28,12 @@
   of the season replayed against each span's table as it stood that morning, by third of the opponent's table at the skater's
   position and at the side's softest spot, lift against the skaters' own blended rates and the 3+ SOG / 1+ G rate, and by the
   opponent's rank — `ranks` per span and metric, each rank's read with `top`, ranks 1 through it together, drawn as the strip
-  under the thirds table so the tab says how far down the table the soft read holds), **by line** (Vincent, 2026-10-30:
+  under the thirds table so the tab says how far down the table the soft read holds; **since 2026-12-31 switching to Goals puts
+  the Span back on Season, and under Goals a side's softest spot is highlighted (bold, underline, box) only at #1 or #2**,
+  `spotStandsOut` / `GOALS_SPOT_TOP` in `defense-board.js`, Shots unchanged — Vincent's OK after the tab's own goals record
+  through 2026-12-27, 21,646 skater-games: soft-to-tough spread Season 5.4 pts, L10 -0.7, L5 2.5 (about ±8 each); ranks 1-2
+  together +9% / +18% / +11%, L10's #3 to #5 alone -6 / -4 / -1%; the softest-spot shooters -0.3 / -2.1 / +1.8%. The L10 #1-2
+  read is unchecked on a second window and feeds no number), **by line** (Vincent, 2026-10-30:
   "against which line a team allows the most goals / shots, LW1, LW2 …"; `LineTable` off the API's `slots` =
   `defenseBySlot` for the span, `slotBoard` / `facingAt` / `SLOT_LINES` in `defense-board.js`): every team's shots or
   goals given up to the skater at each slot a game, LW1 … RW4 under their line and D1 … D3 under the pairs, every column

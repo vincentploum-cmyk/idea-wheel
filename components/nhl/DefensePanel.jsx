@@ -8,7 +8,7 @@ import { usePlayerCard } from './PlayerCard';
 import { PfTable, SortTh, Sel, UnderlineTabs, rankTone } from './pf-ui';
 import { TeamLink } from './links';
 import { ICON } from './flags';
-import { GROUPS, OVERVIEW_COLS, PP_SHARE_MIN, SLOT_LINES, boardTables, overviewRows, matchupReads, groupKeyFor, shootersAt, figureFor, resultsAt, slotBoard, facingAt } from '@/lib/nhl-data/defense-board';
+import { GROUPS, OVERVIEW_COLS, PP_SHARE_MIN, SLOT_LINES, boardTables, overviewRows, matchupReads, spotStandsOut, groupKeyFor, shootersAt, figureFor, resultsAt, slotBoard, facingAt } from '@/lib/nhl-data/defense-board';
 
 // The Defense tab: ShotPropz-style cheat sheets from the stored box scores. What every
 // team gives up to each position group, ranked softest first (1 = the most allowed),
@@ -141,7 +141,7 @@ function Results({ side, keyName, group, metric, game }) {
  * Tonight's shooting sides, softest spot first: the defender's figure and rank per group, and the shooters
  * the side has at one position: the softest spot by default, or the cell last clicked on that row.
  */
-function Reads({ reads, keys, digits, metric, active, onPick, games, group }) {
+export function Reads({ reads, keys, digits, metric, active, onPick, games, group }) {
   const [picked, setPicked] = useState({});
   if (!reads.length) return <p className="nhlx-auto-meta">No games on this date.</p>;
   const gameOf = (m) => (games || []).find((g) => g.id === m.gameId) || null;
@@ -157,7 +157,7 @@ function Reads({ reads, keys, digits, metric, active, onPick, games, group }) {
             <th className="is-left">Shooters</th>
             <th className="is-left">Against</th>
             {keys.map((k) => <th key={k}>{k}</th>)}
-            <th className="is-left" title="The softest spot by default; click a position's value to list the shooters there instead">Softest spot · shooters</th>
+            <th className="is-left" title={`The softest spot by default${metric === 'g' ? `, highlighted only at #1 or #2 (the ranks that stand out in the track record)` : ''}; click a position's value to list the shooters there instead`}>Softest spot · shooters</th>
             <th className="is-left" title="Once the game is stored: the listed shooters' shots (goals under Goals), the tally at 3+ SOG / 1+ goal, and the score">Result</th>
           </tr>
         </thead>
@@ -165,6 +165,7 @@ function Reads({ reads, keys, digits, metric, active, onPick, games, group }) {
           {reads.map((m) => {
             const side = sideOf(m);
             const shown = shownKey(m);
+            const stands = spotStandsOut(m.best, metric);
             return (
               <tr key={rowKey(m)} className={active === m.team || active === m.opp ? 'is-active' : ''}>
                 <td className="is-left"><TeamLink abbr={m.team} logo={22}><b>{m.team}</b></TeamLink> <small>{m.venue === 'H' ? 'home' : 'away'}</small></td>
@@ -173,7 +174,7 @@ function Reads({ reads, keys, digits, metric, active, onPick, games, group }) {
                   const c = m.cells[k];
                   const who = side ? namesAt(side, k) : '';
                   return (
-                    <td key={k} className={`${c ? rankTone(c.rank, c.n) : ''}${m.best?.key === k ? ' is-best' : ''}${shown === k ? ' is-shown' : ''}`} title={`${who ? `${m.team} ${k} tonight: ${who}. ` : ''}Click to list the ${k} shooters`}>
+                    <td key={k} className={`${c ? rankTone(c.rank, c.n) : ''}${stands && m.best.key === k ? ' is-best' : ''}${shown === k && (stands || picked[rowKey(m)] === k) ? ' is-shown' : ''}`} title={`${who ? `${m.team} ${k} tonight: ${who}. ` : ''}Click to list the ${k} shooters`}>
                       <button type="button" className="nhlx-df-cellbtn" onClick={() => setPicked((cur) => ({ ...cur, [rowKey(m)]: k }))} aria-pressed={shown === k}>
                         {c ? <span className="nhlx-df-cell"><b>{fmt(c.value, digits)}</b><RankChip rank={c.rank} n={c.n} /></span> : <small>—</small>}
                       </button>
@@ -182,7 +183,7 @@ function Reads({ reads, keys, digits, metric, active, onPick, games, group }) {
                 })}
                 <td className="is-left nhlx-df-spot">
                   {m.best ? <>
-                    <b>{m.best.key}</b> <small>#{m.best.rank} for {metric === 'g' ? 'goals' : 'shots'}{m.cells[m.best.key]?.gp != null ? ` · ${gpText(m.cells[m.best.key])} gp` : ''}</small>
+                    {stands ? <b>{m.best.key}</b> : <small>{m.best.key}</small>} <small>#{m.best.rank} for {metric === 'g' ? 'goals' : 'shots'}{m.cells[m.best.key]?.gp != null ? ` · ${gpText(m.cells[m.best.key])} gp` : ''}</small>
                     <br />
                     {shown && shown !== m.best.key ? <small className="nhlx-auto-meta">{shown} shooters (#{m.cells[shown]?.rank ?? '—'}): </small> : null}
                     <Shooters side={side} keyName={shown || m.best.key} group={group} opp={m.opp} venue={m.venue} metric={metric} />
@@ -497,6 +498,8 @@ export default function DefensePanel() {
   const [graded, setGraded] = useState({ date: null, data: null });
   // Bumped by "Try again": a failed read asks for the same date again without a date change.
   const [attempt, setAttempt] = useState(0);
+  // Goals opens on the Season table, the span that sorts goals best in the track record; another span can be picked after.
+  const pickMetric = useCallback((m) => { if (m === metric) return; setMetric(m); if (m === 'g') setSpan('season'); }, [metric]);
   const pick = useCallback((abbr) => setActive((cur) => (cur === abbr ? '' : abbr)), []);
 
   useEffect(() => {
@@ -539,7 +542,7 @@ export default function DefensePanel() {
       {savedAt ? <p className="nhlx-auto-meta"><SavedNote at={savedAt} failed={!!err} /></p> : null}
       {err ? <div className="nhlx-alert">⚠ {err}{data.asOf && data.asOf !== date ? ` The tables below are still ${data.asOf}’s.` : ''} {retry}</div> : null}
       <div className="nhlx-df-controls">
-        <UnderlineTabs items={METRICS} value={metric} onChange={setMetric} label="Shots or goals" />
+        <UnderlineTabs items={METRICS} value={metric} onChange={pickMetric} label="Shots or goals" />
         <Sel label="Span" value={span} onChange={setSpan} options={SPANS} />
         <Sel label="Defender at" value={venue} onChange={setVenue} options={VENUES} />
         <Sel label="Group" value={group} onChange={setGroup} options={GROUP_OPTS} />
