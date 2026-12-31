@@ -126,6 +126,16 @@ describe('rows of a lines tweet that are not skaters', () => {
   });
 });
 
+test('"flipped X and Y … sticking with it" is a swap: nobody else moves (BOS, 2026-12-30: Pastrnak drawn LW2)', () => {
+  const p = (id, name, pos) => ({ id, name, pos, team: 'BOS' });
+  const BOS = [p(1, 'Morgan Geekie', 'LW'), p(2, 'Pavel Zacha', 'C'), p(3, 'David Pastrnak', 'RW'), p(4, 'JJ Peterka', 'RW'), p(5, 'Matthew Poitras', 'C'), p(6, 'Marat Khusnutdinov', 'C'), p(7, 'Casey Mittelstadt', 'C'), p(8, 'Fraser Minten', 'C'), p(9, 'James Hagens', 'C')];
+  const warmup = parseLineTweet('Bruins lines in warmups:\nGeekie-Zacha-Pastrnak\nPeterka-Poitras-Khusnutdinov\nMittelstadt-Minten-Hagens', BOS);
+  const groups = parseLineChanges('Sturm flipped Geekie and Peterka late in the first, and is sticking with it in the second.', BOS);
+  expect(groups.map((g) => g.kind)).toEqual(['swap']);
+  expect(names(applyLineChanges(warmup, groups).forwards).slice(0, 2)).toEqual([['JJ Peterka', 'Pavel Zacha', 'David Pastrnak'], ['Morgan Geekie', 'Matthew Poitras', 'Marat Khusnutdinov']]);
+  expect(parseLineChanges('Peterka flips up with rookie center Poitras.', BOS).map((g) => g.kind || 'mates')).toEqual(['mates']);
+});
+
 describe('a change sentence that only sounds like a swap, or whose label says "out"', () => {
   test('"X switches to the wing with Y" / "X flips up with Y" are linemates, "X and Y flip" a swap', () => {
     expect(parseLineChanges('Line changes: Gritsyuk switches to the wing with Hischier.', NJD).map((g) => g.kind || 'mates')).toEqual(['mates']);

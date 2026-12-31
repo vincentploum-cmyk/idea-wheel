@@ -1195,7 +1195,8 @@
   slots, newcomers fill the vacated slots in the order named, a lone move swaps; a sentence that names a replacement ("Jones in for Janmark", "replaces", "takes X's spot", `kind: 'replace'`)
   puts the first player in the second's slot and the second off the lines, a swap / flip / switch exchanges two slots, either
   naming exactly two players or skipped; a sentence labelled "Scratches:" / "Extras:" / "Injured:" / "Out:" is never a group;
-  two lone moves each give the displaced player the slot his own replacement left); the read
+  two lone moves each give the displaced player the slot his own replacement left; "with" makes linemates only when a name
+  follows it: "flipped Geekie and Peterka …, and is sticking with it" drew Pastrnak at LW2, BOS 2026-12-30, `MATES`); the read
   carries the change tweet's time and link (`meta.changed`, `meta.linesFrom`).
   Vincent, 2026-12-26 ("The lineups don't match!!!", NJD at BUF): the lines stood only in a photo of a handwritten note
   (X's embed endpoint had answered 403 to the photo reads kept since Dec 23), and the prose under it put Brown, Boqvist and
