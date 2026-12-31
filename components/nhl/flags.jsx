@@ -1,10 +1,11 @@
 'use client';
 
-import { FORM, SOFT_TOP, topSpot, topSpotText } from '@/lib/nhl-data/picks-pure';
+import { SOFT_TOP, topSpot, topSpotText } from '@/lib/nhl-data/picks-pure';
 import { tagBadges } from '@/lib/nhl-data/tags-pure';
 
-// The flags beside a name on Best bets and Matchups: a flame (hot), a snowflake (cold) and a rink
-// (the opponent in the soft third at his position). 16-unit glyphs drawn in the current colour.
+// The flags beside a name on Best bets and Matchups: a flame (hot) and a rink (the opponent in the
+// soft third at his position). No snowflake on a cold streak since 2026-12-31 (Vincent: it moves no projection); `cold` is
+// drawn by the NBA and NFL boards alone. 16-unit glyphs drawn in the current colour.
 export const ICON = {
   hot: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5c.6 2.2 2.6 3.3 3.6 5.2A4.6 4.6 0 0 1 8 14.5a4.6 4.6 0 0 1-4.3-6.3c.4-1 1.1-1.7 1.6-2.6.2 1 .7 1.7 1.4 2.1C6.6 5.5 6.9 3.4 8 1.5Z" fill="currentColor" /></svg>,
   cold: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v14M1.9 4.5l12.2 7M1.9 11.5l12.2-7M8 1 6 3M8 1l2 2M8 15l-2-2M8 15l2-2M1.9 4.5l2.7.7M1.9 4.5l.7-2.7M14.1 11.5l-2.7-.7M14.1 11.5l-.7 2.7M1.9 11.5l.7 2.7M1.9 11.5l2.7-.7M14.1 4.5l-.7-2.7M14.1 4.5l-2.7.7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" fill="none" /></svg>,
@@ -28,11 +29,9 @@ export function flagsFor(c, stat, { form = false } = {}) {
   if (stat === 'sog') {
     const rate = hotS ? `${f.sogL5} shots a game over his last ${f.games}, ${Math.round((f.sogRatio - 1) * 100)}% over his norm` : null;
     if (tag || hotS) out.push({ kind: 'hot', title: `Hot: ${[tag, rate].filter(Boolean).join('; and ')} (colour only; the number already carries his rate and minutes)` });
-    else if (f?.coldS) out.push({ kind: 'cold', title: `Cold: ${f.sogL5} shots a game over his last ${f.games}, ${Math.round((1 - f.sogRatio) * 100)}% under his norm` });
   } else {
     const run = hotG ? `${f.gL5} goal${f.gL5 === 1 ? '' : 's'} in his last ${f.games} games` : null;
     if (tag || hotG) out.push({ kind: 'hot', title: `Hot: ${[tag, run].filter(Boolean).join('; and ')} (colour only; the study found no carry-over from a streak)` });
-    else if (f?.coldG) out.push({ kind: 'cold', title: `Cold: no goal in his last ${FORM.coldGoalsGames} games` });
   }
   if (o && (stat === 'sog' ? o.softSog : o.softG)) {
     const v = stat === 'sog' ? o.sog : o.g; const rank = stat === 'sog' ? o.rankSog : o.rankG; const word = stat === 'sog' ? 'shots' : 'goals';
@@ -81,7 +80,7 @@ export function TopSpotBadge({ c, stat }) {
 /**
  * The model's point badge on a rink chip: "1P 55%", rink blue, when the run's row passes the model's on-fire rule
  * (`isOnFire` in model-core.js: 1+ point at 50% or better, 2.0+ iSCF/G this season, 16+ minutes), the figure his
- * 1+ point chance tonight. Until 2026-11-27 a 🔥, which read as a hot streak beside the form flame / snowflake
+ * 1+ point chance tonight. Until 2026-11-27 a 🔥, which read as a hot streak beside the form flame
  * (Vincent, of a cold Rantanen wearing it: "how can there be a flame for this player?"). `m` = the chip's model object.
  */
 export function PointBadge({ m }) {

@@ -72,12 +72,14 @@ describe('the rinks: the top-spot badge, the flame for a hot streak only', () =>
     expect(hotS).toEqual([{ kind: 'hot', title: 'Hot: shot form (3+ shots in 80% and 4+ in 60% of his last five games) (colour only; the number already carries his rate and minutes)' }]);
     expect(flagsFor(sk(form('Hot', 'Neutral')), 'g', { form: true }).some((x) => x.kind === 'hot')).toBe(false);
     expect(flagsFor(sk(form('Neutral', 'Hot')), 'g', { form: true })[0].title).toMatch(/^Hot: goal form \(a goal in 60% of his last five games\)/);
-    // Both reads hot: one flame, both in its hover; the tag Hot over a cold streak read: the flame, no snowflake.
+    // Both reads hot: one flame, both in its hover; the tag Hot over a cold streak read: the flame.
     const both = flagsFor(sk({ ...form('Hot', 'Neutral'), heat: { hotS: true, sogL5: 4.2, games: 5, sogRatio: 1.5 } }), 'sog', { form: true });
     expect(both.map((x) => x.kind)).toEqual(['hot']);
     expect(both[0].title).toContain('of his last five games); and 4.2 shots a game over his last 5, 50% over his norm');
     expect(flagsFor(sk({ ...form('Hot', 'Neutral'), heat: { coldS: true, sogL5: 3, games: 5, sogRatio: 0.65 } }), 'sog', { form: true }).map((x) => x.kind)).toEqual(['hot']);
-    // A Cold or Neutral tag adds nothing: the snowflake stays the streak read's.
+    // No snowflake for a cold streak, by the tag or the streak read (Vincent, 2026-12-31).
+    expect(flagsFor(sk({ heat: { coldS: true, sogL5: 1, games: 5, sogRatio: 0.5 } }), 'sog').some((x) => x.kind === 'cold')).toBe(false);
+    expect(flagsFor(sk({ heat: { coldG: true, gL5: 0, games: 5 } }), 'g').some((x) => x.kind === 'cold')).toBe(false);
     expect(flagsFor(sk(form('Cold', 'Cold')), 'sog', { form: true }).some((x) => x.kind === 'hot' || x.kind === 'cold')).toBe(false);
     // On the rink itself.
     const side = (metric) => renderToStaticMarkup(<Rink side={{ team: 'SJS', opp: 'NYI', venue: 'H', source: 'preview', skaters: [{ ...sk(form('Hot', 'Neutral')), number: 84, inLineup: true, line: 1 }], defense: null, propfinder: null, lines: null }} teamCount={32} metric={metric} />);
