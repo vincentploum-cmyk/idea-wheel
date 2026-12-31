@@ -200,12 +200,23 @@ function Reads({ reads, keys, digits, metric, active, onPick, games, group }) {
   );
 }
 
+/** What the by-line table's named skater did, once his game is stored (as the Result column grades him); nothing before. */
+function FacingResult({ skater, game, metric }) {
+  const r = resultsAt([skater], game?.result, metric);
+  if (!r) return null;
+  const { got, hit } = r.rows[0];
+  const unit = metric === 'g' ? 'G' : 'SOG';
+  const title = hit == null ? `${skater.name}: no box-score row (did not play)` : `${skater.name}: ${got} ${metric === 'g' ? `goal${got === 1 ? '' : 's'}` : 'SOG'} · ${hit ? 'at' : 'under'} the floor of ${r.floor}`;
+  return <span className="nhlx-df-got" title={title}> <span className={hit == null ? 'is-dnp' : hit ? 'is-hit' : 'is-miss'}><b>{hit == null ? 'DNP' : got}</b>{hit == null ? '' : ` ${unit}`}</span></span>;
+}
+
 /**
  * What every team gives up to each line slot, per skater at the slot a game, every column tinted by rank thirds
  * (1 = the most allowed); first the slot the team gives the most to — the raw leader, with its figure, its rank against
  * the league at that slot and the opponent's skater there tonight (Vincent, 2026-10-31, after the rink head: the
  * rank-based "softest line" named a C3 at 1.8 shots while the C1 took 2.9 a game, and "some teams allow more shots
  * against lines 2 or 3" — 6 of 32 led at a second-line slot on the season's box scores; the ranks stay on every cell).
+ * Once the game is stored, what that skater did stands beside his name (Vincent, 2026-12-31).
  * A header sorts the teams by that slot. Goals per slot are small counts: read the rank over a span with games behind it.
  */
 export function LineTable({ board, digits, metric, playing, view, active, onPick, games }) {
@@ -247,6 +258,7 @@ export function LineTable({ board, digits, metric, playing, view, active, onPick
                 <td className={`is-left ${most ? rankTone(most.rank, most.of) : ''}${sort === 'most' ? ' is-sorted' : ''}`} title={most ? `${t.abbr} gives up ${fmt(most.value, digits)} ${unit} a game to the skater at ${most.slot}, more than to any other slot, over ${most.n} skater-games; #${most.rank} of ${most.of} teams at that slot (the league gives ${fmt(board.league[most.slot], digits)}). A cell this early is a dozen skater-games and moves with every night: it says where the ${unit} went, not where they will go${facing ? ` · tonight: ${facing.name}` : ''}` : ''}>
                   {most ? <span className="nhlx-df-cell"><b>{most.slot}</b> {fmt(most.value, digits)}<RankChip rank={most.rank} n={most.of} /></span> : <small>—</small>}
                   {facing ? <button type="button" className="nhlx-df-shooter" onClick={() => open({ id: facing.id, opp: t.abbr, pos: facing.pos, line: facing.line })}>{String(facing.name).split(' ').slice(-1)[0]}</button> : null}
+                  {facing ? <FacingResult skater={facing} game={(games || []).find((g) => g.away === t.abbr || g.home === t.abbr)} metric={metric} /> : null}
                 </td>
                 {board.slots.map((slot) => {
                   const c = t.cells[slot];
@@ -546,7 +558,7 @@ export default function DefensePanel() {
         {keys.map((k) => <RankTable key={k} title={`${metric === 'g' ? 'Goals' : 'Shots'} against ${k}`} table={tables?.[k]} digits={digits} playing={playing} view={view} active={active} onPick={pick} />)}
       </div>
 
-      <div className="nhlx-df-section"><h3 className="nhlx-db-h3" style={{ margin: 0 }}>{metric === 'g' ? 'Goals' : 'Shots'} against by line</h3><small>{SPANS.find(([k]) => k === span)[1]} · defender {venue === 'ALL' ? 'anywhere' : venue === 'H' ? 'at home' : 'away'} · what each team gives up to the skater at each line slot a game (LW1 … RW4, D1 … D3, the slot the lineup placed him in) · every column ranked, 1 gives up the most · first the slot the team gives the most to, its figure and its rank against the league at that slot, with the opponent’s skater there tonight · press a slot to sort by it{metric === 'g' ? ' · goals per slot are small counts, so read the season span' : ''}</small></div>
+      <div className="nhlx-df-section"><h3 className="nhlx-db-h3" style={{ margin: 0 }}>{metric === 'g' ? 'Goals' : 'Shots'} against by line</h3><small>{SPANS.find(([k]) => k === span)[1]} · defender {venue === 'ALL' ? 'anywhere' : venue === 'H' ? 'at home' : 'away'} · what each team gives up to the skater at each line slot a game (LW1 … RW4, D1 … D3, the slot the lineup placed him in) · every column ranked, 1 gives up the most · first the slot the team gives the most to, its figure and its rank against the league at that slot, with the opponent’s skater there tonight and, once the game is stored, his {metric === 'g' ? 'goals (green at 1+)' : 'shots (green at 3+)'} · press a slot to sort by it{metric === 'g' ? ' · goals per slot are small counts, so read the season span' : ''}</small></div>
       <LineTable board={lines} digits={digits} metric={metric} playing={playing} view={view} active={active} onPick={pick} games={data.tonight || []} />
 
       <div className="nhlx-df-section"><h3 className="nhlx-db-h3" style={{ margin: 0 }}>Track record</h3><small>Every stored skater-game this season through {date}, graded against each table as it stood that morning · the cell is the skaters’ {metric === 'g' ? 'goals' : 'shots'} against their own rate going in (lift), the {metric === 'g' ? '1+ goal' : '3+ SOG'} rate and the count · a table that works pulls the soft third up and the tough third down · under it the same by the opponent’s rank: the bold figure is ranks 1 through that one together (how far down the table the soft read holds), the small one the rank alone</small></div>

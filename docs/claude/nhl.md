@@ -36,7 +36,9 @@
   `slotBoard` team: the raw leader with its figure and its rank against the league at that slot, the teams sorted by the
   figure; Vincent, 2026-10-31, after the rink head's line: the rank-based `softest` — the slot where the team ranks highest
   against the league, a tie to the one furthest over the league's mean — stays on the board for the sort it gave and names
-  nothing on the page) with the opponent's skater at that slot tonight, clickable to his card; a slot's header sorts by it
+  nothing on the page) with the opponent's skater at that slot tonight, clickable to his card, and once the game is stored his shots
+  (goals under Goals) beside his name, green at 3+ SOG / 1+ goal, red under, DNP without a row (`FacingResult`; Vincent, 2026-12-31:
+  "I need to see the results here also"); a slot's header sorts by it
   (`__tests__/nhl-defense-line-table.test.jsx`), and a team overview
   (GA / GP, SA / GP from the stored box scores; xGA / 60, high-danger shots against and pace from MoneyPuck; **PP SOG to D**,
   the share of the power-play shots on goal the team allowed that defensemen took over the span and venue picked, rank 1 = the
