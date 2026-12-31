@@ -41,7 +41,9 @@
   `slotBoard` team: the raw leader with its figure and its rank against the league at that slot, the teams sorted by the
   figure; Vincent, 2026-10-31, after the rink head's line: the rank-based `softest` — the slot where the team ranks highest
   against the league, a tie to the one furthest over the league's mean — stays on the board for the sort it gave and names
-  nothing on the page) with the opponent's skater at that slot tonight, clickable to his card; a slot's header sorts by it
+  nothing on the page) with the opponent's skater at that slot tonight, clickable to his card, and once the game is stored his shots
+  (goals under Goals) beside his name, green at 3+ SOG / 1+ goal, red under, DNP without a row (`FacingResult`; Vincent, 2026-12-31:
+  "I need to see the results here also"); a slot's header sorts by it
   (`__tests__/nhl-defense-line-table.test.jsx`), and a team overview
   (GA / GP, SA / GP from the stored box scores; xGA / 60, high-danger shots against and pace from MoneyPuck; **PP SOG to D**,
   the share of the power-play shots on goal the team allowed that defensemen took over the span and venue picked, rank 1 = the
@@ -1311,7 +1313,12 @@
   (a "same lineup" confirmation or a line-change tweet named: the snapshot meta carries `gdtConfirmed` / `gdtChanged`).
   `__tests__/nhl-lineup-read.test.js`.
   **The order of the lineup sources** (Vincent, 2026-12-27: "Twitter main priority, then NHL.com, then rotowire, then daily faceoff"):
-  a tweet from the game day or the warm-up always stands, over a preview NHL.com revised after it too (until then the revision won);
+  a tweet from the game day or the warm-up always stands, over a preview NHL.com revised after it too (until then the revision won) for the lines. **Who dresses goes by
+  the newer preview** when the tweet is from before the warm-up window (`dressedSince` in `positions.js`; Vincent, 2026-12-31, "bouchard played
+  for edmonton last night": the 11:45 AM skate had Ekholm-Emberson "(Bouchard not skating)", NHL.com at 1:01 PM Bouchard in and Emberson
+  scratched; he played 26 minutes, 5 shots and a goal, and the boards had him out): a skater the preview places takes the slot of one it does
+  not dress, the rest keep the tweet's. Replayed on this season's stored lineups: 98 team-games with such a tweet, 12 swaps, all 12 right both ways;
+  every wrong one came from a warm-up tweet, which keeps the last word. `meta.dressedSince` names them (`__tests__/nhl-dressed-since.test.js`);
   a tweet from the day before stands while newer than the preview's lines; then NHL.com, Daily Faceoff, PropFinder's depth chart, the
   roster. RotoWire has lines on its team depth charts (`/hockey/nhl-depth-charts/<team>-depth-chart-<abbr>`) for subscribers only (the
   left wings are open, checked that day), so it is skipped and still gives the power-play units.

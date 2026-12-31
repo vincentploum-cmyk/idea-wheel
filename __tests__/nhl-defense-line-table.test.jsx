@@ -34,3 +34,15 @@ test('the raw leader first, by the figure; its slot marked on the row; the skate
   expect(pit).toMatch(/is-best[^>]*><b>2\.9<\/b>/);
   expect(pit).not.toMatch(/is-best[^>]*><b>1\.8<\/b>/);
 });
+
+test('once the game is stored, what the named skater did stands beside him (Vincent, 2026-12-31)', () => {
+  const pit = (metric, result) => {
+    const html = renderToStaticMarkup(<LineTable board={board} digits={1} metric={metric} playing={new Set()} view="all" active={null} onPick={() => {}} games={[{ ...games[0], result }]} />);
+    return html.slice(html.indexOf('PIT</button>'));
+  };
+  const result = { skaters: { 8: { sog: 4, g: 0 }, 7: { sog: 1, g: 1 } } };
+  expect(pit('sog', result)).toContain('<span class="is-hit"><b>4</b> SOG</span>');
+  expect(pit('g', result)).toContain('<span class="is-miss"><b>0</b> G</span>');
+  expect(pit('sog', { skaters: {} })).toContain('<span class="is-dnp"><b>DNP</b></span>');
+  expect(pit('sog', null)).not.toContain('nhlx-df-got');
+});
