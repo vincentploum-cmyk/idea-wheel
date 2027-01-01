@@ -1258,6 +1258,14 @@
   posted pages (`ingestGdtPages`, `settleGdtPages`) re-read, merge, write and snapshot the file in one turn
   (`exclusive` in `ingest.js`, per path, in-process), after their fetches, so neither writes over the other.
   `__tests__/nhl-lineups-keep.test.js`.
+  **A name keeps the column it stands in** (`onColumns` in `lineup-image.js`; Vincent, 2026-12-31, "Guenther from Utah is not lw2"): the club's
+  card had Yamamoto - Cooley - Guenther, every name read right, and KELLER above YAMAMOTO was taken for his first name ("Kailer"), so he fell
+  off the line and the other two moved over by order. A word nearer a team-mate's surname is no first name (`firstNameOf`); a row read short
+  leaves a hole in the unread name's slot (null in `forwards` / `defense`, filled from NHL.com by `completeShortLines`), and a row with one name
+  read keeps its number. Same day, Washington's card: Dubois (a hyphenated first name) and the two Protas (told apart by "A." / "I.") went
+  unread, line 2 was dropped and Tuch drawn C3. Two of a surname without initials go by the names beside them (Montreal's Xhekajs). Checked on
+  the 13 pictures in the store: those three changed, the rest read as before. Seattle's 12-30 card still reads one pair: its DEFENSE head was not
+  read and EXTRAS claims the names.
   **Lineup graphics are read by OCR** (`lib/nhl-data/lineup-image.js`; SEA vs NYR, 2026-11-07: @sound_hockey's
   "Kraken lineup" card at 4:42 PM ET carried the lines in the picture alone, its text "Is the Catton line now the second
   line? My COLUMN: … Otherwise, nothing changes from last game." read as nothing, and the rink named @Benton_Mike's

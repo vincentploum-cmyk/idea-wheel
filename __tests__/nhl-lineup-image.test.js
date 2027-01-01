@@ -4,6 +4,7 @@ import { latestTeamLines, linesToPlayers } from '../lib/nhl-data/gamedaytweets';
 import { SEA_PAGE } from './fixtures/gamedaytweets-sea';
 import WORDS_1107 from './fixtures/ocr-sea-lineup-2026-11-07.json';
 import WORDS_DET from './fixtures/ocr-det-lineup-2026-12-26.json';
+import CARDS from './fixtures/ocr-lineups-2026-12-31.json';
 import WORDS_1104 from './fixtures/ocr-sea-lineup-2026-11-04.json';
 
 const P = (id, name, pos) => ({ id, name, pos, team: 'SEA' });
@@ -68,6 +69,34 @@ describe('lineup graphic', () => {
     const lines = parseLineupImage(words, SEA);
     expect(names(lines.forwards)).toEqual(F.map((l) => l.join('-')));
     expect(names(lines.defense)).toEqual(D.map((l) => l.join('-')));
+  });
+});
+
+// Vincent, 2026-12-31: "Guenther from Utah is not lw2". The three clubs' cards as read that week, with their rosters.
+describe('every name keeps the slot it stands in', () => {
+  const card = (t) => {
+    const roster = CARDS[t].roster.map(([id, name, pos]) => ({ id, name, pos }));
+    const lines = parseLineupImage(CARDS[t].words.map(([text, x, x1, y, y1]) => ({ text, x, x1, y, y1 })), roster);
+    const last = (rows) => rows.map((r) => r.map((p) => (p ? p.name.split(' ').slice(1).join(' ') : '?')).join('-'));
+    return { lines, f: last(lines.forwards), d: last(lines.defense) };
+  };
+  test('UTA: KELLER over YAMAMOTO is not his first name; Guenther is RW2', () => {
+    const { lines, f } = card('UTA');
+    expect(f).toEqual(['Keller-Schmaltz-Crouse', 'Yamamoto-Cooley-Guenther', 'Lee-Trocheck-Borikov', 'McBain-Hayton-Stenlund']);
+    expect(linesToPlayers(lines)['dylan guenther']).toMatchObject({ pos: 'RW', line: 2 });
+  });
+  test('WSH: the unread Strome leaves his slot open; the two Protas by their initials; Tuch is RW3', () => {
+    const { lines, f, d } = card('WSH');
+    expect(f).toEqual(['Ovechkin-?-Beauvillier', 'Protas-Dubois-Wilson', 'Leonard-Protas-Tuch', 'Miroshnichenko-Sourdif-Kyrou']);
+    expect([lines.forwards[1][0].name, lines.forwards[2][1].name]).toEqual(['Aliaksei Protas', 'Ilya Protas']);
+    expect(d).toHaveLength(3);
+    const p = linesToPlayers(lines);
+    expect([p['alex tuch'], p['anthony beauvillier']].map((x) => `${x.pos}${x.line}`)).toEqual(['RW3', 'RW1']);
+  });
+  test('MTL: two Xhekaj without initials, one among the forwards, one among the pairs', () => {
+    const { lines } = card('MTL');
+    expect(lines.forwards[3].map((p) => p.name)).toEqual(['Florian Xhekaj', 'Phillip Danault', 'Owen Beck']);
+    expect(lines.defense[2][0].name).toBe('Arber Xhekaj');
   });
 });
 
