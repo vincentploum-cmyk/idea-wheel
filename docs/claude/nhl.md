@@ -1347,7 +1347,12 @@
   from Utah is not lw2": the practice had Yamamoto - Cooley - Guenther, NHL.com later that night the same three the other way round, and he had
   been RW all 34 games): two wings the tweet has together on one line, reversed, take the tweet's sides. Where a tweet and NHL.com reversed the
   same pair (Dec 26-30, the days with Daily Faceoff's lines as played), the tweet was right 11 of 14. A skater's season side was tried and is
-  not used: 29 of 66 at 90%+. NHL.com and the tweets reverse 146 of 3,175 pairs this season. `meta.writerSides` names the pair
+  not used: 29 of 66 at 90%+. NHL.com and the tweets reverse 146 of 3,175 pairs this season. `meta.writerSides` names the pair.
+  **A side a winger never plays is NHL.com's slip** (`usualSides`, fed by `sidesFromRows`; Vincent, 2027-01-01, "Forsberg is never an rw1":
+  NHL.com alone had Nashville's lines, Stamkos -- O'Reilly -- Forsberg, 39 games LW and none RW): a winger with SIDE_GAMES (15) games and none on
+  the listed side changes with the line's other winger, when that one has played there this season, NHL.com's lines only. Against the
+  same-day tweets: 22 such listings, the tweet had him on his usual side 16, NHL.com right 5, out 1 (a few names repeat: Anderson 4,
+  Hathaway 4, Mikheyev 2). When neither has played the other side NHL.com was right 4 of 7, so those stay. `meta.usualSides`
   (`__tests__/nhl-writer-sides.test.js`);
   a tweet from the day before stands while newer than the preview's lines; then NHL.com, Daily Faceoff, PropFinder's depth chart, the
   roster. RotoWire has lines on its team depth charts (`/hockey/nhl-depth-charts/<team>-depth-chart-<abbr>`) for subscribers only (the
