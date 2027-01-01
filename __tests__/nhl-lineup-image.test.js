@@ -93,6 +93,11 @@ describe('every name keeps the slot it stands in', () => {
     const p = linesToPlayers(lines);
     expect([p['alex tuch'], p['anthony beauvillier']].map((x) => `${x.pos}${x.line}`)).toEqual(['RW3', 'RW1']);
   });
+  test('BOS, 2027-01-01: GEEKIE read half a letter low is still on the line of ZACHA and PASTRNAK; the unread Ivan leaves a hole', () => {
+    const { f, d } = card('BOS');
+    expect(f).toEqual(['Geekie-Zacha-Pastrnak', 'Peterka-Poitras-Khusnutdinov', 'Mittelstadt-Minten-Hagens', 'Jeannot-?-Kastelic']);
+    expect(d).toEqual(['Aspirot-McAvoy', 'Lohrei-Jokiharju', 'Brunet-Clifton']);
+  });
   test('MTL: two Xhekaj without initials, one among the forwards, one among the pairs', () => {
     const { lines } = card('MTL');
     expect(lines.forwards[3].map((p) => p.name)).toEqual(['Florian Xhekaj', 'Phillip Danault', 'Owen Beck']);

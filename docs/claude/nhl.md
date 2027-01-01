@@ -1264,7 +1264,10 @@
   leaves a hole in the unread name's slot (null in `forwards` / `defense`, filled from NHL.com by `completeShortLines`), and a row with one name
   read keeps its number. Same day, Washington's card: Dubois (a hyphenated first name) and the two Protas (told apart by "A." / "I.") went
   unread, line 2 was dropped and Tuch drawn C3. Two of a surname without initials go by the names beside them (Montreal's Xhekajs). Checked on
-  the 13 pictures in the store: those three changed, the rest read as before. Seattle's 12-30 card still reads one pair: its DEFENSE head was not
+  the 13 pictures in the store: those three changed, the rest read as before. That version broke Boston's card the next
+  day (Vincent, 2027-01-01, a rink with no LW1, C2 or RW2): GEEKIE's box, read half a letter lower, became a line of his own and pushed the
+  fourth line off. Rows nearer than half the picture's step are one line (`joinSplitRows`), and a picture that still leaves a slot empty once
+  NHL.com has filled what it can gives way to a whole NHL.com lineup (`pictureShort` in `positions.js`, `meta.pictureShort`). Seattle's 12-30 card still reads one pair: its DEFENSE head was not
   read and EXTRAS claims the names.
   **Lineup graphics are read by OCR** (`lib/nhl-data/lineup-image.js`; SEA vs NYR, 2026-11-07: @sound_hockey's
   "Kraken lineup" card at 4:42 PM ET carried the lines in the picture alone, its text "Is the Catton line now the second
