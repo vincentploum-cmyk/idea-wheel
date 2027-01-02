@@ -1738,20 +1738,15 @@
   rink head, the hover saying what it is worth (its skaters about −2.6%, `SHOTS_FIT.b2b`; on the road the skaters facing it
   about +3.7%, at home nothing steady: `docs/audits/2026-11-23-nhl-tired-defense.md`; the backup often starts). Colour
   only: the model's numbers are as before. `__tests__/nhl-b2b-badge.test.js`.
-- **The team's name in red or green by the schedule** (Vincent, 2027-01-02: "Can we mark the team name in red or in green based
-  on this"): on Matchups (game head, defense and skaters heads) and the rink head, red (`is-tired`) on the 2nd night of a
-  back-to-back, green (`is-rested`) for a rested team facing one, plain when both or neither are (`restMark` in `flags.jsx`, off
-  the side's `b2b` / `oppB2b`). 641 games of 2026-27 to Dec 30, own and opponent strength and venue fitted out: a tired team
-  scored 14% less (z -2.9), allowed 9% more goals (+1.9) and 5% more shots (+2.5), scoring down at home (55 games) and on the road
-  (121) alike; the 60 team-games with both tired came out even. Colour only. **Road trips**: nothing by game number of the trip
-  (shots, goals, for or against, 1st to 5th+); a long flight in gave up +2.7% shots per 1,000 km (+1.5% / +5.4% by half), about +1%
-  (z 1.0) over the board's read, left out.
-  **Read on 2025-26** (his ask, a check only, 1,312 games, the same fit): the flight is dropped (+0.6% a 1,000 km, z 0.8; first road
-  game -0.6%). The back-to-back holds, smaller: 7% fewer goals (z -2.2; -13% / 0% by half), 3% more shots allowed (z 2.7; both
-  halves), goals allowed +3% (z 0.8). New: the 5th road game of a trip on gave up 6% more shots (89 games, z 2.5; +8% / +3% by half)
-  where this season has +3% on 28 (z 0.7; +7% / -3%): look again when this season has 60 or so, no number until then.
-  **Amber** (`is-trip`; Vincent, 2027-01-02: "Mark a 5th road trip amber"): a team on the 5th road game of its trip or later
-  (`roadGameOf` in `team-form.js`, `LONG_TRIP`; a home game or a 5-day break ends a trip). Red stands over amber, amber over green.
+- **Back-to-backs and road trips, checked; no colour on a team's name** (2027-01-02; red / green / amber names were live for a few hours,
+  then Vincent: "remove all the coloring. It barely has an impact. Unless certain teams or specific players perform significantly
+  worst"; none do). 641 games of 2026-27 to Dec 30 and, as a check, 1,312 of 2025-26, both teams' strength and venue fitted out.
+  The 2nd night of a back-to-back: goals -14% / -7%, shots allowed +5% / +3% (about one a game), goals allowed +9% / +3%. **By team**: the
+  spread over the 32 is what luck gives (chi-square p .14 to .99 on shots and goals, for and against, either season), and a team's one
+  season says little of its next (r -0.08 .. 0.31); lowest on goals UTA (0.61 of expected over 16), NYR (0.66 over 17). **By skater**
+  (1.5+ shots a game, his own rested games): past 2 SD below on shots 1 of 183 (4 expected) and 3 of 267 (6 expected); of the 134 in both
+  seasons none past 2.5 SD, r 0.13. Road trips: nothing through the 4th game; the 5th on gave up +6% shots in 2025-26 (89 games, z 2.5),
+  +3% this season (28, z 0.7). A long flight in: +2.7% shots allowed per 1,000 km this season, +0.6% (z 0.8) in 2025-26: dropped.
 - Team pages deep-link as `#teams/BUF` (`components/nhl/links.jsx`: `teamHref`, `teamFromHash`, `TeamLink`);
   every team logo / name on Matchups (game head, verdict heads, rink heads, PropFinder defense heads,
   skater-table heads) is a `TeamLink`, and picking a team on the Teams tab writes the hash.
