@@ -1671,6 +1671,8 @@
   (`lib/nhl-data/back-to-back.js`, `b2b` on the player payload): this season's games before the date that his team played the night after another game (the team's nights off the
   stored rows, so one he sat out counts). On every tab, same behaviour as "Similar defense"; a line under the boxes gives his average on those nights beside his other games. Both boxes
   ticked: the games that were both (`similar.shots.b2b` / `similar.goals.b2b`). Display only. Tests: `nhl-back-to-back.test.jsx`.
+  **Only on a back-to-back** (Vincent, 2027-01-02: "B2b boxes should only be visible on the player's card if they are indeed on a b2b"): the
+  payload's `b2b` is null, and the box gone, unless his team plays on the card's date and played the night before (`playedNightBefore`).
 - **Every data point of his method on top of the read** (Vincent, 2026-12-28: "based on my methodology, can we find ways to increase the accuracy"):
   64 points, 11,652 skater-games, Nov 8 - Dec 26: the opponent's shots, attempts, unblocked, chances, high-danger and goals to the position (L5 / L10 / L15) and to the exact
   slot (L10 / L15 / season), at that rink, similar players, head to head, his form and ice time, his 3+ rate, linemates, the starter's save %, team form, power plays both ways, first unit.

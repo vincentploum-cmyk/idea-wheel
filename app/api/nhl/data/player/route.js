@@ -17,7 +17,7 @@ import { loadShotpropz } from '@/lib/nhl-data/shotpropz';
 import { ppUnitOf } from '@/lib/nhl-data/pp-units';
 import { specialTeamsRead } from '@/lib/nhl-data/special-teams';
 import { similarDefense } from '@/lib/nhl-data/similar-defense';
-import { backToBack } from '@/lib/nhl-data/back-to-back';
+import { backToBack, playedNightBefore } from '@/lib/nhl-data/back-to-back';
 import { expectedToiRead, gamesBefore, openMinutes, pastUnits } from '@/lib/nhl-data/expected-toi';
 
 export const runtime = 'nodejs';
@@ -84,7 +84,8 @@ export async function GET(request) {
     odds: odds ? { ...odds, date, pricedAt: props?.at || null } : null,
     ...profile,
     similar,
-    b2b: backToBack(rows, mine, { opp: oppAbbr, venue: ['H', 'A'].includes(venue) ? venue : null, date }),
+    // Only when his team plays on the date and played the night before: null draws no B2B box.
+    b2b: (oppAbbr || side) && playedNightBefore(rows, team, date) ? backToBack(rows, mine, { opp: oppAbbr, venue: ['H', 'A'].includes(venue) ? venue : null, date }) : null,
     defense,
     // PropFinder's own season rates for the same player (null until an export names them).
     propfinder,
