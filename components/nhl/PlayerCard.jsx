@@ -87,11 +87,11 @@ export const overSimilar = (p, sim) => (sim ? { ...p, stats: sim.stats, hits: si
 /** What the "Back-to-back" box is showing, his average on those nights beside his other games this season. */
 export function b2bNote(b2b, over, market, both = false) {
   const n = over.games.length;
-  if (both) return `Both boxes: ${n} of those games ${n === 1 ? 'was' : 'were'} also the second night of a back-to-back.`;
+  if (both) return `Both boxes: ${n} of those games ${n === 1 ? 'was' : 'were'} also the second night of a B2B.`;
   const [, , , key] = MARKETS.find((m) => m[0] === market);
   const [a, b] = [b2b.stats.season?.[key], b2b.rest?.[key]];
   const dp = ['goals', 'points', 'assists'].includes(market) ? 2 : 1;
-  return `${n} game${n === 1 ? '' : 's'} on the second night of a back-to-back this season${a != null && b != null && b2b.rest.gp ? `: ${num(a, dp)} ${market} a game, ${num(b, dp)} in his other ${b2b.rest.gp}` : ''}.`;
+  return `${n} game${n === 1 ? '' : 's'} on the second night of a B2B this season${a != null && b != null && b2b.rest.gp ? `: ${num(a, dp)} ${market} a game, ${num(b, dp)} in his other ${b2b.rest.gp}` : ''}.`;
 }
 
 function Card({ req, onClose }) {
@@ -245,7 +245,7 @@ function Card({ req, onClose }) {
                     ) : null}
                     {full.b2b ? (
                       <label className={`nhlx-pc-check is-b2b${full.b2b.games.length ? '' : ' is-off'}`} title="His games this season on the second night of a back-to-back: his team had played the night before">
-                        <input type="checkbox" checked={!!back} disabled={!full.b2b.games.length} onChange={(e) => { setB2bOn(e.target.checked); setSpan(e.target.checked || similar ? 'season' : 'l5'); }} /> Back-to-back ({full.b2b.games.length})
+                        <input type="checkbox" checked={!!back} disabled={!full.b2b.games.length} onChange={(e) => { setB2bOn(e.target.checked); setSpan(e.target.checked || similar ? 'season' : 'l5'); }} /> B2B ({full.b2b.games.length})
                       </label>
                     ) : null}
                     {def[3] === 'sog' && ['1', '2', '3'].map((d) => (
@@ -265,7 +265,7 @@ function Card({ req, onClose }) {
                 {games.length ? (
                   <Histogram games={games} statKey={statKey} line={line} avgValue={graphAvg} showTotal={showTotal} unit={unit} showSlot />
                 ) : (
-                  <div className="nhlx-empty">{periods && graphGames(p, span, req.venue).length ? 'These games were stored without shots by period.' : span === 'h2h' ? `No stored games vs ${req.opp} yet.` : back && similar ? 'None of his games against similar defenses was the second night of a back-to-back.' : 'No stored games for this player yet.'}</div>
+                  <div className="nhlx-empty">{periods && graphGames(p, span, req.venue).length ? 'These games were stored without shots by period.' : span === 'h2h' ? `No stored games vs ${req.opp} yet.` : back && similar ? 'None of his games against similar defenses was the second night of a B2B.' : 'No stored games for this player yet.'}</div>
                 )}
 
                 <div className="nhlx-rates">

@@ -27,8 +27,8 @@ test('the card draws those games alone and reads his average beside the others',
   const p = { games: his, last: his[5], stats: {}, hits: {} };
   const b = read();
   expect(graphGames(overSimilar(p, b), 'season', 'H').map((g) => g.date)).toEqual(['2026-11-02', '2026-11-11']);
-  expect(b2bNote(b, b, 'shots')).toBe('2 games on the second night of a back-to-back this season: 2.0 shots a game, 4.0 in his other 3.');
-  expect(b2bNote(b, { games: [1] }, 'shots', true)).toBe('Both boxes: 1 of those games was also the second night of a back-to-back.');
+  expect(b2bNote(b, b, 'shots')).toBe('2 games on the second night of a B2B this season: 2.0 shots a game, 4.0 in his other 3.');
+  expect(b2bNote(b, { games: [1] }, 'shots', true)).toBe('Both boxes: 1 of those games was also the second night of a B2B.');
 });
 
 test('none yet: an empty set, not an error', () => {
