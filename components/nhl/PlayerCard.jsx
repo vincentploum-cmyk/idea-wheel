@@ -84,6 +84,16 @@ export const similarFor = (p, market) => p?.similar?.[market === 'shots' ? 'shot
 /** The card's profile over those games alone: the graph, the average, the tiles and the splits table read it. */
 export const overSimilar = (p, sim) => (sim ? { ...p, stats: sim.stats, hits: sim.hits, periodHits: sim.periodHits, games: sim.games, h2hGames: sim.h2hGames } : p);
 
+/** What the "Back-to-back" box is showing, his average on those nights beside his other games this season. */
+export function b2bNote(b2b, over, market, both = false) {
+  const n = over.games.length;
+  if (both) return `Both boxes: ${n} of those games ${n === 1 ? 'was' : 'were'} also the second night of a back-to-back.`;
+  const [, , , key] = MARKETS.find((m) => m[0] === market);
+  const [a, b] = [b2b.stats.season?.[key], b2b.rest?.[key]];
+  const dp = ['goals', 'points', 'assists'].includes(market) ? 2 : 1;
+  return `${n} game${n === 1 ? '' : 's'} on the second night of a back-to-back this season${a != null && b != null && b2b.rest.gp ? `: ${num(a, dp)} ${market} a game, ${num(b, dp)} in his other ${b2b.rest.gp}` : ''}.`;
+}
+
 function Card({ req, onClose }) {
   const [full, setP] = useState(null);
   const [err, setErr] = useState('');
@@ -98,7 +108,12 @@ function Card({ req, onClose }) {
   const [similarOn, setSimilarOn] = useState(false);
   const sim = similarFor(full, market);
   const similar = similarOn && sim?.games.length ? sim : null;
-  const p = useMemo(() => overSimilar(full, similar), [full, similar]);
+  // "Back-to-back": the card over his games this season the night after another game of his team's; with both boxes ticked,
+  // the games that were both.
+  const [b2bOn, setB2bOn] = useState(false);
+  const back = b2bOn && full?.b2b?.games.length ? full.b2b : null;
+  const over = back ? (similar ? similar.b2b : back) : similar;
+  const p = useMemo(() => overSimilar(full, over), [full, over]);
   // The periods ticked on the Shots tab ('' = the whole game): the graph, the line, the average and the split tiles read
   // his shots in those periods. The line is its own: a period's shots sit far under a game's.
   const [periodSet, setPeriodSet] = useState('');
@@ -221,11 +236,16 @@ function Card({ req, onClose }) {
                   </label>
                 </div>
 
-                {(def[3] === 'sog' || sim) && (
+                {(def[3] === 'sog' || sim || full.b2b) && (
                   <div className="nhlx-pc-chips nhlx-pc-checks" role="group" aria-label="What the graph shows">
                     {sim ? (
                       <label className={`nhlx-pc-check is-similar${sim.games.length ? '' : ' is-off'}`} title={`His games this season against teams that ranked ${similarRange(sim)} in ${similarWhat(market)} allowed to his position at the time, the nine nearest to ${sim.opp}`}>
-                        <input type="checkbox" checked={!!similar} disabled={!sim.games.length} onChange={(e) => { setSimilarOn(e.target.checked); setSpan(e.target.checked ? 'season' : 'l5'); }} /> Similar defense ({sim.games.length})
+                        <input type="checkbox" checked={!!similar} disabled={!sim.games.length} onChange={(e) => { setSimilarOn(e.target.checked); setSpan(e.target.checked || back ? 'season' : 'l5'); }} /> Similar defense ({sim.games.length})
+                      </label>
+                    ) : null}
+                    {full.b2b ? (
+                      <label className={`nhlx-pc-check is-b2b${full.b2b.games.length ? '' : ' is-off'}`} title="His games this season on the second night of a back-to-back: his team had played the night before">
+                        <input type="checkbox" checked={!!back} disabled={!full.b2b.games.length} onChange={(e) => { setB2bOn(e.target.checked); setSpan(e.target.checked || similar ? 'season' : 'l5'); }} /> Back-to-back ({full.b2b.games.length})
                       </label>
                     ) : null}
                     {def[3] === 'sog' && ['1', '2', '3'].map((d) => (
@@ -240,11 +260,12 @@ function Card({ req, onClose }) {
                   </div>
                 )}
                 {similar ? <p className="nhlx-auto-meta nhlx-pc-note">{similar.opp} allows the {nth(similar.rank)} most {similarWhat(market)} to {similar.pos} over its last {similar.window}. These are his games this season against teams ranked {similarRange(similar)}.</p> : null}
+                {back ? <p className="nhlx-auto-meta nhlx-pc-note">{b2bNote(full.b2b, over, market, !!similar)}</p> : null}
 
                 {games.length ? (
                   <Histogram games={games} statKey={statKey} line={line} avgValue={graphAvg} showTotal={showTotal} unit={unit} showSlot />
                 ) : (
-                  <div className="nhlx-empty">{periods && graphGames(p, span, req.venue).length ? 'These games were stored without shots by period.' : span === 'h2h' ? `No stored games vs ${req.opp} yet.` : 'No stored games for this player yet.'}</div>
+                  <div className="nhlx-empty">{periods && graphGames(p, span, req.venue).length ? 'These games were stored without shots by period.' : span === 'h2h' ? `No stored games vs ${req.opp} yet.` : back && similar ? 'None of his games against similar defenses was the second night of a back-to-back.' : 'No stored games for this player yet.'}</div>
                 )}
 
                 <div className="nhlx-rates">

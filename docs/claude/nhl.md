@@ -1653,6 +1653,10 @@
   that ranked, on that night over its last ten, among the nine ranks nearest to tonight's opponent (`similarBand`: four either side, moved inward at the ends) in what it allowed the
   position he played: shots allowed on the Shots tab, scoring chances on Goals, Points and Assists; no box on blocks and hits. The same games as "Similar" in Who to pick tonight
   (`similarGames`), whose band was cut short at the ends until then (31st read 27 to 32 only). A team's first seven games have no rank, so October is thin. Tests: `nhl-similar-defense.test.jsx`.
+- **Back-to-back on the player card** (Vincent, 2027-01-01: "Add the b2b check box on the player's card to show how the player performed on b2bs"): `backToBack`
+  (`lib/nhl-data/back-to-back.js`, `b2b` on the player payload): this season's games before the date that his team played the night after another game (the team's nights off the
+  stored rows, so one he sat out counts). On every tab, same behaviour as "Similar defense"; a line under the boxes gives his average on those nights beside his other games. Both boxes
+  ticked: the games that were both (`similar.shots.b2b` / `similar.goals.b2b`). Display only. Tests: `nhl-back-to-back.test.jsx`.
 - **Every data point of his method on top of the read** (Vincent, 2026-12-28: "based on my methodology, can we find ways to increase the accuracy"):
   64 points, 11,652 skater-games, Nov 8 - Dec 26: the opponent's shots, attempts, unblocked, chances, high-danger and goals to the position (L5 / L10 / L15) and to the exact
   slot (L10 / L15 / season), at that rink, similar players, head to head, his form and ice time, his 3+ rate, linemates, the starter's save %, team form, power plays both ways, first unit.
