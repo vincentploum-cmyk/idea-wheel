@@ -927,7 +927,7 @@ body.nhlx-modal-open { overflow: hidden; }
 .nhlx-pc-check { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--body); cursor: pointer; }
 .nhlx-pc-checks { gap: 8px 18px; justify-content: flex-end; }
 .nhlx-pc-checks .nhlx-pc-check { margin-left: 0; min-height: 32px; }
-.nhlx-pc-checks .is-similar { margin-right: auto; }
+.nhlx-pc-checks .is-b2b { margin-right: auto; }
 .nhlx-pc-check.is-off { color: var(--muted); cursor: default; }
 .nhlx-pc-check input { accent-color: var(--primary); }
 .nhlx-pc-note { margin-top: 6px; font-size: 13px; }
