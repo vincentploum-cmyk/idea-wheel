@@ -1,5 +1,5 @@
 /** The player card's "Back-to-back" box (Vincent, 2027-01-01): his games on the second night of his team's back-to-backs. */
-import { backToBack, backToBackGames } from '@/lib/nhl-data/back-to-back';
+import { backToBack, backToBackGames, playedNightBefore } from '@/lib/nhl-data/back-to-back';
 import { similarDefense } from '@/lib/nhl-data/similar-defense';
 import { b2bNote, graphGames, overSimilar } from '@/components/nhl/PlayerCard';
 
@@ -29,6 +29,14 @@ test('the card draws those games alone and reads his average beside the others',
   expect(graphGames(overSimilar(p, b), 'season', 'H').map((g) => g.date)).toEqual(['2026-11-02', '2026-11-11']);
   expect(b2bNote(b, b, 'shots')).toBe('2 games on the second night of a B2B this season: 2.0 shots a game, 4.0 in his other 3.');
   expect(b2bNote(b, { games: [1] }, 'shots', true)).toBe('Both boxes: 1 of those games was also the second night of a B2B.');
+});
+
+// Vincent, 2027-01-02: "B2b boxes should only be visible on the player's card if they are indeed on a b2b"
+test('on a back-to-back tonight: his team played the night before, whether he did or not', () => {
+  expect(playedNightBefore(rows, 'AAA', '2026-12-01')).toBe(true);    // the 30th, without him
+  expect(playedNightBefore(rows, 'AAA', '2026-11-20')).toBe(false);   // another team played the 19th
+  expect(playedNightBefore(rows, 'AAA', '2026-11-04')).toBe(false);
+  expect(playedNightBefore(rows, null, '2026-12-01')).toBe(false);
 });
 
 test('none yet: an empty set, not an error', () => {
