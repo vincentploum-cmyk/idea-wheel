@@ -1750,6 +1750,8 @@
   game -0.6%). The back-to-back holds, smaller: 7% fewer goals (z -2.2; -13% / 0% by half), 3% more shots allowed (z 2.7; both
   halves), goals allowed +3% (z 0.8). New: the 5th road game of a trip on gave up 6% more shots (89 games, z 2.5; +8% / +3% by half)
   where this season has +3% on 28 (z 0.7; +7% / -3%): look again when this season has 60 or so, no number until then.
+  **Amber** (`is-trip`; Vincent, 2027-01-02: "Mark a 5th road trip amber"): a team on the 5th road game of its trip or later
+  (`roadGameOf` in `team-form.js`, `LONG_TRIP`; a home game or a 5-day break ends a trip). Red stands over amber, amber over green.
 - Team pages deep-link as `#teams/BUF` (`components/nhl/links.jsx`: `teamHref`, `teamFromHash`, `TeamLink`);
   every team logo / name on Matchups (game head, verdict heads, rink heads, PropFinder defense heads,
   skater-table heads) is a `TeamLink`, and picking a team on the Teams tab writes the hash.

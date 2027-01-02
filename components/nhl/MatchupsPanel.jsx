@@ -28,7 +28,7 @@ function EdgeChip({ v }) {
 }
 
 /** A game head's team by the schedule (`restMark`), off its side even when the filter hides it. */
-const restOf = (g, team) => { const s = (g.allSides || g.sides)?.find((x) => x.team === team); return restMark(team, s?.b2b, s?.oppB2b); };
+const restOf = (g, team) => { const s = (g.allSides || g.sides)?.find((x) => x.team === team); return restMark(team, s?.b2b, s?.oppB2b, s?.roadGame); };
 
 /** What `side.opp` allows to each position when it plays at `defVenue`. */
 function MpLine({ mp, opp, venue }) {
@@ -462,7 +462,7 @@ export default function MatchupsPanel() {
                     return (
                       <div key={s.team} className="nhlx-mu-verdict">
                         <div className="nhlx-mu-verdict-head">
-                          <TeamLink abbr={s.opp} logo={22} {...restMark(s.opp, s.oppB2b, s.b2b)}><b>{s.opp}</b></TeamLink>
+                          <TeamLink abbr={s.opp} logo={22} {...restMark(s.opp, s.oppB2b, s.b2b, s.oppRoadGame)}><b>{s.opp}</b></TeamLink>
                           {v ? <span className={`nhlx-edge ${v.tier === 'leaky' ? 'is-soft' : v.tier === 'tight' ? 'is-tough' : ''}`}>{v.headline}</span> : <small>No read yet</small>}
                         </div>
                         {v && (
@@ -484,7 +484,7 @@ export default function MatchupsPanel() {
                 {g.sides.map((s) => (
                   <div key={s.team} className="nhlx-mu-side">
                     <div className="nhlx-mu-side-head">
-                      <TeamLink abbr={s.team} logo={22} {...restMark(s.team, s.b2b, s.oppB2b)}><b>{s.team} skaters</b></TeamLink>
+                      <TeamLink abbr={s.team} logo={22} {...restMark(s.team, s.b2b, s.oppB2b, s.roadGame)}><b>{s.team} skaters</b></TeamLink>
                       <small>{s.venue === 'H' ? 'home' : 'away'} · positions from {{ lineup: 'the NHL.com projected lineup', gamedaytweets: 'the beat writers’ lines', propfinder: 'PropFinder’s depth chart' }[s.source] || 'the roster (no lineup yet)'}</small>
                     </div>
                     <div className="nhlx-mu-grid">
