@@ -3,8 +3,8 @@ import { describe, expect, test, jest, beforeEach } from '@jest/globals';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import seed from '../lib/nhl-data/seed/officials-2026.json';
-import { ppBook, ppMark, refFactor, refereesOf, officialsRow, PP_MARK } from '../lib/nhl-data/officials-pure';
-import { PpMark } from '../components/nhl/flags';
+import { ppBook, ppMark, refereesRead, refFactor, refereesOf, officialsRow, PP_MARK } from '../lib/nhl-data/officials-pure';
+import { PpMark, Referees } from '../components/nhl/flags';
 
 const mockStore = {}; const mockRails = {}; let mockDays = {};
 jest.mock('../lib/nhl-store', () => ({ readJson: async (p) => mockStore[p] ?? null, writeJson: async (p, v) => { mockStore[p] = v; } }));
@@ -47,6 +47,18 @@ describe('the PP mark', () => {
   test('the badge: only on a strong team', () => {
     expect(renderToStaticMarkup(React.createElement(PpMark, { mark: { strong: true, title: 'why' } }))).toBe('<i class="nhlx-rk-slot is-soft nhlx-b2b" title="why" aria-label="why">PP</i>');
     for (const mark of [null, undefined, { strong: false }]) expect(renderToStaticMarkup(React.createElement(PpMark, { mark }))).toBe('');
+  });
+});
+
+describe('the referees under the head', () => {
+  const draw = (p) => renderToStaticMarkup(React.createElement(Referees, p));
+  test('the rate of each, coloured at the ends; said when not named, silent on a played game', () => {
+    const refs = refereesRead(ppBook(seed.games, '2027-01-02'), ['Wes McCauley', 'Jake Brenk', 'Mike Sullivan', 'New Ref']);
+    expect(refs.map((r) => [r.rate, r.word])).toEqual([[2.3, 'calls few'], [3.4, 'calls a lot'], [2.8, null], [null, null]]);
+    const html = draw({ refs });
+    expect(html).toContain('<b class="nhlx-edge is-tough">2.3 PP, calls few</b>'); expect(html).toContain('<b class="nhlx-edge is-soft">3.4 PP, calls a lot</b>'); expect(html).toContain('New Ref</span>');
+    expect(refereesRead(null, undefined)).toEqual([]);
+    expect(draw({ refs: [] })).toContain('Refs not named yet'); expect(draw({ refs: [], final: true })).toBe(''); expect(draw({})).toBe('');
   });
 });
 

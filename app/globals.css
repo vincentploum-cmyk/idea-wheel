@@ -1061,10 +1061,6 @@ body.nhlx-modal-open { overflow: hidden; }
 
 /* Team names and logos that open the team page */
 .nhlx-teamlink { display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; border-radius: 6px; }
-/* The schedule on a team's name (restMark in flags.jsx): red on a back-to-back, amber from the 5th road game of a trip, green for a rested team facing a back-to-back. */
-.nhlx-teamlink.is-tired { color: var(--bad-fg); }
-.nhlx-teamlink.is-trip { color: var(--warn-fg); }
-.nhlx-teamlink.is-rested { color: var(--ok-fg); }
 .nhlx-teamlink:hover, .nhlx-teamlink:hover b { color: var(--primary); }
 .nhlx-teamlink:hover img { filter: brightness(1.15); }
 
@@ -1301,6 +1297,7 @@ td .nhlx-rk-slot.nhlx-rk-pt { font-size: 11px; padding: 0 5px; vertical-align: 0
 /* The with / without badge (lib/picks/without-glance.js): a teammate out tonight moved his minutes or points 4+. */
 .nhlx-rk-wo { white-space: nowrap; }
 /* The NHL back-to-back badge beside a team's name (components/nhl/flags.jsx B2bBadge). */
+.nhlx-refs { margin: 0; }
 .nhlx-b2b { font-size: 11px; padding: 0 5px; vertical-align: 2px; cursor: help; }
 /* The Teammates out tab (components/nba/NbaOutBoosts.jsx): with → without per stat, the gap under it. */
 .ir-ob-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px 16px; margin: 8px 0 10px; }

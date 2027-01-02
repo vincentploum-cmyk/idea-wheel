@@ -7,7 +7,7 @@ import { Headshot, TeamLogo, rankClass } from './media';
 import { usePlayerCard, FormChip } from './PlayerCard';
 import { SlateDateContext } from './player-card-context';
 import { PfTable, PosBadge, SortTh, Tag } from './pf-ui';
-import { Flags, B2bBadge, PpMark, restMark } from './flags';
+import { Flags, B2bBadge, PpMark, Referees } from './flags';
 import { TeamLink } from './links';
 import { oppClass } from './MoneyPuck';
 import { Rink } from './Rink';
@@ -29,8 +29,6 @@ function EdgeChip({ v }) {
 
 /** A team's side of a game, even when the filter hides it. */
 const sideOf = (g, team) => (g.allSides || g.sides)?.find((x) => x.team === team);
-/** A game head's team by the schedule (`restMark`), off its side even when the filter hides it. */
-const restOf = (g, team) => { const s = sideOf(g, team); return restMark(team, s?.b2b, s?.oppB2b, s?.roadGame); };
 
 /** What `side.opp` allows to each position when it plays at `defVenue`. */
 function MpLine({ mp, opp, venue }) {
@@ -430,7 +428,7 @@ export default function MatchupsPanel() {
             <article key={g.id} className={`nhlx-mu-game${i === 0 ? ' is-first' : ''}`} id={`game-${g.id}`}>
               <div className="nhlx-mu-game-head">
                 <TeamLink abbr={g.away} logo={34} />
-                <b><TeamLink abbr={g.away} {...restOf(g, g.away)}>{g.away}</TeamLink>{' '}<B2bBadge team={g.away} b2b={(g.allSides || g.sides)?.find((x) => x.team === g.away)?.b2b} venue="A" />{' '}<PpMark mark={sideOf(g, g.away)?.ppMark} /> @ <TeamLink abbr={g.home} {...restOf(g, g.home)}>{g.home}</TeamLink>{' '}<B2bBadge team={g.home} b2b={(g.allSides || g.sides)?.find((x) => x.team === g.home)?.b2b} venue="H" />{' '}<PpMark mark={sideOf(g, g.home)?.ppMark} /></b>
+                <b><TeamLink abbr={g.away}>{g.away}</TeamLink>{' '}<B2bBadge team={g.away} b2b={(g.allSides || g.sides)?.find((x) => x.team === g.away)?.b2b} venue="A" />{' '}<PpMark mark={sideOf(g, g.away)?.ppMark} /> @ <TeamLink abbr={g.home}>{g.home}</TeamLink>{' '}<B2bBadge team={g.home} b2b={(g.allSides || g.sides)?.find((x) => x.team === g.home)?.b2b} venue="H" />{' '}<PpMark mark={sideOf(g, g.home)?.ppMark} /></b>
                 <TeamLink abbr={g.home} logo={34} />
                 <small>
                   {g.log?.score
@@ -438,6 +436,7 @@ export default function MatchupsPanel() {
                     : fmtTime(g.startTimeUTC)}
                 </small>
               </div>
+              <Referees refs={g.refs} final={!!g.log?.score} />
               {/* Filtered: the matching defense's PropFinder table and the rink come first (Vincent, 2026-12-29), the profile after. */}
               {found.active ? rinksOf(g) : null}
               {g.profile ? <MatchupProfile profile={g.profile} projected={g.projected} final={g.log?.score || null} /> : null}
@@ -464,7 +463,7 @@ export default function MatchupsPanel() {
                     return (
                       <div key={s.team} className="nhlx-mu-verdict">
                         <div className="nhlx-mu-verdict-head">
-                          <TeamLink abbr={s.opp} logo={22} {...restMark(s.opp, s.oppB2b, s.b2b, s.oppRoadGame)}><b>{s.opp}</b></TeamLink>
+                          <TeamLink abbr={s.opp} logo={22}><b>{s.opp}</b></TeamLink>
                           {v ? <span className={`nhlx-edge ${v.tier === 'leaky' ? 'is-soft' : v.tier === 'tight' ? 'is-tough' : ''}`}>{v.headline}</span> : <small>No read yet</small>}
                         </div>
                         {v && (
@@ -486,7 +485,7 @@ export default function MatchupsPanel() {
                 {g.sides.map((s) => (
                   <div key={s.team} className="nhlx-mu-side">
                     <div className="nhlx-mu-side-head">
-                      <TeamLink abbr={s.team} logo={22} {...restMark(s.team, s.b2b, s.oppB2b, s.roadGame)}><b>{s.team} skaters</b></TeamLink>
+                      <TeamLink abbr={s.team} logo={22}><b>{s.team} skaters</b></TeamLink>
                       <small>{s.venue === 'H' ? 'home' : 'away'} · positions from {{ lineup: 'the NHL.com projected lineup', gamedaytweets: 'the beat writers’ lines', propfinder: 'PropFinder’s depth chart' }[s.source] || 'the roster (no lineup yet)'}</small>
                     </div>
                     <div className="nhlx-mu-grid">

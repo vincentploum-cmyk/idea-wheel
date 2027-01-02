@@ -103,30 +103,25 @@ export function B2bBadge({ team, b2b, venue = null }) {
 }
 
 /**
- * The team's name by the schedule (Vincent, 2027-01-02: "Can we mark the team name in red or in green based on this"): red
- * on the 2nd night of a back-to-back, green for a rested team facing one, plain when both or neither played last night.
- * Over 641 games of 2026-27 to Dec 30, both teams' strength taken out, a tired team scored about 14% fewer goals, allowed
- * about 9% more and gave up about 5% more shots; with both tired it evened out. Amber (Vincent, 2027-01-02: "Mark a 5th road trip
- * amber") from the LONG_TRIP-th road game of a trip (`roadGame`): in 2025-26 those teams gave up about 6% more shots (89
- * games), this season 28 games say too little. Red stands over amber, amber over green. Props for the TeamLink; no number moves.
- */
-export const LONG_TRIP = 5;
-export function restMark(team, b2b, oppB2b, roadGame = 0) {
-  const tired = !!b2b && !oppB2b;
-  const trip = roadGame >= LONG_TRIP ? `road game ${roadGame} of its trip` : '';
-  if (trip && !tired) return { className: 'is-trip', title: `${team} plays ${trip}: from the 5th on, teams gave up about 6% more shots last season (too few games this season to say)` };
-  if (!!b2b === !!oppB2b) return {};
-  return tired
-    ? { className: 'is-tired', title: `${team} played last night and its opponent did not: tired teams have scored about 14% fewer goals this season, allowed about 9% more and given up about 5% more shots${trip ? `. It is also ${trip}` : ''}` }
-    : { className: 'is-rested', title: `${team} is rested and its opponent played last night: tired teams have allowed about 9% more goals this season and about 5% more shots, and scored about 14% less` };
-}
-
-/**
  * The power-play mark beside a team's name (Vincent, 2027-01-02: "Just put a pp symbol next to the teams in case it's strong
  * for 4+ pps"): "PP" on a team with a good chance of four or more tonight (`ppMark` on the slate side, officials-pure.js).
  */
 export function PpMark({ mark }) {
   return mark?.strong ? <i className="nhlx-rk-slot is-soft nhlx-b2b" title={mark.title} aria-label={mark.title}>PP</i> : null;
+}
+
+/** The game's two referees under its head (Vincent, 2027-01-02: "Add the refs"): the power plays a team gets in their games, coloured when they call a lot or few. */
+export function Referees({ refs, final = false }) {
+  if (!refs?.length) return final || !refs ? null : <p className="nhlx-auto-meta nhlx-refs">Refs not named yet</p>;
+  return (
+    <p className="nhlx-auto-meta nhlx-refs">
+      Refs: {refs.map((r, i) => (
+        <span key={r.name} title={r.gp ? `${r.name}: ${r.rate} power plays a team over ${r.gp} games this season${r.word ? `; ${r.word} for the teams in those games` : ''}` : `${r.name}: no game stored this season`}>
+          {i ? ' · ' : ''}{r.name}{r.rate != null ? <> <b className={`nhlx-edge ${r.tone}`}>{r.rate.toFixed(1)} PP{r.word ? `, ${r.word}` : ''}</b></> : null}
+        </span>
+      ))}
+    </p>
+  );
 }
 
 /**
