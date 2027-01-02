@@ -1738,6 +1738,10 @@
   (121) alike; the 60 team-games with both tired came out even. Colour only. **Road trips**: nothing by game number of the trip
   (shots, goals, for or against, 1st to 5th+); a long flight in gave up +2.7% shots per 1,000 km (+1.5% / +5.4% by half), about +1%
   (z 1.0) over the board's read, left out.
+  **Read on 2025-26** (his ask, a check only, 1,312 games, the same fit): the flight is dropped (+0.6% a 1,000 km, z 0.8; first road
+  game -0.6%). The back-to-back holds, smaller: 7% fewer goals (z -2.2; -13% / 0% by half), 3% more shots allowed (z 2.7; both
+  halves), goals allowed +3% (z 0.8). New: the 5th road game of a trip on gave up 6% more shots (89 games, z 2.5; +8% / +3% by half)
+  where this season has +3% on 28 (z 0.7; +7% / -3%): look again when this season has 60 or so, no number until then.
 - Team pages deep-link as `#teams/BUF` (`components/nhl/links.jsx`: `teamHref`, `teamFromHash`, `TeamLink`);
   every team logo / name on Matchups (game head, verdict heads, rink heads, PropFinder defense heads,
   skater-table heads) is a `TeamLink`, and picking a team on the Teams tab writes the hash.
