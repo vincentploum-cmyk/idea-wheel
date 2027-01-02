@@ -19,7 +19,8 @@ export const QUIET_LEVELS = ['average', 'steady'];
 const GOOD = { elite: 2, strong: 1, rising: 1 };
 const BAD = { poor: 2, weak: 1, falling: 1 };
 
-// Each row's line as a strength and as a weakness, and its glyph. A row without an entry reads its label.
+// Each row's line as a strength and as a weakness, and its glyph. A row without an entry reads its label; a cell with its own
+// `phrase` (the NHL's Home / road line, which names tonight's venue) reads that.
 const PHRASES = {
   shooting: { kind: 'attack', good: 'Shooting a lot', bad: 'Shooting little' },
   allows: { kind: 'defense', good: 'Limiting the opponent', bad: 'Giving up a lot' },
@@ -48,7 +49,7 @@ export function traitsOf(rows, team) {
     const good = GOOD[c.level]; const bad = BAD[c.level];
     if (!good && !bad) return;
     const ph = PHRASES[row.key] || { kind: 'attack', good: row.label, bad: row.label };
-    const x = { key: row.key, kind: ph.kind, text: good ? ph.good : ph.bad, short: c.short || null, word: c.word, very: (good || bad) === 2, title: [c.text, c.title].filter(Boolean).join(' · '), i };
+    const x = { key: row.key, kind: ph.kind, text: c.phrase || (good ? ph.good : ph.bad), short: c.short || null, word: c.word, very: (good || bad) === 2, title: [c.text, c.title].filter(Boolean).join(' · '), i };
     (good ? strengths : weaknesses).push(x);
   });
   const order = (a, b) => (b.very - a.very) || (a.i - b.i);

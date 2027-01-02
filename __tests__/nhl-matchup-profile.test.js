@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { levelOf, ordinal, badgeOf, teamRates, pfDefenseOf, matchupProfile, PROFILE_ROWS, WORDS } from '../lib/nhl-data/matchup-profile';
+import { levelOf, ordinal, badgeOf, teamRates, teamVenueSplits, pfDefenseOf, matchupProfile, PROFILE_ROWS, WORDS } from '../lib/nhl-data/matchup-profile';
 import { rowObj, ROW_FIELDS } from '../lib/nhl-data/ingest';
 import { game, rates, pfTeams, shotpropz } from './fixtures/matchup-profile-mtl-dal';
 
@@ -56,7 +56,7 @@ describe('matchup profile: MTL @ DAL with ShotPropz', () => {
   test('five rows, the heads, the total', () => {
     expect(p.order).toEqual(['MTL', 'DAL']);
     expect(p.rows.map((r) => r.key)).toEqual(['shooting', 'allows', 'saves', 'powerplay', 'discipline', 'last10']);
-    expect(PROFILE_ROWS).toHaveLength(6);
+    expect(PROFILE_ROWS).toHaveLength(7);
     expect(p.rows.every((r) => r.label && r.hint)).toBe(true);
     expect(p.teams.MTL).toMatchObject({ venue: 'A', opp: 'DAL', games: 10, shotpropz: { updated: 'Oct 30, 2026', venueGames: 6, leadAt: 'away' }, verdict: { headline: 'Leaky defense away', tier: 'leaky' } });
     expect(p.total).toEqual({ headline: 'Average scoring · 6.0 goals', tier: 'average', projected: 6.0, league: 6.1 });
@@ -191,5 +191,39 @@ describe('matchup profile: without a ShotPropz snapshot', () => {
     const empty = { away: 'MTL', home: 'DAL', sides: [{ team: 'MTL', opp: 'DAL', venue: 'A', defense: null, propfinder: null }, { team: 'DAL', opp: 'MTL', venue: 'H', defense: null, propfinder: null }] };
     expect(matchupProfile({ game: empty })).toBeNull();
     expect(matchupProfile({ game: null })).toBeNull();
+  });
+});
+
+describe('matchup profile: the Home / road line', () => {
+  // `n` games at each venue, alternating; shots at home and on the road per half of the season.
+  const games = (team, n, [h1, a1], [h2, a2], base) => Array.from({ length: n * 2 }, (_, i) => {
+    const home = i % 2 === 0; const first = i < n;
+    const d = new Date(Date.UTC(2026, 9, 7 + i)).toISOString().slice(0, 10);
+    return row({ gameId: base + i, date: d, team, venue: home ? 'H' : 'A', sog: home ? (first ? h1 : h2) : (first ? a1 : a2), g: home ? 3 : 2 });
+  });
+  const rows = [
+    ...games('MTL', 16, [30, 25], [29, 24], 2026020100),
+    ...games('DAL', 16, [25, 29], [25, 29], 2026020200),
+    ...games('BOS', 16, [36, 25], [27, 28], 2026020300), // the gap turned round in the second half
+    ...games('NYR', 16, [29, 27], [29, 27], 2026020400), // too small
+    ...games('UTA', 14, [35, 25], [35, 25], 2026020500), // too few games
+    ...games('SEA', 14, [35, 25], [35, 25], 2026020600), ...games('SEA', 3, [60, 10], [60, 10], 2026030100), // playoff games never count
+  ];
+  const venues = teamVenueSplits(rows, 2026);
+  test('only a clear gap, over enough games, the same way in both halves', () => {
+    expect(Object.keys(venues).sort()).toEqual(['DAL', 'MTL']);
+    expect(venues.MTL).toEqual({ edge: 5, home: { gp: 16, sog: 29.5, g: 3 }, away: { gp: 16, sog: 24.5, g: 2 }, halves: [5, 5] });
+    expect(venues.DAL.edge).toBe(-4);
+    expect(teamVenueSplits(rows, 2025)).toEqual({});
+  });
+  test('read at tonight’s venue: both MTL on the road and DAL at home shoot less there', () => {
+    const p = matchupProfile({ game, rates, pfTeams, shotpropz, venues });
+    expect(cellOf(p, 'venue', 'MTL')).toMatchObject({ level: 'weak', word: 'Worse', tone: 'is-tough', phrase: 'Shoots less on the road', short: '24.5 a game, 29.5 at home', text: '24.5 shots a game on the road, 29.5 at home' });
+    expect(cellOf(p, 'venue', 'DAL')).toMatchObject({ word: 'Worse', phrase: 'Shoots less at home', short: '25.0 a game, 29.0 on the road' });
+    const turned = matchupProfile({ game, rates, pfTeams, shotpropz, venues: { MTL: venues.DAL } });
+    expect(cellOf(turned, 'venue', 'MTL')).toMatchObject({ level: 'strong', word: 'Better', phrase: 'Shoots more on the road' });
+  });
+  test('no line for the other teams', () => {
+    expect(matchupProfile({ game, rates, pfTeams, shotpropz, venues: {} }).rows.some((r) => r.key === 'venue')).toBe(false);
   });
 });

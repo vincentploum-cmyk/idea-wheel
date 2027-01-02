@@ -47,6 +47,12 @@ describe('MatchupProfile renders', () => {
     expect(traitsOf(rows, 'A').strengths[0]).toMatchObject({ text: 'Shooting more lately (last 10)', word: 'Rising' });
     expect(traitsOf(rows, 'B')).toEqual({ strengths: [], weaknesses: [] });
   });
+  test('the Home / road line names tonight’s venue', () => {
+    const side = (sog) => ({ gp: 20, sog, g: 3 });
+    const venues = { MTL: { edge: 5, home: side(29.5), away: side(24.5), halves: [5, 5] } };
+    const html = renderToStaticMarkup(React.createElement(MatchupProfile, { profile: matchupProfile({ game, rates, pfTeams, shotpropz, venues }), renderTeam: mark }));
+    expect(html).toMatch(/Shoots less on the road<small class="nhlx-prof-short">24.5 a game, 29.5 at home<\/small><\/span><span class="nhlx-edge nhlx-char-badge is-tough">Worse</);
+  });
   test('without a snapshot the head says so', () => {
     const html = renderToStaticMarkup(React.createElement(MatchupProfile, { profile: matchupProfile({ game, rates, pfTeams }), renderTeam: mark }));
     expect(html).toContain('10 stored games · no ShotPropz snapshot yet');
