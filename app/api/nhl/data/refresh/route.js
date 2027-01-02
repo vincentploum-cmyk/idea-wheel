@@ -18,7 +18,7 @@ const PUBLIC_MIN_GAP_MS = 15 * 60 * 1000;
 const lastPublic = new Map(); // throttle marker → ms of the last anonymous call let through (one entry per mode)
 // The modes `only` may name. It also names the anonymous throttle's marker file, so anything else is refused
 // before it reaches a store path.
-const MODES = new Set(['games', 'lineups', 'settle', 'restamp', 'shifts', 'firstgoals', 'propfinder', 'shotpropz', 'goalies', 'odds']);
+const MODES = new Set(['games', 'lineups', 'eve', 'settle', 'restamp', 'shifts', 'firstgoals', 'propfinder', 'shotpropz', 'goalies', 'odds']);
 
 // Called by the scheduled GitHub workflow (no secret: it only pulls public NHL
 // data, so anonymous calls are allowed but throttled) and by the admin UI.
@@ -100,6 +100,8 @@ async function handle(request) {
       result = await ingestLineups(date, { dueWithinMin: Number(url.searchParams.get('due')) || null });
       if (dispatch) result.dispatch = dispatch;
     }
+    // Tomorrow's lines off Daily Faceoff (the nhl-tomorrow watch); nothing for a date already on.
+    else if (only === 'eve') result = date > todayET() ? await ingestLineups(date, { eve: true }) : { skipped: 'not a later date' };
     else if (only === 'settle') result = await ingestLineups(date, { settle: true });
     else if (only === 'restamp') result = await restampPositions(date);
     else if (only === 'shifts') result = await stampShifts(date);

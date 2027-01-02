@@ -1351,6 +1351,12 @@
   been RW all 34 games): two wings the tweet has together on one line, reversed, take the tweet's sides. Where a tweet and NHL.com reversed the
   same pair (Dec 26-30, the days with Daily Faceoff's lines as played), the tweet was right 11 of 14. A skater's season side was tried and is
   not used: 29 of 66 at 90%+. NHL.com and the tweets reverse 146 of 3,175 pairs this season. `meta.writerSides` names the pair.
+  **The calendar day before a game Daily Faceoff's lines are the lineup** (Vincent, 2027-01-01: "The calendar day before each game, the lineup from
+  daily faceoff should be used. Fix this"): while today (ET) is before the slate's date, `snapshotPositions` puts Daily Faceoff first, over a tweet or
+  NHL.com's preview and whatever the chart's age (`meta.dfEve`). Until then nothing was stored for tomorrow: its rinks drew each team's last known
+  lineup, changes made during that game included. The `nhl-tomorrow` watch reads every team of tomorrow's slate each hour from 9:40 AM ET
+  (`only=eve`: the lines alone, no pull, no model run). Not remembered as a team's last lineup (its later date would shut out tonight's game).
+  On the game day the order above is back. `__tests__/nhl-df-eve.test.js`.
   **A game can be held on its pregame lines** (`pregameLines` in `positions.js`, the tweets in `pregame-lines.json` by game id and team; Vincent,
   2027-01-01, "for just this game, revert the lineup back to the one that was known pre game", MIN at PIT and PHI at SJS): the held tweet stands
   over in-game tweets and Daily Faceoff's lines as played. The box score's `line` still comes off the shifts, `listed` off the held lines;
