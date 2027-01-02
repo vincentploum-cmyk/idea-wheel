@@ -29,9 +29,9 @@ describe('MatchupProfile renders', () => {
     expect(html).not.toMatch(/nhlx-char-badge[^>]*>(Average|Steady)</);
     expect(html).not.toContain('Style of play');
     expect(html).toMatch(/Giving up a lot<small class="nhlx-prof-short">32.5 shots allowed a game<\/small><\/span><span class="nhlx-edge nhlx-char-badge is-tough is-very">Very leaky</);
-    expect(html).toMatch(/Taking penalties<small class="nhlx-prof-short">gives 3.3 a game · ≈ 3.0 tonight<\/small><\/span><span class="nhlx-edge nhlx-char-badge is-tough">Undisciplined</);
+    expect(html).toMatch(/Taking penalties<small class="nhlx-prof-short">Gives up 3.3 power plays a game · DAL should get about 3.0 tonight<\/small><\/span><span class="nhlx-edge nhlx-char-badge is-tough">Undisciplined</);
     expect(html).toContain('Goaltending<small class="nhlx-prof-short">Montembeault .908 · ~26 saves tonight</small>');
-    expect(html).toMatch(/Power play<small class="nhlx-prof-short">27.8% · ≈ 3.0 tonight<\/small><\/span><span class="nhlx-edge nhlx-char-badge is-soft">Strong</);
+    expect(html).toMatch(/Dangerous power play<small class="nhlx-prof-short">Scores on 27.8% of its power plays · about 3.0 expected tonight<\/small><\/span><span class="nhlx-edge nhlx-char-badge is-soft">Strong</);
     expect(html).toContain('Nothing stands out'); // DAL has no weakness
     expect(html).toContain('title="32.5 shots · 3.17 goals allowed a game on the road · 3rd of 32 most · ShotPropz 2026-27, Oct 30, 2026');
     expect(html).not.toContain('role="tablist"');
@@ -46,6 +46,18 @@ describe('MatchupProfile renders', () => {
     const rows = [{ key: 'last10', label: 'Last 10', cells: { A: { level: 'rising', word: 'Rising' }, B: { level: 'steady', word: 'Steady' } } }];
     expect(traitsOf(rows, 'A').strengths[0]).toMatchObject({ text: 'Shooting more lately (last 10)', word: 'Rising' });
     expect(traitsOf(rows, 'B')).toEqual({ strengths: [], weaknesses: [] });
+  });
+  test('discipline is always drawn: an average team under the half of the league it is in, uncoloured', () => {
+    const at = (rank) => {
+      const spz = structuredClone(shotpropz);
+      for (const loc of ['all', 'home', 'away']) { const c = spz.boards.defense[loc]?.ytd?.ppoa?.teams?.MTL; if (c) c.rank = rank; }
+      return matchupProfile({ game, rates, pfTeams, shotpropz: spz });
+    };
+    const more = traitsOf(at(16).rows, 'MTL'); const fewer = traitsOf(at(17).rows, 'MTL');
+    expect(more.weaknesses.find((x) => x.key === 'discipline')).toMatchObject({ text: 'Taking penalties', word: 'Slightly undisciplined', very: false });
+    expect(more.strengths.some((x) => x.key === 'discipline')).toBe(false);
+    expect(fewer.strengths.find((x) => x.key === 'discipline')).toMatchObject({ text: 'Staying out of the box', word: 'Fairly disciplined' });
+    expect(renderToStaticMarkup(React.createElement(MatchupProfile, { profile: at(17), renderTeam: mark }))).toMatch(/nhlx-char-badge ">Fairly disciplined</);
   });
   test('the Home / road line names tonight’s venue', () => {
     const side = (sog) => ({ gp: 20, sog, g: 3 });

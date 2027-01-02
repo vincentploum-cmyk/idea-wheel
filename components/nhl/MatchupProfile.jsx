@@ -20,12 +20,13 @@ const GOOD = { elite: 2, strong: 1, rising: 1 };
 const BAD = { poor: 2, weak: 1, falling: 1 };
 
 // Each row's line as a strength and as a weakness, and its glyph. A row without an entry reads its label; a cell with its own
-// `phrase` (the NHL's Home / road line, which names tonight's venue) reads that.
+// `phrase` (the NHL's Home / road line, which names tonight's venue) reads that. A cell with a `lean` (the NHL's discipline)
+// is drawn even when Average: in the list of the half of the league it is in, its badge uncoloured.
 const PHRASES = {
   shooting: { kind: 'attack', good: 'Shooting a lot', bad: 'Shooting little' },
   allows: { kind: 'defense', good: 'Limiting the opponent', bad: 'Giving up a lot' },
   saves: { kind: 'defense', good: 'Goaltending', bad: 'Goaltending' },
-  powerplay: { kind: 'attack', good: 'Power play', bad: 'Power play' },
+  powerplay: { kind: 'attack', good: 'Dangerous power play', bad: 'Struggling power play' },
   discipline: { kind: 'defense', good: 'Staying out of the box', bad: 'Taking penalties' },
   last10: { kind: 'tempo', good: 'Shooting more lately (last 10)', bad: 'Shooting less lately (last 10)' },
   scoring: { kind: 'attack', good: 'Scoring a lot', bad: 'Scoring little' },
@@ -45,11 +46,11 @@ export function traitsOf(rows, team) {
   const strengths = []; const weaknesses = [];
   rows.forEach((row, i) => {
     const c = row.cells?.[team];
-    if (!c?.level || QUIET_LEVELS.includes(c.level) || !c.word) return;
-    const good = GOOD[c.level]; const bad = BAD[c.level];
+    if (!c?.level || (QUIET_LEVELS.includes(c.level) && !c.lean) || !c.word) return;
+    const good = c.lean ? Number(c.lean.good) : GOOD[c.level]; const bad = c.lean ? Number(!c.lean.good) : BAD[c.level];
     if (!good && !bad) return;
     const ph = PHRASES[row.key] || { kind: 'attack', good: row.label, bad: row.label };
-    const x = { key: row.key, kind: ph.kind, text: c.phrase || (good ? ph.good : ph.bad), short: c.short || null, word: c.word, very: (good || bad) === 2, title: [c.text, c.title].filter(Boolean).join(' · '), i };
+    const x = { key: row.key, kind: ph.kind, text: c.phrase || (good ? ph.good : ph.bad), short: c.short || null, word: c.lean?.word || c.word, lean: !!c.lean, very: (good || bad) === 2, title: [c.text, c.title].filter(Boolean).join(' · '), i };
     (good ? strengths : weaknesses).push(x);
   });
   const order = (a, b) => (b.very - a.very) || (a.i - b.i);
@@ -61,7 +62,7 @@ function Trait({ x, tone }) {
     <li className="nhlx-char-row" title={x.title || undefined}>
       <i className={`nhlx-char-icon is-${x.kind}`} aria-hidden="true">{ICON[x.kind] || ICON.attack}</i>
       <span>{x.text}{x.short ? <small className="nhlx-prof-short">{x.short}</small> : null}</span>
-      <span className={`nhlx-edge nhlx-char-badge ${tone}${x.very ? ' is-very' : ''}`}>{x.word}</span>
+      <span className={`nhlx-edge nhlx-char-badge ${x.lean ? '' : tone}${x.very ? ' is-very' : ''}`}>{x.word}</span>
     </li>
   );
 }
