@@ -345,6 +345,11 @@ python3 -I tools/audit/nhl_game_script.py --fit-games .nhl-data/predictors/2025/
 
 The first run is written up in `docs/audits/2026-10-28-game-script.md`.
 
+## NHL: tonight's power plays, this season only (`nhl_pp_refit.py`)
+
+`node tools/audit/nhl-pp-fetch.mjs 2026 1 <last game> .nhl-data/pp/2026` (resumable: run it again until nothing new is stored),
+then `python3 -I tools/audit/nhl_pp_refit.py .nhl-data/pp/2026`. The KEPT line is `ST.elasticity` in `lib/nhl-data/special-teams.js`.
+
 ## NHL: special teams and the predicted score (`nhl_special_teams.py`)
 
 Vincent, 2026-10-31: whether the power plays a team draws and gives (ShotPropz's boards) move the shots and goals

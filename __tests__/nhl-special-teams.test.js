@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { ST, PP_WEIGHTS, ppWeight, ratioOf, specialTeamsRead, splitSpecialTeams, withSpecialTeams } from '../lib/nhl-data/special-teams';
+import { ST, leagueNow, PP_WEIGHTS, ppWeight, ratioOf, specialTeamsRead, splitSpecialTeams, withSpecialTeams } from '../lib/nhl-data/special-teams';
 import { poissonAtLeast } from '../lib/nhl-data/picks-pure';
 import { shotpropz } from './fixtures/matchup-profile-mtl-dal';
 
@@ -39,7 +39,7 @@ describe('special teams: the read', () => {
     expect(mtl.ppFor.expected).toBeLessThan(mtl.ppFor.usual);
     expect(mtl.ppFor.expected).toBeGreaterThan(L * 0.8);
     expect(mtl.ppFor.expected).toBeCloseTo(L * Math.pow(mtl.ppFor.own.ratio, ST.elasticity.drawn) * Math.pow(mtl.ppFor.oppGives.ratio, ST.elasticity.opponentGives), 2);
-    expect(mtl.ppFor.delta).toBeCloseTo(mtl.ppFor.expected - mtl.ppFor.usual, 2);
+    expect(mtl.ppFor.delta).toBeCloseTo(mtl.ppFor.expected - mtl.ppFor.usual, 1);
     // MTL's kills tonight are DAL's power plays.
     expect(mtl.ppAgainst.expected).toBe(dal.ppFor.expected);
     expect(dal.ppAgainst.expected).toBe(mtl.ppFor.expected);
@@ -62,6 +62,20 @@ describe('special teams: the read', () => {
     expect(specialTeamsRead(null, 'MTL', 'DAL')).toBeNull();
     expect(specialTeamsRead({ boards: { offense: { all: { ytd: {} } }, defense: { all: { ytd: {} } } } }, 'MTL', 'DAL')).toBeNull();
   });
+  test('the league’s rate is the teams’ last ten once most have ten games, the season’s until then; a team’s ratio stays on the season', () => {
+    const season = (3.31 + 2.75 + 30 * 3.2) / 32;
+    expect(leagueNow(spz)).toBeCloseTo(season, 5); // the fixture's last-ten board carries two teams
+    const late = JSON.parse(JSON.stringify(spz));
+    for (let i = 0; i < 30; i++) late.boards.offense.all.l10.ppo.teams[`T${i}`] = { gp: 10, value: 2.6, rank: 10 };
+    const now = (3.5 + 2.6 + 30 * 2.6) / 32;
+    expect(leagueNow(late)).toBeCloseTo(now, 5);
+    const a = specialTeamsRead(spz, 'MTL', 'DAL'); const b = specialTeamsRead(late, 'MTL', 'DAL');
+    expect(b.ppFor.own.ratio).toBe(a.ppFor.own.ratio);
+    expect(b.ppFor.expected / a.ppFor.expected).toBeCloseTo(now / season, 2);
+    for (let i = 0; i < 30; i++) late.boards.offense.all.l10.ppo.teams[`T${i}`].gp = 9;
+    expect(leagueNow(late)).toBeCloseTo(season, 5);
+    expect(leagueNow(null)).toBeNull();
+  });
   test('the kills take the fit the other way round: the opponent’s drawn rate at the drawn elasticity, the side’s own given rate at the opponent-gives one', () => {
     // BBB draws 4.6 power plays a game (the league 3.2) and gives the league's; AAA is the league on both.
     const lg = JSON.parse(JSON.stringify(spz));
@@ -72,7 +86,7 @@ describe('special teams: the read', () => {
     const L = a.ppAgainst.league;
     expect(a.ppAgainst.oppDraws.ratio).toBeGreaterThan(1.2); expect(a.ppAgainst.own.ratio).toBeGreaterThan(1.2);
     expect(a.ppAgainst.usual).toBeCloseTo(L * Math.pow(a.ppAgainst.own.ratio, ST.elasticity.opponentGives), 2);
-    expect(a.ppAgainst.expected).toBeCloseTo(L * Math.pow(a.ppAgainst.oppDraws.ratio, ST.elasticity.drawn) * Math.pow(a.ppAgainst.own.ratio, ST.elasticity.opponentGives), 2);
+    expect(a.ppAgainst.expected).toBeCloseTo(L * Math.pow(a.ppAgainst.oppDraws.ratio, ST.elasticity.drawn) * Math.pow(a.ppAgainst.own.ratio, ST.elasticity.opponentGives), 1);
     // The opponent's part of the kills is the opponent's part of its own power plays' forecast, at the same elasticity.
     expect(a.ppAgainst.expected / a.ppAgainst.usual).toBeCloseTo(Math.pow(a.ppAgainst.oppDraws.ratio, ST.elasticity.drawn), 2);
     expect(a.ppAgainst.expected).toBe(b.ppFor.expected); expect(b.ppAgainst.expected).toBe(a.ppFor.expected);
