@@ -29,9 +29,9 @@ describe('MatchupProfile renders', () => {
     expect(html).not.toMatch(/nhlx-char-badge[^>]*>(Average|Steady)</);
     expect(html).not.toContain('Style of play');
     expect(html).toMatch(/Giving up a lot<small class="nhlx-prof-short">32.5 shots allowed a game<\/small><\/span><span class="nhlx-edge nhlx-char-badge is-tough is-very">Very leaky</);
-    expect(html).toMatch(/Taking penalties<small class="nhlx-prof-short">Gives up 3.3 power plays a game · DAL should get about 3.0 tonight<\/small><\/span><span class="nhlx-edge nhlx-char-badge is-tough">Undisciplined</);
+    expect(html).toMatch(/Taking penalties<small class="nhlx-prof-short">Gives up 3.3 power plays a game · DAL should get about 3.1 tonight<\/small><\/span><span class="nhlx-edge nhlx-char-badge is-tough">Undisciplined</);
     expect(html).toContain('Goaltending<small class="nhlx-prof-short">Montembeault .908 · ~26 saves tonight</small>');
-    expect(html).toMatch(/Dangerous power play<small class="nhlx-prof-short">Scores on 27.8% of its power plays · about 3.0 expected tonight<\/small><\/span><span class="nhlx-edge nhlx-char-badge is-soft">Strong</);
+    expect(html).toMatch(/Dangerous power play<small class="nhlx-prof-short">Scores on 27.8% of its power plays · about 3.1 expected tonight<\/small><\/span><span class="nhlx-edge nhlx-char-badge is-soft">Strong</);
     expect(html).toContain('Nothing stands out'); // DAL has no weakness
     expect(html).toContain('title="32.5 shots · 3.17 goals allowed a game on the road · 3rd of 32 most · ShotPropz 2026-27, Oct 30, 2026');
     expect(html).not.toContain('role="tablist"');

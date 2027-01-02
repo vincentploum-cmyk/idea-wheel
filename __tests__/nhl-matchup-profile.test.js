@@ -120,10 +120,10 @@ describe('matchup profile: MTL @ DAL with ShotPropz', () => {
     expect(cellOf(p, 'powerplay', 'MTL')).toMatchObject({ word: 'Average', tone: '', text: '22.2% · draws 3.0 power plays a game on the road · 12th of 32 · tonight ≈ 3.0' });
     expect(cellOf(p, 'powerplay', 'MTL').title).toContain('Power plays tonight: MTL should get about');
     expect(cellOf(p, 'powerplay', 'MTL').title).toContain('ShotPropz 2026-27, Oct 30, 2026 · ShotPropz on the road: 22.2% (12th of 32), 3.0 power plays a game, 6 games · all games 25.6% (6th), 3.3 a game · last 10 28.6% (4th) · PropFinder 2026-27: 27.5% (3rd of 32)');
-    expect(cellOf(p, 'powerplay', 'DAL')).toMatchObject({ word: 'Strong', tone: 'is-soft', text: '27.8% · draws 3.0 power plays a game at home · 6th of 32 · tonight ≈ 3.0' });
+    expect(cellOf(p, 'powerplay', 'DAL')).toMatchObject({ word: 'Strong', tone: 'is-soft', text: '27.8% · draws 3.0 power plays a game at home · 6th of 32 · tonight ≈ 3.1' });
     // DAL gives 2.33 a game at home, 29th of 32 most: Disciplined. MTL 3.33 on the road, 7th most: Undisciplined (green for DAL's power play).
     expect(cellOf(p, 'discipline', 'DAL')).toMatchObject({ word: 'Disciplined', tone: 'is-tough', text: 'gives 2.3 power plays a game at home · 29th of 32 most · ≈ 3.0 tonight · PK 92.9%' });
-    expect(cellOf(p, 'discipline', 'MTL')).toMatchObject({ word: 'Undisciplined', level: 'weak', tone: 'is-soft', text: 'gives 3.3 power plays a game on the road · 7th of 32 most · ≈ 3.0 tonight · PK 68.4%' });
+    expect(cellOf(p, 'discipline', 'MTL')).toMatchObject({ word: 'Undisciplined', level: 'weak', tone: 'is-soft', text: 'gives 3.3 power plays a game on the road · 7th of 32 most · ≈ 3.1 tonight · PK 68.4%' });
     expect(cellOf(p, 'discipline', 'MTL').title).toContain('ShotPropz on the road: gives 3.3 power plays a game (7th of 32 most), 6 games · all games 3.1 a game (11th most) · last 10 3.3 a game (8th most) · penalty kill on the road 68.4% (30th best of 32)');
     expect(cellOf(p, 'discipline', 'MTL').title).toContain('PropFinder 2026-27 penalty kill: 76.1% (24th of 32, 1 = the best kill)');
   });
