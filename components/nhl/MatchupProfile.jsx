@@ -25,7 +25,7 @@ const PHRASES = {
   shooting: { kind: 'attack', good: 'Shooting a lot', bad: 'Shooting little' },
   allows: { kind: 'defense', good: 'Limiting the opponent', bad: 'Giving up a lot' },
   saves: { kind: 'defense', good: 'Goaltending', bad: 'Goaltending' },
-  powerplay: { kind: 'attack', good: 'Power play', bad: 'Power play' },
+  powerplay: { kind: 'attack', good: 'Dangerous power play', bad: 'Struggling power play' },
   discipline: { kind: 'defense', good: 'Staying out of the box', bad: 'Taking penalties' },
   last10: { kind: 'tempo', good: 'Shooting more lately (last 10)', bad: 'Shooting less lately (last 10)' },
   scoring: { kind: 'attack', good: 'Scoring a lot', bad: 'Scoring little' },
