@@ -122,6 +122,14 @@ export function restMark(team, b2b, oppB2b, roadGame = 0) {
 }
 
 /**
+ * The power-play mark beside a team's name (Vincent, 2027-01-02: "Just put a pp symbol next to the teams in case it's strong
+ * for 4+ pps"): "PP" on a team with a good chance of four or more tonight (`ppMark` on the slate side, officials-pure.js).
+ */
+export function PpMark({ mark }) {
+  return mark?.strong ? <i className="nhlx-rk-slot is-soft nhlx-b2b" title={mark.title} aria-label={mark.title}>PP</i> : null;
+}
+
+/**
  * The watch tags beside a name (Vincent, 2026-12-22): "PP boost" where shots are read, his line
  * and power-play moves (Line up / Line down, PP up / PP down) under both, the read
  * in words on the hover (tagBadges in lib/nhl-data/tags-pure.js). Only New linemates moves a number (x1.10 goals, NEW_MATES).

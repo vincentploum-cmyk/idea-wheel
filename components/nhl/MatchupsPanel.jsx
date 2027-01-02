@@ -7,7 +7,7 @@ import { Headshot, TeamLogo, rankClass } from './media';
 import { usePlayerCard, FormChip } from './PlayerCard';
 import { SlateDateContext } from './player-card-context';
 import { PfTable, PosBadge, SortTh, Tag } from './pf-ui';
-import { Flags, B2bBadge, restMark } from './flags';
+import { Flags, B2bBadge, PpMark, restMark } from './flags';
 import { TeamLink } from './links';
 import { oppClass } from './MoneyPuck';
 import { Rink } from './Rink';
@@ -27,8 +27,10 @@ function EdgeChip({ v }) {
   return <span className={`nhlx-edge ${cls}`}>{signed(v)}</span>;
 }
 
+/** A team's side of a game, even when the filter hides it. */
+const sideOf = (g, team) => (g.allSides || g.sides)?.find((x) => x.team === team);
 /** A game head's team by the schedule (`restMark`), off its side even when the filter hides it. */
-const restOf = (g, team) => { const s = (g.allSides || g.sides)?.find((x) => x.team === team); return restMark(team, s?.b2b, s?.oppB2b, s?.roadGame); };
+const restOf = (g, team) => { const s = sideOf(g, team); return restMark(team, s?.b2b, s?.oppB2b, s?.roadGame); };
 
 /** What `side.opp` allows to each position when it plays at `defVenue`. */
 function MpLine({ mp, opp, venue }) {
@@ -428,7 +430,7 @@ export default function MatchupsPanel() {
             <article key={g.id} className={`nhlx-mu-game${i === 0 ? ' is-first' : ''}`} id={`game-${g.id}`}>
               <div className="nhlx-mu-game-head">
                 <TeamLink abbr={g.away} logo={34} />
-                <b><TeamLink abbr={g.away} {...restOf(g, g.away)}>{g.away}</TeamLink>{' '}<B2bBadge team={g.away} b2b={(g.allSides || g.sides)?.find((x) => x.team === g.away)?.b2b} venue="A" /> @ <TeamLink abbr={g.home} {...restOf(g, g.home)}>{g.home}</TeamLink>{' '}<B2bBadge team={g.home} b2b={(g.allSides || g.sides)?.find((x) => x.team === g.home)?.b2b} venue="H" /></b>
+                <b><TeamLink abbr={g.away} {...restOf(g, g.away)}>{g.away}</TeamLink>{' '}<B2bBadge team={g.away} b2b={(g.allSides || g.sides)?.find((x) => x.team === g.away)?.b2b} venue="A" />{' '}<PpMark mark={sideOf(g, g.away)?.ppMark} /> @ <TeamLink abbr={g.home} {...restOf(g, g.home)}>{g.home}</TeamLink>{' '}<B2bBadge team={g.home} b2b={(g.allSides || g.sides)?.find((x) => x.team === g.home)?.b2b} venue="H" />{' '}<PpMark mark={sideOf(g, g.home)?.ppMark} /></b>
                 <TeamLink abbr={g.home} logo={34} />
                 <small>
                   {g.log?.score
