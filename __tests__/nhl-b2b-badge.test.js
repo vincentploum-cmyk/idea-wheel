@@ -5,7 +5,7 @@ import { describe, expect, test } from '@jest/globals';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { playedLastNight, dayBefore } from '../lib/nhl-data/goalies-pure';
-import { B2bBadge } from '../components/nhl/flags';
+import { B2bBadge, restMark } from '../components/nhl/flags';
 
 // Vincent, 2026-11-23: "Can we add a b2b badge next to the team name for nhl?"
 describe('the NHL back-to-back badge', () => {
@@ -25,5 +25,12 @@ describe('the NHL back-to-back badge', () => {
     expect(road).toContain('3.7% more');
     expect(renderToStaticMarkup(React.createElement(B2bBadge, { team: 'TOR', b2b: true, venue: 'H' }))).toContain('at home');
     expect(renderToStaticMarkup(React.createElement(B2bBadge, { team: 'TOR', b2b: false }))).toBe('');
+  });
+  // Vincent, 2027-01-02: "Can we mark the team name in red or in green based on this"
+  test('the name is red on a back-to-back, green when rested against one, plain when both or neither', () => {
+    expect(restMark('TOR', true, false)).toMatchObject({ className: 'is-tired' });
+    expect(restMark('MTL', false, true)).toMatchObject({ className: 'is-rested' });
+    expect(restMark('TOR', true, true)).toEqual({});
+    expect(restMark('TOR', false, undefined)).toEqual({});
   });
 });

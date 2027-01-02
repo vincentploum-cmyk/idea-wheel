@@ -1730,6 +1730,14 @@
   rink head, the hover saying what it is worth (its skaters about −2.6%, `SHOTS_FIT.b2b`; on the road the skaters facing it
   about +3.7%, at home nothing steady: `docs/audits/2026-11-23-nhl-tired-defense.md`; the backup often starts). Colour
   only: the model's numbers are as before. `__tests__/nhl-b2b-badge.test.js`.
+- **The team's name in red or green by the schedule** (Vincent, 2027-01-02: "Can we mark the team name in red or in green based
+  on this"): on Matchups (game head, defense and skaters heads) and the rink head, red (`is-tired`) on the 2nd night of a
+  back-to-back, green (`is-rested`) for a rested team facing one, plain when both or neither are (`restMark` in `flags.jsx`, off
+  the side's `b2b` / `oppB2b`). 641 games of 2026-27 to Dec 30, own and opponent strength and venue fitted out: a tired team
+  scored 14% less (z -2.9), allowed 9% more goals (+1.9) and 5% more shots (+2.5), scoring down at home (55 games) and on the road
+  (121) alike; the 60 team-games with both tired came out even. Colour only. **Road trips**: nothing by game number of the trip
+  (shots, goals, for or against, 1st to 5th+); a long flight in gave up +2.7% shots per 1,000 km (+1.5% / +5.4% by half), about +1%
+  (z 1.0) over the board's read, left out.
 - Team pages deep-link as `#teams/BUF` (`components/nhl/links.jsx`: `teamHref`, `teamFromHash`, `TeamLink`);
   every team logo / name on Matchups (game head, verdict heads, rink heads, PropFinder defense heads,
   skater-table heads) is a `TeamLink`, and picking a team on the Teams tab writes the hash.

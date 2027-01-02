@@ -103,6 +103,19 @@ export function B2bBadge({ team, b2b, venue = null }) {
 }
 
 /**
+ * The team's name by the schedule (Vincent, 2027-01-02: "Can we mark the team name in red or in green based on this"): red
+ * on the 2nd night of a back-to-back, green for a rested team facing one, plain when both or neither played last night.
+ * Over 641 games of 2026-27 to Dec 30, both teams' strength taken out, a tired team scored about 14% fewer goals, allowed
+ * about 9% more and gave up about 5% more shots; with both tired it evened out. Props for the TeamLink; no number moves.
+ */
+export function restMark(team, b2b, oppB2b) {
+  if (!!b2b === !!oppB2b) return {};
+  return b2b
+    ? { className: 'is-tired', title: `${team} played last night and its opponent did not: tired teams have scored about 14% fewer goals this season, allowed about 9% more and given up about 5% more shots` }
+    : { className: 'is-rested', title: `${team} is rested and its opponent played last night: tired teams have allowed about 9% more goals this season and about 5% more shots, and scored about 14% less` };
+}
+
+/**
  * The watch tags beside a name (Vincent, 2026-12-22): "PP boost" where shots are read, his line
  * and power-play moves (Line up / Line down, PP up / PP down) under both, the read
  * in words on the hover (tagBadges in lib/nhl-data/tags-pure.js). Only New linemates moves a number (x1.10 goals, NEW_MATES).
