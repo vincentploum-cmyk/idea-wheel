@@ -374,7 +374,7 @@
   the bullet under Automation) and **the predicted score is the head pill** (`ProjectedScore` in `MatchupProfile.jsx`: "MTL
   2.8 – 3.3 DAL · 6.1 goals · DAL 56%", the final beside the pre-game projection stored before puck drop once the game is
   stored, green when it called the winner; `projected` on every slate game, which `app/api/nhl/data/slate/route.js` takes
-  from `buildPicks`; the same line sits beside the time in every game head on Matchups and Best bets). Tests:
+  from `buildPicks`; the same line sits beside the time in every game head on Best bets; off the Matchups heads since 2027-01-02, Vincent: "Remove this next to team's name"). Tests:
   `__tests__/nhl-matchup-profile.test.js` (the builder on the MTL @ DAL fixture, `fixtures/matchup-profile-mtl-dal.js`,
   with and without the snapshot), `nhl-matchup-profile-render.test.js` (the card server-rendered; with `MOCK_OUT=<dir>` it
   writes standalone mock-up pages that `tools/mock/screenshot-profile.mjs` photographs at 1440 and 390 — the `.jsx` files
